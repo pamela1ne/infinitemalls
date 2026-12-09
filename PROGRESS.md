@@ -247,6 +247,8 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 | 2026-12-09 | Brand = **infinitemalls** (site title) until a name/logo exist | Owner decision; text wordmark, no logo |
 | 2026-12-09 | No real products yet | Owner has none; local demo data only, catalogue import path stays in Phase 4 |
 | 2026-12-09 | Visual direction: colourful, warm (raspberry → flame → amber), own layout | Owner: "more colorful, like Shopee, red orangey but different shade and layout". Replaces the violet theme 0.2/0.3 |
+| 2026-12-09 | Owner will sell poultry supplies (first samples: B-MEG Integra gamefowl feeds); short descriptions focused on bird age/stage | Owner instruction. Integra age ranges not confirmed (official site unreachable, resellers disagree): owner to confirm from bag labels |
+| 2026-12-09 | Owner confirms they hold a licence to sell feeds (Bureau of Animal Industry) | Owner statement; licence details to be kept on file for compliance |
 | 2026-12-09 | Category menus only list categories that have products | Avoids shoppers landing on empty pages; departments appear as products are added |
 | 2026-12-09 | Phase-1 brief adds central pricing, supplier costs, packing slips, SEO/analytics scope | New requirements → plugin list updated (PDF Invoices & Packing Slips, Yoast SEO, Google for WooCommerce, Meta for WooCommerce, Nextend Social Login); Jetpack SEO to be turned off. Pending approval |
 

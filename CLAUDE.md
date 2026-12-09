@@ -191,6 +191,8 @@ Philippines, in the style of Amazon, Shopee and Lazada.
 - **Consumer Act (RA 7394)**: price display, returns, warranties.
 - **BIR**: official receipts/invoicing, VAT; the e-marketplace withholding
   rules (RR 16-2023) may apply to payouts to suppliers.
+- **Animal feeds / veterinary products (BAI, RA 1556):** owner confirms a feed licence is held (2026-12-09);
+  keep its details on file. Vitamins/medicines for animals may need separate registration. Confirm before listing.
 - Brand/name: check the "Supermall" name with IPOPHL before investing in
   branding, because it is close to existing mall brands.
 
