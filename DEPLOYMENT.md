@@ -48,6 +48,12 @@ Note: the `[supermall-core]` status line has only been logged during activation 
 WooCommerce → Supermall Status to confirm a version.
 Network hosts this needs (allowlisted 2026-12-09): public-api.wordpress.com, downloads.wordpress.org, api.wordpress.org.
 
+## Product imports on live (from Phase 4 step 6)
+Follow `docs/import/README.md`. Rules: every file passes `scripts/check-import.php` first; new products
+arrive as drafts with one batch tag per file; before the first large import, confirm a recent site backup
+exists (Jetpack backup status); import in files of at most 2,000 rows; undo = Products → batch filter →
+Move to Trash. The 5 Integra products (IDs 29–33) are converted with an ID-based update file, not re-imported.
+
 ## Checklist: Phase 2 setup
 - [x] Owner starts Atomic transfer; confirm plugins become manageable
 - [x] GitHub repository created & attached; pushed (`pamela1ne/infinitemalls`, private, 2026-12-09)

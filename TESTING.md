@@ -108,4 +108,11 @@ No application code exists yet, so there are no functional tests.
 | Store API product response checked: no supplier/vendor fields (Dokan Lite 5.3.8 does not extend it) | local | ✅ |
 | Regression after step 5: suggestions, product page, filters, variations, poultry filters, status codes; PHPCS, ESLint, PHPUnit 27/262 | local | ✅ |
 | Live after core 0.7.0 + theme 0.6.3: no PHP errors, no 404/429/5xx (15-min window after deploy). Row itself not viewed by Claude (Coming Soon) | live logs | ✅ / owner to try |
+| Import checker unit tests: valid file; every category path; categories (typo hint, case, department-only, unescaped comma); brands; prices; drafts/batch; SKUs; variation structure; attributes; unsafe HTML; images; update mode incl. empty cells; file reading (BOM, encoding, quotes, extra cells); template; allowed-values doc in sync; batch filter input | PHPUnit (44 tests, 470 assertions) | ✅ |
+| Import 650 rows (400 simple, 50 variable, 200 variations) through wp-admin Products → Import: all columns auto-mapped, 45 s, 0 failed; drafts; prices/sale/stock/weight/HTML description/brand/attributes correct; bag sizes are variations; no new categories (133) | local, Playwright + WP-CLI | ✅ (first run made 3 duplicate categories: local category names were stale from old demo data; live names verified to match code) |
+| Bag sizes order 1 kg, 5 kg, 25 kg, 50 kg on product page (migration 0007; was 1, 25, 5, 50) | local, Playwright | ✅ |
+| Update import by SKU: only given columns change, no duplicates; empty Sale price ends sale, empty Stock turns tracking off (checker now warns) | local | ✅ |
+| "Import batch" filter: dropdown lists batches; filter shows only that batch; bulk Move to Trash also trashes its variations; tampered value ignored | local, Playwright | ✅ |
+| Photo link: unreachable link → that product skipped with reason, others imported; Media Library link → existing photo reused (no copy) | local | ✅ (download from external websites not testable locally) |
+| Imported variable product published: page 200, sizes in order, brand + categories, no supplier text, search suggestion finds it, no JS errors | local, Playwright | ✅ |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |

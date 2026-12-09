@@ -16,11 +16,14 @@ final class RunnerTest extends TestCase {
 		return new class( $id, $fail ) implements Migration {
 			public int $runs = 0;
 			public function __construct( private string $mid, private ?\Throwable $fail ) {}
-			public function id(): string { return $this->mid; }
-			public function description(): string { return 'test ' . $this->mid; }
+			public function id(): string {
+				return $this->mid; }
+			public function description(): string {
+				return 'test ' . $this->mid; }
 			public function up( OptionStore $store ): array {
 				++$this->runs;
-				if ( $this->fail ) { throw $this->fail; }
+				if ( $this->fail ) {
+					throw $this->fail; }
 				$store->set( 'touched_' . $this->mid, true );
 				return array();
 			}
@@ -60,7 +63,7 @@ final class RunnerTest extends TestCase {
 	}
 
 	public function test_lock_blocks_concurrent_run_and_stale_lock_is_cleared(): void {
-		$store                            = new InMemoryStore();
+		$store                              = new InMemoryStore();
 		$store->data[ Runner::LOCK_OPTION ] = 1000;
 		$this->assertNull( ( new Runner( array( $this->migration( 'a' ) ), $store, fn() => 1100 ) )->run() );
 		$this->assertNotNull( ( new Runner( array( $this->migration( 'a' ) ), $store, fn() => 1000 + Runner::LOCK_TTL + 1 ) )->run() );
@@ -72,11 +75,11 @@ final class RunnerTest extends TestCase {
 	}
 
 	public function test_woocommerce_baseline_changes_only_differences_and_records_old_values(): void {
-		$store                                      = new InMemoryStore();
-		$store->data['woocommerce_currency']        = 'USD';
-		$store->data['woocommerce_weight_unit']     = 'kg';
-		$changes                                    = ( new M0001WooCommerceBaseline() )->up( $store );
-		$by_option                                  = array_column( $changes, null, 'option' );
+		$store                                  = new InMemoryStore();
+		$store->data['woocommerce_currency']    = 'USD';
+		$store->data['woocommerce_weight_unit'] = 'kg';
+		$changes                                = ( new M0001WooCommerceBaseline() )->up( $store );
+		$by_option                              = array_column( $changes, null, 'option' );
 
 		$this->assertSame( 'PHP', $store->data['woocommerce_currency'] );
 		$this->assertSame( 'USD', $by_option['woocommerce_currency']['old'] );
@@ -87,9 +90,12 @@ final class RunnerTest extends TestCase {
 	}
 
 	public function test_dokan_baseline_merges_keys_without_dropping_others(): void {
-		$store                         = new InMemoryStore();
-		$store->data['dokan_selling']  = array( 'new_seller_enable_selling' => 'automatically', 'order_status_change' => 'on' );
-		$changes                       = ( new M0002DokanBaseline() )->up( $store );
+		$store                        = new InMemoryStore();
+		$store->data['dokan_selling'] = array(
+			'new_seller_enable_selling' => 'automatically',
+			'order_status_change'       => 'on',
+		);
+		$changes                      = ( new M0002DokanBaseline() )->up( $store );
 
 		$this->assertSame( 'manually', $store->data['dokan_selling']['new_seller_enable_selling'] );
 		$this->assertSame( 'on', $store->data['dokan_selling']['order_status_change'], 'other keys preserved' );

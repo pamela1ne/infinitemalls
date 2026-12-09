@@ -3,7 +3,8 @@
  * WooCommerce-backed attribute storage.
  *
  * APIs verified against WooCommerce 11.3.1 (includes/wc-attribute-functions.php: wc_create_attribute,
- * wc_attribute_taxonomy_id_by_name, wc_attribute_taxonomy_name; includes/class-wc-brands.php: product_brand).
+ * wc_attribute_taxonomy_id_by_name, wc_attribute_taxonomy_name, wc_get_attribute, wc_update_attribute;
+ * includes/class-wc-brands.php: product_brand).
  *
  * @package Supermall
  */
@@ -87,5 +88,46 @@ final class WpAttributeStore implements AttributeStore {
 			throw new \RuntimeException( esc_html( "Term {$taxonomy}/{$slug}: " . $result->get_error_message() ) );
 		}
 		update_term_meta( (int) $result['term_id'], 'order', (string) $order );
+	}
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @param string $slug Attribute slug without "pa_".
+	 */
+	public function attribute_order( string $slug ): ?string {
+		$id        = wc_attribute_taxonomy_id_by_name( $slug );
+		$attribute = $id ? wc_get_attribute( $id ) : null;
+		return $attribute ? (string) $attribute->order_by : null;
+	}
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * WooCommerce's wc_update_attribute() resets any setting not passed, so all current values are sent.
+	 *
+	 * @param string $slug     Attribute slug without "pa_".
+	 * @param string $order_by Sort order.
+	 * @throws \RuntimeException When WooCommerce refuses.
+	 */
+	public function set_attribute_order( string $slug, string $order_by ): void {
+		$id        = wc_attribute_taxonomy_id_by_name( $slug );
+		$attribute = $id ? wc_get_attribute( $id ) : null;
+		if ( ! $attribute ) {
+			throw new \RuntimeException( esc_html( "Attribute {$slug} not found." ) );
+		}
+		$result = wc_update_attribute(
+			$id,
+			array(
+				'name'         => $attribute->name,
+				'slug'         => $attribute->slug,
+				'type'         => $attribute->type,
+				'order_by'     => $order_by,
+				'has_archives' => $attribute->has_archives,
+			)
+		);
+		if ( is_wp_error( $result ) ) {
+			throw new \RuntimeException( esc_html( "Attribute {$slug}: " . $result->get_error_message() ) );
+		}
 	}
 }

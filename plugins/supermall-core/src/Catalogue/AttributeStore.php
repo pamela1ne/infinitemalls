@@ -48,4 +48,20 @@ interface AttributeStore {
 	 * @throws \RuntimeException When WordPress refuses.
 	 */
 	public function create_term( string $taxonomy, string $name, string $slug, int $order ): void;
+
+	/**
+	 * How an attribute's values are sorted ("menu_order", "name", "name_num" or "id"), or null if missing.
+	 *
+	 * @param string $slug Attribute slug without "pa_".
+	 */
+	public function attribute_order( string $slug ): ?string;
+
+	/**
+	 * Changes how an attribute's values are sorted, keeping its other settings.
+	 *
+	 * @param string $slug     Attribute slug without "pa_".
+	 * @param string $order_by "menu_order", "name", "name_num" or "id".
+	 * @throws \RuntimeException When WooCommerce refuses.
+	 */
+	public function set_attribute_order( string $slug, string $order_by ): void;
 }

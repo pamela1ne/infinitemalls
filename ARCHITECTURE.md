@@ -215,6 +215,7 @@ supermall/
 │       ├── src/
 │       │   ├── Core/               container, migrations, capabilities, settings
 │       │   ├── Catalog/            supplier cost, price lock, import/export columns
+│       │   ├── Import/             CSV checker for WooCommerce's importer (used by scripts/check-import.php)
 │       │   ├── Supplier/           privacy filters, Dokan UI hiding, onboarding
 │       │   ├── Storefront/         unified-store layer, wishlist, compare, recently viewed, recommendations
 │       │   ├── Orders/             statuses, workflow, validation

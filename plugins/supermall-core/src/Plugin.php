@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Supermall;
 
+use Supermall\Admin\ImportBatchFilter;
 use Supermall\Admin\StatusPage;
 use Supermall\Core\Dependencies;
 use Supermall\Core\Migrations\Runner;
@@ -19,6 +20,7 @@ use Supermall\Migrations\M0003GeneralMerchandiseCategories;
 use Supermall\Migrations\M0004DokanHideSuppliersOnStorefront;
 use Supermall\Migrations\M0005PoultryCategories;
 use Supermall\Migrations\M0006PoultryAttributes;
+use Supermall\Migrations\M0007BagSizeNumericOrder;
 use Supermall\Catalogue\WpAttributeStore;
 use Supermall\Catalogue\WpTermStore;
 use Supermall\Search\Suggestions;
@@ -45,6 +47,7 @@ final class Plugin {
 			new M0004DokanHideSuppliersOnStorefront(),
 			new M0005PoultryCategories( new WpTermStore() ),
 			new M0006PoultryAttributes( new WpAttributeStore() ),
+			new M0007BagSizeNumericOrder( new WpAttributeStore() ),
 		);
 	}
 
@@ -96,6 +99,7 @@ final class Plugin {
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();
+			( new ImportBatchFilter() )->register();
 		}
 	}
 

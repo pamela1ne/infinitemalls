@@ -30,12 +30,28 @@ final class InMemoryAttributeStore implements AttributeStore {
 	 */
 	public array $terms = array();
 
+	/**
+	 * Sort order per attribute: slug => order_by.
+	 *
+	 * @var array<string, string>
+	 */
+	public array $order = array();
+
 	public function has_attribute( string $slug ): bool {
 		return isset( $this->attributes[ $slug ] );
 	}
 
 	public function create_attribute( string $name, string $slug ): void {
 		$this->attributes[ $slug ] = $name;
+		$this->order[ $slug ]      = 'menu_order';
+	}
+
+	public function attribute_order( string $slug ): ?string {
+		return $this->order[ $slug ] ?? null;
+	}
+
+	public function set_attribute_order( string $slug, string $order_by ): void {
+		$this->order[ $slug ] = $order_by;
 	}
 
 	public function has_term( string $taxonomy, string $slug ): bool {

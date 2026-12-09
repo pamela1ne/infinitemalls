@@ -1,0 +1,5 @@
+Type,SKU,Name,Published,Short description,Description,Categories,Brands,Regular price,Sale price,In stock?,Stock,Weight (kg),Images,Parent,Attribute 1 name,Attribute 1 value(s),Attribute 1 visible,Attribute 1 global,Attribute 2 name,Attribute 2 value(s),Attribute 2 visible,Attribute 2 global,Attribute 3 name,Attribute 3 value(s),Attribute 3 visible,Attribute 3 global,Meta: _sm_import_batch
+simple,EXAMPLE-CASE-01,Example clear phone case,-1,Slim clear case. Shock-absorbing corners.,,Mobiles & Gadgets > Phone Cases & Accessories,,199,149,1,40,0.05,https://infinitemalls.wpcomstaging.com/wp-content/uploads/2026/12/clear-case.jpg,,,,,,,,,,,,,,2026-12-example
+variable,EXAMPLE-FEED,Example grower feed,-1,For growing birds. Pellet.,,Poultry & Farm Supplies > Gamefowl Feeds,B-MEG,,,,,,,,Bag Size,"1 kg, 25 kg",1,1,Bird Stage,Grower,1,1,Feed Form,Pellet,1,1,2026-12-example
+variation,EXAMPLE-FEED-1KG,,-1,,,,,95,,1,100,1,,EXAMPLE-FEED,Bag Size,1 kg,,1,,,,,,,,,2026-12-example
+variation,EXAMPLE-FEED-25KG,,-1,,,,,1850,,1,20,25,,EXAMPLE-FEED,Bag Size,25 kg,,1,,,,,,,,,2026-12-example
