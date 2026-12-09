@@ -19,4 +19,6 @@
 | 2026-12-09 | Updated theme Supermall 0.3.0 → 0.4.0 (colourful redesign; no settings changed) | Claude (MCP), owner request | Yes (re-upload 0.3.0) |
 | 2026-12-09 | Updated Supermall Core 0.3.0 → 0.4.0; migration 0004: `dokan_general.enabled_more_products_tab` = off, `dokan_general.show_vendor_info` = off (old values recorded); code guard hides supplier tabs, cart "Vendor" line, order-item vendor link | Claude (MCP), owner "go on" | Yes (old values in `supermall_migrations`) |
 | 2026-12-09 | Updated theme Supermall 0.4.0 → 0.5.0 (product page; no settings changed) | Claude (MCP) | Yes (re-upload 0.4.0) |
+| 2026-12-09 | Updated Supermall Core 0.4.0 → 0.5.0; migration 0005 created category Poultry & Farm Supplies + 5 subcategories; migration 0006 created attributes Bird Stage, Feed Form, Bag Size (8 terms) and brand B-MEG | Claude (MCP), owner "okay" | Yes (delete; nothing uses them yet) |
+| 2026-12-09 | Updated theme Supermall 0.5.0 → 0.6.0 (brand/bird stage/feed form filters, bag-size pills; no settings changed) | Claude (MCP) | Yes (re-upload 0.5.0) |
 | 2026-12-09 | Network allowlist (Claude's environment, not the site): downloads.wordpress.org, api.wordpress.org, public-api.wordpress.com | Owner approved | Yes |

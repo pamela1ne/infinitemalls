@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-09: Phase 4 step 3 (poultry data model), core 0.5.0 + theme 0.6.0 (local only)
+## 2026-12-09: Phase 4 step 3 (poultry data model), core 0.5.0 + theme 0.6.0
 ### Added
 - Department "Poultry & Farm Supplies": Gamefowl Feeds, Broiler & Layer Feeds, Vitamins & Supplements,
   Feeders & Drinkers, Poultry Equipment (bird icon). Migration 0005 adds only this department.
