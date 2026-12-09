@@ -23,7 +23,7 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 | # | Blocker | Owner action |
 |---|---|---|
 | ~~BL1~~ | ~~Atomic transfer~~ | **Done 2026-12-09** |
-| BL2 | No Git remote, so all project files are lost when this session ends | Create a GitHub repo and attach it to the session |
+| ~~BL2~~ | ~~No Git remote~~ | **Done 2026-12-09:** private repo `pamela1ne/infinitemalls`, `main` pushed (full history) |
 | ~~BL3~~ | ~~WordPress.org downloads~~ | **Done:** allowlisted downloads.wordpress.org, api.wordpress.org, public-api.wordpress.com (2026-12-09) |
 | BL4 | Business decisions D1–D6 (ARCHITECTURE/PROGRESS) | Answer in chat |
 

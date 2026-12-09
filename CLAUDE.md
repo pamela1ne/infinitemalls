@@ -84,10 +84,11 @@ Philippines, in the style of Amazon, Shopee and Lazada.
   content, media, menus, themes, global styles; plugin install/activate once
   on Atomic). WooCommerce and Dokan **settings** are not exposed as MCP tools.
   They need wp-admin, WP-CLI over SSH, or code.
+- **Git remote:** `https://github.com/pamela1ne/infinitemalls` (private), branch `main`. Push after every checkpoint.
 
 ### Claude's working container
 - Ephemeral cloud container. **Files here are lost when the session ends unless
-  they are committed and pushed to a Git remote.** No repository is attached yet.
+  they are committed and pushed to a Git remote.** Repository: pamela1ne/infinitemalls (attached 2026-12-09).
 - Available: PHP 8.3 CLI, Composer, Node 22, npm, Git, Python 3.13, Docker CLI.
 - Docker daemon is not running at start but **can be started** (`dockerd`); Docker Hub
   images pull fine. MySQL/WP-CLI aren't installed locally (use containers).

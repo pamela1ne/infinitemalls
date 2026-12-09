@@ -50,7 +50,7 @@ Network hosts this needs (allowlisted 2026-12-09): public-api.wordpress.com, dow
 
 ## Checklist: Phase 2 setup
 - [x] Owner starts Atomic transfer; confirm plugins become manageable
-- [ ] GitHub repository created & attached; push this repo
+- [x] GitHub repository created & attached; pushed (`pamela1ne/infinitemalls`, private, 2026-12-09)
 - [x] Network allowlist for WordPress.org downloads (local stack)
 - [x] Install & activate: WooCommerce, Dokan Lite, Two Factor, PayMongo (others in their phases)
 - [x] WooCommerce: HPOS on, PHP currency, units (kg/cm), taxes off pending accountant. **Store address pending owner**
