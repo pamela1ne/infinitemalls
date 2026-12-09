@@ -250,6 +250,19 @@ html.sm-menu-open { overflow: hidden; }
 }
 @keyframes sm-shimmer { to { transform: translateX(100%); } }
 
+/* Search suggestions dropdown (built by supermall-core search-suggest.js). */
+.sm-suggest-host { position: relative; }
+.sm-suggest { position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; right: 0; max-height: min(70vh, 460px); overflow-y: auto; background: #fff; color: var(--sm-ink); border-radius: var(--sm-radius); box-shadow: 0 16px 40px rgba(60,10,0,.22); padding: .4rem; text-align: left; }
+.sm-suggest__head { padding: .5rem .7rem .25rem; font-size: var(--wp--preset--font-size--xs); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--sm-muted); }
+.sm-suggest__option { display: flex; align-items: center; gap: .7rem; padding: .5rem .7rem; border-radius: var(--sm-radius-s); color: var(--sm-ink); text-decoration: none; }
+.sm-suggest__option:hover, .sm-suggest__option.is-active { background: var(--sm-soft); color: var(--sm-ink); text-decoration: none; }
+.sm-suggest__option img { flex: none; width: 44px; height: 44px; object-fit: cover; border-radius: 8px; background: var(--sm-surface); }
+.sm-suggest__text { display: flex; flex-direction: column; min-width: 0; }
+.sm-suggest__name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sm-suggest__price { font-size: var(--wp--preset--font-size--small); font-weight: 800; color: var(--sm-primary); }
+.sm-suggest__option--category .sm-suggest__name::before { content: "in "; font-weight: 500; color: var(--sm-muted); }
+.sm-suggest__none { padding: .8rem; color: var(--sm-muted); }
+
 /* ---------- Footer ---------- */
 .sm-footer { position: relative; background: var(--sm-ink); color: #CDBFBA; padding: var(--wp--preset--spacing--60) var(--wp--preset--spacing--40) var(--wp--preset--spacing--40); margin-top: var(--wp--preset--spacing--60); font-size: var(--wp--preset--font-size--small); }
 .sm-footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: linear-gradient(90deg, #E0174B, #CF3417, #FFB000); }

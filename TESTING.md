@@ -98,4 +98,9 @@ No application code exists yet, so there are no functional tests.
 | Regression after step 3: listing filter test, product page add-to-cart, page status codes, PHPCS, PHPUnit 24/246 | local | ✅ |
 | Live after core 0.5.0 + theme 0.6.0: Poultry & Farm Supplies + 5 subcategories and brand B-MEG present (REST); no PHP errors, no 404/5xx | live REST + logs | ✅ (attribute terms not exposed to the connector; owner can see them in Products → Attributes) |
 | No-price product (local): page 200, no buy button, "Price coming soon"; card shows "Read more"; priced variable product unaffected. Live after theme 0.6.1 + publishing 5 products: no PHP errors, no 404/5xx | local + live logs | ✅ |
+| Suggest endpoint: "integra" → 5 products, "INTEGRA 2" → 2, "phone" → 2 products + Smartphones, "poultry" → category; 1 letter, script tags, nonsense → empty; 0.11–0.17 s local; Cache-Control public 60 s | local curl | ✅ |
+| Rate limit: requests beyond the per-minute limit get 429 with a message | local curl | ✅ |
+| Cache invalidation: rename → new name immediately; unpublish → gone; restore → back | local WP-CLI + curl | ✅ |
+| Combobox at 1280 & 375: role/aria-expanded/controls, arrows set aria-activedescendant, live count announced, Escape closes, Enter opens chosen product, no-match message, plain Enter search still works, no JS errors | local, Playwright | ✅ |
+| Regression after step 4: product page, filters, variations, poultry filters, page status codes; PHPCS, ESLint (no-undef/unused), PHPUnit 27/262 | local | ✅ |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |

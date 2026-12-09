@@ -21,6 +21,7 @@ use Supermall\Migrations\M0005PoultryCategories;
 use Supermall\Migrations\M0006PoultryAttributes;
 use Supermall\Catalogue\WpAttributeStore;
 use Supermall\Catalogue\WpTermStore;
+use Supermall\Search\Suggestions;
 use Supermall\Storefront\Blocks;
 use Supermall\Storefront\FilterAttributes;
 use Supermall\Storefront\UnifiedStore;
@@ -89,6 +90,7 @@ final class Plugin {
 		( new Blocks() )->register();
 		( new UnifiedStore() )->register();
 		( new FilterAttributes() )->register();
+		( new Suggestions() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();

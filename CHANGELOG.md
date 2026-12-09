@@ -2,6 +2,16 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-09: Phase 4 step 4 (search suggestions), core 0.6.0 + theme 0.6.2
+### Added
+- `Search\Suggestions`: REST route `supermall/v1/suggest` (GET, public catalogue data), cached per term with a version
+  number bumped on product/category/stock changes; `SuggestQuery` (input cleanup, cache keys); `RateLimiter` +
+  `TransientCounterStore` (120 requests/min per salted IP hash; raw IPs never stored).
+- `assets/js/search-suggest.js`: ARIA 1.2 combobox on the header search (keyboard, live count, no-match message,
+  aborts stale requests, textContent-only rendering). Falls back to normal search on any error.
+- Theme: suggestion dropdown styles.
+- Unit tests: input normalisation, cache keys, rate limiter (27 tests).
+
 ## 2026-12-09: Theme 0.6.1
 ### Changed
 - Product page shows "Price coming soon" when a product has no price yet (was an empty panel).
