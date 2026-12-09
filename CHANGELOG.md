@@ -2,6 +2,12 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-09: Phase 4 step 1, theme 0.3.0
+### Added
+- Listing templates (`archive-product`, `product-search-results`): breadcrumbs, highlighted title, sticky filter
+  sidebar using WooCommerce Product Filters (category, price, rating, availability, active chips, clear), result count,
+  sorting, 4-column cards, pagination, no-results state, mobile filter overlay.
+
 ## 2026-12-09: Theme 0.2.0 (redesign, owner request)
 ### Changed
 - New visual language from the owner's reference: violet palette, Urbanist font (self-hosted, OFL),

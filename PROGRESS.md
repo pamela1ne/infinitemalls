@@ -8,7 +8,8 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 ## Current status (2026-12-09)
 - **Phase 1** Environment, requirements, architecture: `DONE`, approved by owner 2026-12-09
 - **Phase 2** Foundation: `DONE`, approved 2026-12-09 (exceptions listed below)
-- **Phase 3** Design system & storefront: `DONE`, **awaiting owner approval** (deployed 2026-12-09)
+- **Phase 3** Design system & storefront: `DONE`, approved 2026-12-09 ("change it then proceed to building", with redesign)
+- **Phase 4** Catalogue & search: `IN PROGRESS` (started 2026-12-09)
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
 - **Theme:** Supermall 0.2.0 (custom block theme, violet redesign) active since 2026-12-09; previous: Assembler
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
@@ -101,6 +102,38 @@ empty catalogue on live means sections stay hidden until Phase 4.
 **Acceptance criteria:** WCAG 2.2 AA contrast · keyboard-operable menu (Esc closes, focus returns) ·
 no layout shift from fonts · storefront JS < 10 KB, CSS < 30 KB · smoke test passes · screenshots at
 375 px and 1280 px reviewed · no PHP errors on live after deploy.
+
+## Phase 4 plan: Catalogue & search (started 2026-12-09)
+**Scope**
+1. Listing pages (shop, category, search results) in the new design: breadcrumbs, title, result count,
+   sorting, product cards, pagination, **native WooCommerce Product Filters** (price, rating, category,
+   availability, active-filter chips; attribute filters once attributes exist), mobile filter overlay.
+2. Product page design: gallery, price/discount, stock, quantity + add to cart, delivery info, tabs/description,
+   reviews, related products. Supplier identity stays hidden (Dokan "More Products" tab removal pulled forward).
+3. Product data model: categories (two levels), global attributes (Brand, Colour, Size…), SKU rules,
+   image sizes/WebP, required fields checklist.
+4. Search: product-only search, search-as-you-type suggestions (cached REST endpoint, debounced, keyboard
+   accessible), "no results" page with suggestions.
+5. Recently viewed products (client-side, no personal data on server).
+6. Catalogue import path for 500+ products (WooCommerce CSV importer, column template, validation checklist).
+**Dependencies:** owner's real category list, brands/attributes, and product data (D-items); until then demo data locally only.
+**Risks:** filter blocks are new in WooCommerce. Pin behaviour with tests. Search performance at 500+ products
+(WP search is LIKE-based. Acceptable at this size; measure). Import data quality.
+**Acceptance criteria:** filters change results without full-page errors and are keyboard operable · listing LCP
+image eager, rest lazy · pagination works with filters · search suggestions < 300 ms locally, escaped output,
+rate-limited · no supplier name anywhere on product/listing pages · smoke + PHPCS + unit tests pass · no live errors.
+
+### Phase 4 progress
+| Step | Status | Notes |
+|---|---|---|
+| 1. Listing pages (shop, category, search) + native filters | ✅ Live in theme 0.3.0 | Category, price, rating, availability filters, active chips, clear, mobile overlay, pagination, sorting. Tested locally: keyboard toggle filters 40 → 8 results, URL updates, no JS errors, no overflow (375/1280). Live: no errors (no products yet, so it shows the empty state) |
+| 2. Product page design | Next | |
+| 3. Product data model (attributes, SKUs, images) | Pending | Needs owner's categories/brands |
+| 4. Search suggestions | Pending | |
+| 5. Recently viewed | Pending | |
+| 6. Import path for 500+ products | Pending | Needs owner's product data |
+
+Note: theme CSS is 28.7 KB unminified (6.2 KB gzipped), close to the 30 KB budget; minify in Phase 9.
 
 ## Phase 3 results (2026-12-09)
 **Deployed & verified on live:** `supermall-core` 0.2.0 (5 storefront blocks; no settings changed) and

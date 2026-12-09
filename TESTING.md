@@ -73,3 +73,12 @@ No application code exists yet, so there are no functional tests.
 | Theme 0.2.0 redesign: menu keyboard test (375/1280), no overflow, no JS errors, sticky header, Urbanist loads (`document.fonts.check`) | local, Playwright | ✅ |
 | Theme 0.2.0 contrast: white/violet 5.36, violet/white 5.36, violet/light-violet 4.63, muted/white 5.17, muted/grey 4.72, red/white 5.29, ink/yellow 15.9 | computed | ✅ |
 | Theme 0.2.0 live: no PHP errors, no 404/5xx | live logs | ✅ |
+
+### Phase 4: 2026-12-09
+| Check | Where | Result |
+|---|---|---|
+| Shop, category, search use the new listing template (200, products shown, filters present, no overflow, no JS errors) at 375 & 1280 px | local, Playwright | ✅ |
+| Category filter by keyboard (Space): 40 → 8 results, URL `?categories=…`, active chip + Clear filters shown | local, Playwright | ✅ |
+| Desktop: "Filter products" overlay button hidden, sidebar sticky; mobile: overlay button shown | local, Playwright | ✅ (after fix: our button style had overridden WooCommerce's hide rule) |
+| Smoke, PHPCS | local | ✅ |
+| Live after theme 0.3.0: no PHP errors, no 404/5xx | live logs | ✅ |
