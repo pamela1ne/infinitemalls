@@ -39,3 +39,18 @@ images) and synthetic customers/orders. **No real customer data in test environm
 | WordPress.org downloads | ⛔ Blocked by network policy |
 | PayMongo / Xendit API from container | ⛔ Blocked (sandbox tests will run from the site) |
 No application code exists yet, so there are no functional tests.
+
+### Phase 2: 2026-12-09
+| Check | Where | Result |
+|---|---|---|
+| Unit tests (runner order/once, failure stop + retry, lock + stale lock, duplicate IDs, Woo baseline diff/idempotent, Dokan key merge) | local | ✅ 6 tests, 28 assertions |
+| PHPCS (WordPress standard) | local | ✅ clean |
+| PHPStan | — | ⛔ not run (package blocked; planned in CI) |
+| Activation applies both migrations; values read back via WooCommerce/Dokan APIs (₱1,234.50, PH only, manual supplier approval, vendor email/phone hidden) | local Docker | ✅ |
+| Re-run is a no-op; owner's later manual change is preserved | local Docker | ✅ |
+| Status page renders with change history | local Docker | ✅ |
+| Smoke: /, shop, cart, checkout, my-account, dashboard, login = 200, no new fatals | local Docker | ✅ |
+| 0.1.1 first build | local Docker | ❌ fatal (undefined method). Fixed before deploy, smoke test added |
+| Live: migrations applied, no failures; HPOS on; limits recorded | live PHP log | ✅ |
+| Live: no PHP errors after deploy | live PHP log | ✅ |
+| Live storefront visual check | — | Not possible: site is Coming Soon to signed-out visitors and blocked from Claude's workspace |

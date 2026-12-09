@@ -2,6 +2,18 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-09: Phase 2 (foundation)
+### Added
+- `plugins/supermall-core` 0.1.1: bootstrap, dependency check, HPOS/blocks compatibility,
+  settings-as-code migration runner (locked, idempotent, old/new values recorded),
+  migrations 0001 (WooCommerce PH baseline) and 0002 (Dokan baseline), status collector,
+  admin page WooCommerce → Supermall Status, one status log line per deployed version.
+- Unit tests (PHPUnit), PHPCS config, Composer dev tooling.
+- `docker/` local stack (WordPress 7.2, MariaDB 11.4, WP-CLI), `fetch-plugins.sh`, `smoke.sh`.
+- `docs/settings-log.md` entries for deploy.
+### Site changes
+- Installed + activated Supermall Core; migrations applied (see docs/settings-log.md).
+
 ## 2026-12-09: Site setup (pre-approved by owner)
 - Site moved to managed hosting (owner).
 - Installed & activated WooCommerce 11.3.1, Dokan Lite 5.3.8, Two Factor 0.17.0,

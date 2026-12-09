@@ -1,0 +1,91 @@
+<?php
+/**
+ * Plugin bootstrap.
+ *
+ * @package Supermall
+ */
+
+declare( strict_types=1 );
+
+namespace Supermall;
+
+use Supermall\Admin\StatusPage;
+use Supermall\Core\Dependencies;
+use Supermall\Core\Migrations\Runner;
+use Supermall\Core\Status;
+use Supermall\Migrations\M0001WooCommerceBaseline;
+use Supermall\Migrations\M0002DokanBaseline;
+
+/**
+ * Wires the plugin's modules together.
+ */
+final class Plugin {
+
+	/**
+	 * Ordered list of settings/schema migrations. Append only; never reorder or remove.
+	 *
+	 * @return array<int, \Supermall\Core\Migrations\Migration>
+	 */
+	public static function migrations(): array {
+		return array(
+			new M0001WooCommerceBaseline(),
+			new M0002DokanBaseline(),
+		);
+	}
+
+	/**
+	 * Builds the migration runner.
+	 */
+	public static function runner(): Runner {
+		return new Runner( self::migrations(), new Core\Migrations\WpOptionStore() );
+	}
+
+	/**
+	 * Activation: run pending migrations if dependencies are present, then log status.
+	 */
+	public static function activate(): void {
+		if ( ! ( new Dependencies() )->met() ) {
+			// Settings are applied on the first load once dependencies are active.
+			return;
+		}
+		self::run_migrations();
+	}
+
+	/**
+	 * Normal boot on every request.
+	 */
+	public static function boot(): void {
+		$dependencies = new Dependencies();
+		if ( ! $dependencies->met() ) {
+			add_action( 'admin_notices', array( $dependencies, 'render_notice' ) );
+			return;
+		}
+
+		// Cheap check: only touches the runner when the code has migrations the DB has not seen.
+		add_action(
+			'init',
+			static function (): void {
+				if ( self::runner()->has_pending() ) {
+					self::run_migrations();
+				}
+				Status::log_once_per_version();
+			},
+			20
+		);
+
+		if ( is_admin() ) {
+			( new StatusPage() )->register();
+		}
+	}
+
+	/**
+	 * Runs pending migrations and writes one status line to the PHP log.
+	 */
+	private static function run_migrations(): void {
+		$result = self::runner()->run();
+		if ( null === $result ) {
+			return; // Another request holds the lock.
+		}
+		Status::log( $result );
+	}
+}

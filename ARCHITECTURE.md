@@ -55,6 +55,11 @@ any code depends on them. We don't invent plugin APIs.
 
 ---
 
+### Verified platform facts (live, 2026-12-09)
+PHP 8.4.28 · memory 512M · max execution 850 s · persistent object cache on · WP-Cron on ·
+HPOS on · WooCommerce 11.3.1 · Dokan Lite 5.3.8 (declares HPOS + blocks compatibility).
+Settings are applied as **versioned code migrations** in supermall-core (no SSH from the dev workspace).
+
 ## 2. Plugins & dependencies
 
 ### Required

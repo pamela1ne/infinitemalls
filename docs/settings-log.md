@@ -8,3 +8,7 @@
 | 2026-12-09 | Installed + activated Two Factor 0.17.0 | Claude (MCP) | Yes |
 | 2026-12-09 | Installed + activated PayMongo Hosted Checkout 1.3.2 (no API keys, not enabled at checkout) | Claude (MCP) | Yes |
 | 2026-12-09 | Auto-created by plugins: pages Shop(7), Cart(8), Checkout(9), My account(10), Refund and Returns Policy(11, draft), Dashboard(12), Store List(13), My Orders(14), Vendor Onboarding(15) | WooCommerce/Dokan | Yes |
+| 2026-12-09 | Uploaded + activated Supermall Core 0.1.0, updated to 0.1.1 | Claude (MCP) | Yes |
+| 2026-12-09 | Migration 0001: currency PHP (₱ left, `,` `.`, 2 dp), country PH, sell to PH only, ship to sell countries, taxes off, kg/cm, manage stock, hold stock 60 min, low stock 5, guest checkout, signup at checkout & my-account, login reminder, reviews on, verified-buyer label + required. Old values stored in option `supermall_migrations` | supermall-core | Yes (old values recorded) |
+| 2026-12-09 | Migration 0002: `dokan_selling.new_seller_enable_selling` = manually; `dokan_appearance.hide_vendor_info` = email, phone, address | supermall-core | Yes |
+| 2026-12-09 | Network allowlist (Claude's environment, not the site): downloads.wordpress.org, api.wordpress.org, public-api.wordpress.com | Owner approved | Yes |

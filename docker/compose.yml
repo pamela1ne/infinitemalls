@@ -1,0 +1,54 @@
+# Local development/integration stack. Not used in production.
+# Plugins are mounted read-only from ./plugins-cache (downloaded from WordPress.org,
+# pinned to the versions running on the live site) and ../plugins/supermall-core.
+name: supermall
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wp
+      MARIADB_PASSWORD: wp-local-only
+      MARIADB_ROOT_PASSWORD: root-local-only
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 30
+  wordpress:
+    image: wordpress:php8.3-apache
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["8080:80"]
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wp
+      WORDPRESS_DB_PASSWORD: wp-local-only
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DEBUG: "1"
+      WORDPRESS_CONFIG_EXTRA: |
+        define( 'WP_DEBUG_LOG', '/var/www/html/wp-content/debug.log' );
+        define( 'WP_DEBUG_DISPLAY', false );
+        define( 'WP_ENVIRONMENT_TYPE', 'local' );
+    volumes:
+      - wp:/var/www/html
+      - ./plugins-cache/woocommerce:/var/www/html/wp-content/plugins/woocommerce:ro
+      - ./plugins-cache/dokan-lite:/var/www/html/wp-content/plugins/dokan-lite:ro
+      - ./plugins-cache/two-factor:/var/www/html/wp-content/plugins/two-factor:ro
+      - ../plugins/supermall-core:/var/www/html/wp-content/plugins/supermall-core:ro
+  cli:
+    image: wordpress:cli-php8.3
+    user: "33:33"
+    depends_on: [wordpress]
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wp
+      WORDPRESS_DB_PASSWORD: wp-local-only
+      WORDPRESS_DB_NAME: wordpress
+    volumes:
+      - wp:/var/www/html
+      - ./plugins-cache/woocommerce:/var/www/html/wp-content/plugins/woocommerce:ro
+      - ./plugins-cache/dokan-lite:/var/www/html/wp-content/plugins/dokan-lite:ro
+      - ./plugins-cache/two-factor:/var/www/html/wp-content/plugins/two-factor:ro
+      - ../plugins/supermall-core:/var/www/html/wp-content/plugins/supermall-core:ro
+    entrypoint: ["wp"]
+volumes:
+  wp: {}

@@ -28,11 +28,22 @@ production site, payments stay in sandbox, and there's no launch (owner decision
 - Manual wp-admin setting changes are recorded in `docs/settings-log.md`.
 - Gateway in sandbox mode until the owner approves live mode.
 
-## Checklist: Phase 2 setup (to be executed after approval)
-- [ ] Owner starts Atomic transfer; confirm plugins become manageable
+## Current deploy procedure (until GitHub Deployments is set up)
+1. `cd plugins/supermall-core && vendor/bin/phpunit && vendor/bin/phpcs`
+2. Local: `docker/fetch-plugins.sh`, `docker compose up -d`, activate, `docker/smoke.sh` must PASS.
+3. Bump version in `supermall-core.php` (header + constant) and `readme.txt`.
+4. Build ZIP with only `supermall-core.php`, `src/`, `readme.txt` (no vendor/tests).
+5. Connector: `wpcom-plugin-upload-request` → upload ZIP → `wpcom-plugin-upload` (sha256, overwrite) → activate if new.
+6. Verify: `wpcom-site-logs-list` (php) shows the `[supermall-core]` status line for the new version and no errors.
+   The log viewer can lag a few seconds, so re-check before concluding a line is missing.
+7. Record in CHANGELOG.md and docs/settings-log.md.
+Network hosts this needs (allowlisted 2026-12-09): public-api.wordpress.com, downloads.wordpress.org, api.wordpress.org.
+
+## Checklist: Phase 2 setup
+- [x] Owner starts Atomic transfer; confirm plugins become manageable
 - [ ] GitHub repository created & attached; push this repo
-- [ ] Network allowlist for WordPress.org downloads (local stack)
-- [ ] Install & activate: WooCommerce, Dokan Lite, Two Factor (others in their phases)
-- [ ] WooCommerce: HPOS on, PHP currency, PH store address, units (kg/cm), tax settings (pending accountant)
-- [ ] Check WordPress.com limits (memory, execution time, cron, object cache) and record them
+- [x] Network allowlist for WordPress.org downloads (local stack)
+- [x] Install & activate: WooCommerce, Dokan Lite, Two Factor, PayMongo (others in their phases)
+- [x] WooCommerce: HPOS on, PHP currency, units (kg/cm), taxes off pending accountant. **Store address pending owner**
+- [x] Check WordPress.com limits: memory 512M, exec 850 s, object cache on, WP-Cron on
 - [ ] Connect GitHub Deployments for `supermall-core` and theme
