@@ -2,6 +2,20 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-09: Phase 4 step 3 (poultry data model), core 0.5.0 + theme 0.6.0 (local only)
+### Added
+- Department "Poultry & Farm Supplies": Gamefowl Feeds, Broiler & Layer Feeds, Vitamins & Supplements,
+  Feeders & Drinkers, Poultry Equipment (bird icon). Migration 0005 adds only this department.
+- `Migrations\CategoryTreeMigration` base (0003 and 0005 share it; a later migration can add one department
+  without re-creating categories the owner deleted).
+- Migration 0006: attributes Bird Stage (Chick, Grower, Stag, Conditioning, Adult / Breeder), Feed Form
+  (Mash, Crumble, Pellet), Bag Size (values come with products); brand B-MEG. `AttributeStore`/`WpAttributeStore`.
+- Listing filters: Brand, Bird stage, Feed form. `Storefront\FilterAttributes` maps "sm-attr--{slug}" to the
+  site's attribute ID (WooCommerce stores numeric IDs that differ per site).
+- Product page: brand above the title; bag-size (variation) pills.
+- Unit tests: 0005 only adds poultry and keeps owner deletions; 0006 creates/keeps/idempotent; filter slug parsing (24 tests).
+- Local seed: 5 B-MEG Integra samples (1000–4000) with 1 kg / 25 kg variations; stages and prices are placeholders.
+
 ## 2026-12-09: Phase 4 step 2, core 0.4.0 + theme 0.5.0
 ### Added
 - Product page template (`single-product.html`): gallery, category chips, title, rating, price panel with sale badge,

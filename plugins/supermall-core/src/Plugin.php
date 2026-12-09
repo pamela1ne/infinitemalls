@@ -17,8 +17,12 @@ use Supermall\Migrations\M0001WooCommerceBaseline;
 use Supermall\Migrations\M0002DokanBaseline;
 use Supermall\Migrations\M0003GeneralMerchandiseCategories;
 use Supermall\Migrations\M0004DokanHideSuppliersOnStorefront;
+use Supermall\Migrations\M0005PoultryCategories;
+use Supermall\Migrations\M0006PoultryAttributes;
+use Supermall\Catalogue\WpAttributeStore;
 use Supermall\Catalogue\WpTermStore;
 use Supermall\Storefront\Blocks;
+use Supermall\Storefront\FilterAttributes;
 use Supermall\Storefront\UnifiedStore;
 
 /**
@@ -37,6 +41,8 @@ final class Plugin {
 			new M0002DokanBaseline(),
 			new M0003GeneralMerchandiseCategories( new WpTermStore() ),
 			new M0004DokanHideSuppliersOnStorefront(),
+			new M0005PoultryCategories( new WpTermStore() ),
+			new M0006PoultryAttributes( new WpAttributeStore() ),
 		);
 	}
 
@@ -82,6 +88,7 @@ final class Plugin {
 
 		( new Blocks() )->register();
 		( new UnifiedStore() )->register();
+		( new FilterAttributes() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();

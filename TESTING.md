@@ -92,4 +92,8 @@ No application code exists yet, so there are no functional tests.
 | Unit: supplier tabs removed, others kept; migration 0004 sets both keys, keeps other `dokan_general` keys, second run changes nothing | local PHPUnit | ✅ 15 tests, 215 assertions |
 | Pages return expected codes (/, shop, category, search, product, cart, checkout→302 when empty, my-account, 404); PHPCS clean | local | ✅ |
 | Live after core 0.4.0 + theme 0.5.0: both active, no PHP errors from our code, no 404/5xx | live logs | ✅ (one platform "buffer check-in" notice with no file/plugin) |
+| Poultry (local): migrations 0005/0006 created department (order 17) + 5 subs, 3 attributes, 8 terms, brand B-MEG | local Docker | ✅ |
+| Filters: Brand/Bird stage/Feed form hidden on Electronics, shown on Poultry; stages in order Chick → Adult; "Grower" → 1 result (Integra 2000) | local, Playwright | ✅ (fixed: Feed form showed Bird stage options because WooCommerce re-renders filters from raw block data) |
+| Variable product: keyboard selects 25 kg → price ₱1,950, Add to cart → cart line "Bag Size=25 kg", no vendor data | local, Playwright | ✅ |
+| Regression after step 3: listing filter test, product page add-to-cart, page status codes, PHPCS, PHPUnit 24/246 | local | ✅ |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |

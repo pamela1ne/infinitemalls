@@ -236,6 +236,17 @@ final class CategoryTree {
 					'party-supplies'  => 'Party & Gift Supplies',
 				),
 			),
+			'poultry-farm-supplies'  => array(
+				'name'     => 'Poultry & Farm Supplies',
+				'icon'     => 'bird',
+				'children' => array(
+					'gamefowl-feeds'      => 'Gamefowl Feeds',
+					'broiler-layer-feeds' => 'Broiler & Layer Feeds',
+					'poultry-vitamins'    => 'Vitamins & Supplements',
+					'poultry-feeders'     => 'Feeders & Drinkers',
+					'poultry-equipment'   => 'Poultry Equipment',
+				),
+			),
 		);
 	}
 }

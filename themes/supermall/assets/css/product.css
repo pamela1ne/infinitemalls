@@ -70,3 +70,16 @@
 .sm-pdp__rating .wc-block-components-product-rating__stars span::before { color: #F59E0B !important; }
 .sm-pdp__rating .wc-block-components-product-rating__stars::before { color: #E7D9D3 !important; opacity: 1 !important; }
 .sm-pdp__details ul.wc-tabs { padding-left: 0 !important; }
+/* Variation choices (e.g. bag size): pills; the chosen one is filled. */
+.sm-pdp__buy .wp-block-woocommerce-add-to-cart-with-options-variation-selector-attribute > .wp-block-group { margin: 0 0 1rem !important; gap: .5rem !important; }
+.sm-pdp__buy .wp-block-woocommerce-add-to-cart-with-options-variation-selector-attribute-name { font-weight: 800; font-size: var(--wp--preset--font-size--small); }
+.sm-pdp__buy .wc-block-product-filter-chips__fieldset { border: 0; margin: 0; padding: 0; }
+.sm-pdp__buy .wc-block-product-filter-chips__items { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sm-pdp__buy .wc-block-product-filter-chips__item { min-height: 44px; min-width: 72px; padding: .45rem 1.1rem !important; border: 1.5px solid var(--sm-line) !important; border-radius: var(--sm-pill) !important; background: #fff !important; color: var(--sm-ink) !important; font: inherit; font-weight: 700; cursor: pointer; }
+.sm-pdp__buy .wc-block-product-filter-chips__item:hover { border-color: var(--sm-primary) !important; color: var(--sm-primary-dark) !important; }
+.sm-pdp__buy .wc-block-product-filter-chips__item[aria-checked="true"] { background: var(--sm-primary) !important; border-color: var(--sm-primary) !important; color: #fff !important; }
+.sm-pdp__buy .wc-block-product-filter-chips__item:disabled { opacity: .45; cursor: not-allowed; text-decoration: line-through; }
+.sm-pdp__brand { font-size: var(--wp--preset--font-size--small); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.sm-pdp__brand a { color: var(--sm-primary-dark); text-decoration: none; }
+.sm-pdp__brand a:hover { text-decoration: underline; }
+.sm-pdp__info > .sm-pdp__brand + .sm-pdp__title { margin-top: -.5rem !important; }

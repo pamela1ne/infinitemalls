@@ -99,5 +99,63 @@ foreach ( $products as $slug => $names ) {
 		++$i;
 	}
 }
+// Poultry samples (owner 2026-12-09): B-MEG Integra gamefowl feeds as variable products by bag size.
+// Stages follow reseller listings and are NOT confirmed; prices, weights and stock are placeholders (local only).
+$gamefowl = get_term_by( 'slug', 'gamefowl-feeds', 'product_cat' );
+$integra  = array(
+	'Integra 1000' => array( 'chick', 'Starter feed for chicks.' ),
+	'Integra 2000' => array( 'grower', 'Grower feed for young chickens.' ),
+	'Integra 2500' => array( 'stag', 'For developing stags; supports muscle building.' ),
+	'Integra 3000' => array( 'conditioning', 'Conditioning feed.' ),
+	'Integra 4000' => array( 'adult', 'For mature birds.' ),
+);
+$sizes = array(
+	'1-kg'  => array( '1 kg', 1.0 ),
+	'25-kg' => array( '25 kg', 25.0 ),
+);
+foreach ( $sizes as $size_slug => $size ) {
+	if ( ! get_term_by( 'slug', $size_slug, 'pa_bag-size' ) ) {
+		wp_insert_term( $size[0], 'pa_bag-size', array( 'slug' => $size_slug ) );
+	}
+}
+$n = 0;
+foreach ( $integra as $name => $info ) {
+	list( $stage, $line ) = $info;
+	$product = new WC_Product_Variable();
+	$product->set_name( 'B-MEG ' . $name );
+	$product->set_sku( 'DEMO-INT-' . ( 1000 + $n ) );
+	$product->set_short_description( $line . ' (Age range to be confirmed from the bag label.)' );
+	$product->set_description( '<p>Sample listing for local testing. Age range, feed form and prices to be confirmed by the owner.</p>' );
+	$product->set_category_ids( array( (int) $gamefowl->parent, (int) $gamefowl->term_id ) );
+	$size_attr = new WC_Product_Attribute();
+	$size_attr->set_id( wc_attribute_taxonomy_id_by_name( 'bag-size' ) );
+	$size_attr->set_name( 'pa_bag-size' );
+	$size_attr->set_options( array_map( static fn( $s ) => get_term_by( 'slug', $s, 'pa_bag-size' )->term_id, array_keys( $sizes ) ) );
+	$size_attr->set_visible( true );
+	$size_attr->set_variation( true );
+	$stage_attr = new WC_Product_Attribute();
+	$stage_attr->set_id( wc_attribute_taxonomy_id_by_name( 'bird-stage' ) );
+	$stage_attr->set_name( 'pa_bird-stage' );
+	$stage_attr->set_options( array( get_term_by( 'slug', $stage, 'pa_bird-stage' )->term_id ) );
+	$stage_attr->set_visible( true );
+	$stage_attr->set_variation( false );
+	$product->set_attributes( array( $size_attr, $stage_attr ) );
+	$product->set_status( 'publish' );
+	$parent_id = $product->save();
+	wp_set_object_terms( $parent_id, 'b-meg', 'product_brand' );
+	foreach ( $sizes as $size_slug => $size ) {
+		$variation = new WC_Product_Variation();
+		$variation->set_parent_id( $parent_id );
+		$variation->set_attributes( array( 'pa_bag-size' => $size_slug ) );
+		$variation->set_regular_price( (string) ( '1-kg' === $size_slug ? 90 + $n * 10 : 1800 + $n * 150 ) ); // Placeholder.
+		$variation->set_weight( (string) $size[1] );
+		$variation->set_manage_stock( true );
+		$variation->set_stock_quantity( 20 );
+		$variation->save();
+	}
+	WC_Product_Variable::sync( $parent_id );
+	++$n;
+	++$i;
+}
 wc_delete_product_transients();
 WP_CLI::success( "Seeded $i products across the launch categories (local only)." );
