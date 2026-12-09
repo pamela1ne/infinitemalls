@@ -2,6 +2,10 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-09: Theme 0.6.1
+### Changed
+- Product page shows "Price coming soon" when a product has no price yet (was an empty panel).
+
 ## 2026-12-09: Phase 4 step 3 (poultry data model), core 0.5.0 + theme 0.6.0
 ### Added
 - Department "Poultry & Farm Supplies": Gamefowl Feeds, Broiler & Layer Feeds, Vitamins & Supplements,

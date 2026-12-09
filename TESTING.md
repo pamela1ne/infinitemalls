@@ -97,4 +97,5 @@ No application code exists yet, so there are no functional tests.
 | Variable product: keyboard selects 25 kg → price ₱1,950, Add to cart → cart line "Bag Size=25 kg", no vendor data | local, Playwright | ✅ |
 | Regression after step 3: listing filter test, product page add-to-cart, page status codes, PHPCS, PHPUnit 24/246 | local | ✅ |
 | Live after core 0.5.0 + theme 0.6.0: Poultry & Farm Supplies + 5 subcategories and brand B-MEG present (REST); no PHP errors, no 404/5xx | live REST + logs | ✅ (attribute terms not exposed to the connector; owner can see them in Products → Attributes) |
+| No-price product (local): page 200, no buy button, "Price coming soon"; card shows "Read more"; priced variable product unaffected. Live after theme 0.6.1 + publishing 5 products: no PHP errors, no 404/5xx | local + live logs | ✅ |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |

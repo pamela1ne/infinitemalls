@@ -83,3 +83,6 @@
 .sm-pdp__brand a { color: var(--sm-primary-dark); text-decoration: none; }
 .sm-pdp__brand a:hover { text-decoration: underline; }
 .sm-pdp__info > .sm-pdp__brand + .sm-pdp__title { margin-top: -.5rem !important; }
+/* No price set yet (e.g. a new listing still being completed): say so instead of an empty panel. */
+.sm-pdp__price:not(:has(.woocommerce-Price-amount)) { padding-block: .7rem; }
+.sm-pdp__price:not(:has(.woocommerce-Price-amount))::before { content: "Price coming soon"; color: var(--sm-primary-dark); font-weight: 800; }
