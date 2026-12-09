@@ -2,6 +2,18 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-09: Phase 4, core 0.3.0 + theme 0.4.0
+### Added
+- Migration 0003: general-merchandise category tree (17 departments, 109 subcategories), additive only, display order set.
+- `Catalogue\CategoryTree` (single source of truth), `TermStore`/`WpTermStore`, department icons (Lucide, ISC).
+- Unit tests: tree validity, icons, full creation, idempotency, never changes existing terms, failure + retry (12 tests).
+- `scripts/build-theme.sh` (minifies CSS with lightningcss, zips) and `scripts/build-plugin.sh`.
+### Changed
+- Theme redesigned to a warm, colourful look: brand gradient header, sunset hero, colour promo cards, multicolour
+  category bubbles, fiery Flash Deals band, gradient title accents, amber sale tags, outline add-to-cart buttons.
+- Theme loads `theme.min.css` (falls back to `theme.css`).
+- Local demo seed now uses the launch categories and has a `reset` mode (local only).
+
 ## 2026-12-09: Phase 4 step 1, theme 0.3.0
 ### Added
 - Listing templates (`archive-product`, `product-search-results`): breadcrumbs, highlighted title, sticky filter

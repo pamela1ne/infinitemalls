@@ -97,6 +97,20 @@ final class Blocks {
 	}
 
 	/**
+	 * Department icon for a tile, falling back to the name's initial.
+	 *
+	 * @param string $slug Category slug.
+	 * @param string $name Category name.
+	 */
+	private static function tile_icon( string $slug, string $name ): string {
+		$svg = CategoryIcons::svg( $slug );
+		if ( '' !== $svg ) {
+			return '<span class="sm-cattile__initial sm-cattile__initial--icon" aria-hidden="true">' . $svg . '</span>';
+		}
+		return '<span class="sm-cattile__initial" aria-hidden="true">' . esc_html( mb_strtoupper( mb_substr( $name, 0, 1 ) ) ) . '</span>';
+	}
+
+	/**
 	 * Shop page URL.
 	 */
 	private static function shop_url(): string {
@@ -118,8 +132,9 @@ final class Blocks {
 				$children .= sprintf( '<li><a href="%s">%s</a></li>', esc_url( $child['url'] ), esc_html( $child['name'] ) );
 			}
 			$items .= sprintf(
-				'<li class="sm-megamenu__group"><a class="sm-megamenu__top" href="%s">%s</a>%s</li>',
+				'<li class="sm-megamenu__group"><a class="sm-megamenu__top" href="%s">%s<span>%s</span></a>%s</li>',
 				esc_url( $cat['url'] ),
+				CategoryIcons::svg( $cat['slug'] ),
 				esc_html( $cat['name'] ),
 				'' !== $children ? '<ul class="sm-megamenu__children">' . $children . '</ul>' : ''
 			);
@@ -160,7 +175,7 @@ final class Blocks {
 			return '';
 		}
 		$links = '';
-		foreach ( array_slice( $tree, 0, 12 ) as $cat ) {
+		foreach ( array_slice( $tree, 0, 24 ) as $cat ) {
 			$links .= sprintf( '<li><a href="%s">%s</a></li>', esc_url( $cat['url'] ), esc_html( $cat['name'] ) );
 		}
 		return '<nav class="sm-catbar" aria-label="' . esc_attr__( 'Popular categories', 'supermall-core' ) . '"><ul>' . $links . '</ul></nav>';
@@ -175,7 +190,7 @@ final class Blocks {
 			return '';
 		}
 		$tiles = '';
-		foreach ( array_slice( $tree, 0, 16 ) as $cat ) {
+		foreach ( array_slice( $tree, 0, 24 ) as $cat ) {
 			$image  = $cat['thumbnail_id']
 				? wp_get_attachment_image(
 					$cat['thumbnail_id'],
@@ -187,7 +202,7 @@ final class Blocks {
 						'alt'     => '',
 					)
 				)
-				: '<span class="sm-cattile__initial" aria-hidden="true">' . esc_html( mb_strtoupper( mb_substr( $cat['name'], 0, 1 ) ) ) . '</span>';
+				: self::tile_icon( $cat['slug'], $cat['name'] );
 			$tiles .= sprintf(
 				'<li><a class="sm-cattile" href="%s">%s<span class="sm-cattile__name">%s</span></a></li>',
 				esc_url( $cat['url'] ),

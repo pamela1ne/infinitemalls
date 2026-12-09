@@ -32,14 +32,15 @@ production site, payments stay in sandbox, and there's no launch (owner decision
 1. `cd plugins/supermall-core && vendor/bin/phpunit && vendor/bin/phpcs`
 2. Local: `docker/fetch-plugins.sh`, `docker compose up -d`, activate, `docker/smoke.sh` must PASS.
 3. Bump version in `supermall-core.php` (header + constant) and `readme.txt`.
-4. Build ZIP with only `supermall-core.php`, `src/`, `assets/`, `readme.txt` (no vendor/tests).
+4. Build ZIP: `scripts/build-plugin.sh OUTDIR` (only `supermall-core.php`, `src/`, `assets/`, `readme.txt`).
 5. Connector: `wpcom-plugin-upload-request` → upload ZIP → `wpcom-plugin-upload` (sha256, overwrite) → activate if new.
 6. Verify: `wpcom-site-logs-list` (php) shows no errors (web: no 5xx); confirm the version on the Status page.
    The log viewer can lag a few seconds, so re-check before concluding a line is missing.
 7. Record in CHANGELOG.md and docs/settings-log.md.
 
 **Theme (`themes/supermall`):** bump `Version` in style.css (it versions the CSS URL, busting caches) →
-local smoke test + browser check → `zip -r supermall-theme-X.zip supermall` from `themes/` →
+`scripts/build-theme.sh OUTDIR` (regenerates `theme.min.css`, which the theme loads, then zips) → re-test locally
+with the minified CSS →
 `wpcom-theme-upload-request` → upload → `wpcom-theme-upload` (sha256, `overwrite: true`; an active theme
 goes live immediately) → check php + web logs. Rollback: re-upload the previous ZIP, or `wpcom-switch-theme`
 to `assembler`.

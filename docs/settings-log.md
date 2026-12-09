@@ -15,4 +15,6 @@
 | 2026-12-09 | Installed theme Supermall 0.1.0, **activated** (was Assembler), updated to 0.1.1 | Claude (MCP) | Yes (reactivate Assembler) |
 | 2026-12-09 | Updated theme Supermall 0.1.1 → 0.2.0 (redesign; no settings changed) | Claude (MCP) | Yes (re-upload 0.1.1) |
 | 2026-12-09 | Updated theme Supermall 0.2.0 → 0.3.0 (listing pages; no settings changed) | Claude (MCP) | Yes (re-upload 0.2.0) |
+| 2026-12-09 | Updated Supermall Core 0.2.0 → 0.3.0; migration 0003 created 126 product categories (17 departments + subcategories) | Claude (MCP), owner request | Yes (delete categories; none have products) |
+| 2026-12-09 | Updated theme Supermall 0.3.0 → 0.4.0 (colourful redesign; no settings changed) | Claude (MCP), owner request | Yes (re-upload 0.3.0) |
 | 2026-12-09 | Network allowlist (Claude's environment, not the site): downloads.wordpress.org, api.wordpress.org, public-api.wordpress.com | Owner approved | Yes |

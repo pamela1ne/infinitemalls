@@ -11,7 +11,8 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 - **Phase 3** Design system & storefront: `DONE`, approved 2026-12-09 ("change it then proceed to building", with redesign)
 - **Phase 4** Catalogue & search: `IN PROGRESS` (started 2026-12-09)
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
-- **Theme:** Supermall 0.2.0 (custom block theme, violet redesign) active since 2026-12-09; previous: Assembler
+- **Theme:** Supermall 0.4.0 (custom block theme, colourful warm design) active since 2026-12-09; previous: Assembler
+- **Plugin:** supermall-core 0.3.0 (migrations 0001–0003 applied: WooCommerce/Dokan baseline, category tree)
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
   **Atomic (managed hosting) since 2026-12-09**, Coming Soon, WP 7.2, PHP 8.4.28
 - **Plugins active:** WooCommerce 11.3.1 · Dokan Lite 5.3.8 · PayMongo Hosted Checkout 1.3.2
@@ -127,13 +128,14 @@ rate-limited · no supplier name anywhere on product/listing pages · smoke + PH
 | Step | Status | Notes |
 |---|---|---|
 | 1. Listing pages (shop, category, search) + native filters | ✅ Live in theme 0.3.0 | Category, price, rating, availability filters, active chips, clear, mobile overlay, pagination, sorting. Tested locally: keyboard toggle filters 40 → 8 results, URL updates, no JS errors, no overflow (375/1280). Live: no errors (no products yet, so it shows the empty state) |
+| 1b. Category tree (17 departments, 109 subcategories) + department icons | ✅ Live in core 0.3.0 | Migration 0003 created 126 categories on live (verified via REST: 127 incl. Uncategorized; Home Appliances has its 7 subcategories). Hidden in menus until products exist |
+| 1c. Colourful redesign | ✅ Live in theme 0.4.0 | Owner request; minified CSS 28 KB (5.7 KB gzipped) via `scripts/build-theme.sh` |
 | 2. Product page design | Next | |
-| 3. Product data model (attributes, SKUs, images) | Pending | Needs owner's categories/brands |
+| 3. Product data model (attributes, SKUs, images) | Pending | Categories done; brands/attributes to define with first products |
 | 4. Search suggestions | Pending | |
 | 5. Recently viewed | Pending | |
 | 6. Import path for 500+ products | Pending | Needs owner's product data |
 
-Note: theme CSS is 28.7 KB unminified (6.2 KB gzipped), close to the 30 KB budget; minify in Phase 9.
 
 ## Phase 3 results (2026-12-09)
 **Deployed & verified on live:** `supermall-core` 0.2.0 (5 storefront blocks; no settings changed) and
@@ -241,6 +243,11 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 | 2026-12-09 | Atomic transfer approved; Business upgrade deferred | Owner decision. No staging until upgrade; no live payments/launch before it |
 | 2026-12-09 | Settings applied as versioned code migrations (supermall-core) | No SSH/WP-CLI from Claude's workspace; gives audit trail and repeatability |
 | 2026-12-09 | Reviews only from verified buyers | Trust; prevents fake reviews (owner can change) |
+| 2026-12-09 | Store is **general merchandise**; launch with a full category tree | Owner: "just put all kinds of categories ready". 17 departments / 109 subcategories via migration 0003 (additive only) |
+| 2026-12-09 | Brand = **infinitemalls** (site title) until a name/logo exist | Owner decision; text wordmark, no logo |
+| 2026-12-09 | No real products yet | Owner has none; local demo data only, catalogue import path stays in Phase 4 |
+| 2026-12-09 | Visual direction: colourful, warm (raspberry → flame → amber), own layout | Owner: "more colorful, like Shopee, red orangey but different shade and layout". Replaces the violet theme 0.2/0.3 |
+| 2026-12-09 | Category menus only list categories that have products | Avoids shoppers landing on empty pages; departments appear as products are added |
 | 2026-12-09 | Phase-1 brief adds central pricing, supplier costs, packing slips, SEO/analytics scope | New requirements → plugin list updated (PDF Invoices & Packing Slips, Yoast SEO, Google for WooCommerce, Meta for WooCommerce, Nextend Social Login); Jetpack SEO to be turned off. Pending approval |
 
 ---

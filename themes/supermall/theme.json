@@ -8,18 +8,20 @@
 		"color": {
 			"defaultPalette": false,
 			"defaultGradients": false,
-			"gradients": [],
+			"gradients": [
+				{ "slug": "brand", "name": "Brand", "gradient": "linear-gradient(100deg, #E0174B 0%, #CF3417 55%, #C8460C 100%)" }
+			],
 			"palette": [
-				{ "slug": "primary", "name": "Main violet", "color": "#6D44FF" },
-				{ "slug": "primary-dark", "name": "Deep violet", "color": "#5A30F0" },
-				{ "slug": "primary-soft", "name": "Light violet", "color": "#F0ECFF" },
-				{ "slug": "violet", "name": "Violet (decorative)", "color": "#8B6BFF" },
-				{ "slug": "accent", "name": "Yellow", "color": "#FFEFBC" },
-				{ "slug": "deal", "name": "Red", "color": "#D6004E" },
-				{ "slug": "ink", "name": "Black", "color": "#160647" },
-				{ "slug": "muted", "name": "Muted text", "color": "#6E6A85" },
-				{ "slug": "line", "name": "Border light", "color": "#ECEAF2" },
-				{ "slug": "surface", "name": "Grey", "color": "#F5F4F7" },
+				{ "slug": "primary", "name": "Flame", "color": "#CF3417" },
+				{ "slug": "primary-dark", "name": "Flame dark", "color": "#B52A12" },
+				{ "slug": "primary-soft", "name": "Peach", "color": "#FFEDE5" },
+				{ "slug": "secondary", "name": "Raspberry", "color": "#E0174B" },
+				{ "slug": "accent", "name": "Amber", "color": "#FFB000" },
+				{ "slug": "deal", "name": "Deal red", "color": "#C4161C" },
+				{ "slug": "ink", "name": "Ink", "color": "#231815" },
+				{ "slug": "muted", "name": "Muted text", "color": "#6F6460" },
+				{ "slug": "line", "name": "Line", "color": "#F1E4DE" },
+				{ "slug": "surface", "name": "Warm white", "color": "#FFF6F1" },
 				{ "slug": "base", "name": "White", "color": "#FFFFFF" }
 			]
 		},
@@ -65,12 +67,12 @@
 		"shadow": {
 			"defaultPresets": false,
 			"presets": [
-				{ "slug": "card", "name": "Card", "shadow": "0 12px 32px rgba(22,6,71,.06)" },
-				{ "slug": "raised", "name": "Raised", "shadow": "0 18px 44px rgba(22,6,71,.12)" },
-				{ "slug": "glow", "name": "Violet glow", "shadow": "0 14px 40px rgba(109,68,255,.28)" }
+				{ "slug": "card", "name": "Card", "shadow": "0 6px 20px rgba(120,40,10,.07)" },
+				{ "slug": "raised", "name": "Raised", "shadow": "0 14px 34px rgba(120,40,10,.14)" },
+				{ "slug": "glow", "name": "Warm glow", "shadow": "0 14px 36px rgba(224,23,75,.25)" }
 			]
 		},
-		"custom": { "radius": { "small": "12px", "medium": "20px", "large": "28px", "pill": "999px" }, "header": { "height": "72px" } }
+		"custom": { "radius": { "small": "10px", "medium": "16px", "large": "22px", "pill": "999px" }, "header": { "height": "72px" } }
 	},
 	"styles": {
 		"color": { "background": "var(--wp--preset--color--surface)", "text": "var(--wp--preset--color--ink)" },
@@ -91,8 +93,8 @@
 			"h3": { "typography": { "fontSize": "var(--wp--preset--font-size--large)", "fontWeight": "700" } },
 			"button": {
 				"color": { "background": "var(--wp--preset--color--primary)", "text": "var(--wp--preset--color--base)" },
-				"border": { "radius": "var(--wp--custom--radius--small)" },
-				"typography": { "fontWeight": "700", "fontSize": "0.8125rem", "textTransform": "uppercase", "letterSpacing": "0.04em" },
+				"border": { "radius": "var(--wp--custom--radius--pill)" },
+				"typography": { "fontWeight": "700", "fontSize": "0.9375rem", "letterSpacing": "0.01em" },
 				"spacing": { "padding": { "top": "0.75rem", "bottom": "0.75rem", "left": "1.5rem", "right": "1.5rem" } },
 				":hover": { "color": { "background": "var(--wp--preset--color--primary-dark)" } },
 				":focus": { "outline": { "color": "var(--wp--preset--color--primary)", "width": "3px", "style": "solid", "offset": "2px" } }

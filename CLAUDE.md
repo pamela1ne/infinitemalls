@@ -17,7 +17,8 @@ approval request.
 
 ## 1. Project summary
 
-**Supermall** (working name) is a multi-supplier e-commerce platform for the
+**Supermall** (project codename; the store currently trades as **infinitemalls**, owner decision
+2026-12-09, until a name and logo are chosen) is a multi-supplier general-merchandise e-commerce platform for the
 Philippines, in the style of Amazon, Shopee and Lazada.
 
 - Launch catalogue: 500+ products from several suppliers.

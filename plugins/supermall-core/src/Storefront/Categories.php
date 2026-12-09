@@ -20,7 +20,7 @@ final class Categories {
 	 * Top-level categories with their direct children.
 	 * Cached until any term changes (core bumps the "terms" last-changed key).
 	 *
-	 * @return array<int, array{id: int, name: string, url: string, count: int, thumbnail_id: int, children: array<int, array{id: int, name: string, url: string}>}>
+	 * @return array<int, array{id: int, slug: string, name: string, url: string, count: int, thumbnail_id: int, children: array<int, array{id: int, name: string, url: string}>}>
 	 */
 	public static function tree(): array {
 		$key    = 'cat_tree:' . wp_cache_get_last_changed( 'terms' );
@@ -62,6 +62,7 @@ final class Categories {
 			}
 			$tree[] = array(
 				'id'           => (int) $top->term_id,
+				'slug'         => (string) $top->slug,
 				'name'         => $top->name,
 				'url'          => is_string( $link ) ? $link : '',
 				'count'        => (int) $top->count,

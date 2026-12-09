@@ -15,6 +15,8 @@ use Supermall\Core\Migrations\Runner;
 use Supermall\Core\Status;
 use Supermall\Migrations\M0001WooCommerceBaseline;
 use Supermall\Migrations\M0002DokanBaseline;
+use Supermall\Migrations\M0003GeneralMerchandiseCategories;
+use Supermall\Catalogue\WpTermStore;
 use Supermall\Storefront\Blocks;
 
 /**
@@ -31,6 +33,7 @@ final class Plugin {
 		return array(
 			new M0001WooCommerceBaseline(),
 			new M0002DokanBaseline(),
+			new M0003GeneralMerchandiseCategories( new WpTermStore() ),
 		);
 	}
 

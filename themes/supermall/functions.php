@@ -23,7 +23,9 @@ add_action(
 	'wp_enqueue_scripts',
 	static function (): void {
 		$version = (string) wp_get_theme()->get( 'Version' );
-		wp_enqueue_style( 'supermall', get_theme_file_uri( 'assets/css/theme.css' ), array(), $version );
+		// Production uses the minified build (scripts/build-theme.sh); fall back to the source file.
+		$file = file_exists( get_theme_file_path( 'assets/css/theme.min.css' ) ) ? 'assets/css/theme.min.css' : 'assets/css/theme.css';
+		wp_enqueue_style( 'supermall', get_theme_file_uri( $file ), array(), $version );
 	}
 );
 

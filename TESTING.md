@@ -82,3 +82,8 @@ No application code exists yet, so there are no functional tests.
 | Desktop: "Filter products" overlay button hidden, sidebar sticky; mobile: overlay button shown | local, Playwright | ✅ (after fix: our button style had overridden WooCommerce's hide rule) |
 | Smoke, PHPCS | local | ✅ |
 | Live after theme 0.3.0: no PHP errors, no 404/5xx | live logs | ✅ |
+| Unit: category tree valid & unique slugs, every department has an icon, creates full tree with parents/order, idempotent, never modifies existing terms, failure stops + rerun completes | local PHPUnit | ✅ 12 tests, 210 assertions |
+| Migration 0003 on local site (with old demo categories present): adds missing, leaves existing untouched | local Docker | ✅ |
+| Theme 0.4.0 (colourful): menu keyboard test 375/1280, no overflow, no JS errors, filters (34 → 4), listing pages, minified CSS renders identically, smoke | local, Playwright | ✅ (fixed: add-to-cart button overflowed card) |
+| Theme 0.4.0 contrast: white on gradient stops ≥ 4.72, white/flame 5.05, ink/amber 9.45, flame-dark/peach 5.6, teal title/mint 5.67, muted/white 5.73 | computed | ✅ |
+| Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |
