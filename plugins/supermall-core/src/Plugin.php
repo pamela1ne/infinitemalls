@@ -24,6 +24,7 @@ use Supermall\Catalogue\WpTermStore;
 use Supermall\Search\Suggestions;
 use Supermall\Storefront\Blocks;
 use Supermall\Storefront\FilterAttributes;
+use Supermall\Storefront\RecentlyViewed;
 use Supermall\Storefront\UnifiedStore;
 
 /**
@@ -91,6 +92,7 @@ final class Plugin {
 		( new UnifiedStore() )->register();
 		( new FilterAttributes() )->register();
 		( new Suggestions() )->register();
+		( new RecentlyViewed() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();

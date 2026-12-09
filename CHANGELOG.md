@@ -2,6 +2,12 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-09: Phase 4 step 5 (recently viewed), core 0.7.0 + theme 0.6.3
+### Added
+- Block `supermall/recently-viewed` (`Storefront\RecentlyViewed`), with `assets/js/recently-viewed.js` and
+  `assets/css/recently-viewed.css` loaded only where the block renders.
+- Theme: the block on the home page (after New Arrivals) and on product pages (before "You may also like").
+
 ## 2026-12-09: Phase 4 step 4 (search suggestions), core 0.6.0 + theme 0.6.2 (live)
 ### Added
 - `Search\Suggestions`: REST route `supermall/v1/suggest` (GET, public catalogue data), cached per term with a version
