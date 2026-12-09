@@ -21,4 +21,5 @@
 | 2026-12-09 | Updated theme Supermall 0.4.0 → 0.5.0 (product page; no settings changed) | Claude (MCP) | Yes (re-upload 0.4.0) |
 | 2026-12-09 | Updated Supermall Core 0.4.0 → 0.5.0; migration 0005 created category Poultry & Farm Supplies + 5 subcategories; migration 0006 created attributes Bird Stage, Feed Form, Bag Size (8 terms) and brand B-MEG | Claude (MCP), owner "okay" | Yes (delete; nothing uses them yet) |
 | 2026-12-09 | Updated theme Supermall 0.5.0 → 0.6.0 (brand/bird stage/feed form filters, bag-size pills; no settings changed) | Claude (MCP) | Yes (re-upload 0.5.0) |
+| 2026-12-09 | Created 5 **draft** products (IDs 29–33): B-MEG Integra 1000, 2000, 2500, 3000, 4000; category Poultry & Farm Supplies › Gamefowl Feeds, brand B-MEG; short description only where sources agree (1000 "Chick booster. Crumble.", 2000 "Grower feed."); no price, sizes, stage or form | Claude (MCP), owner: "leave it blank for now" | Yes (delete drafts) |
 | 2026-12-09 | Network allowlist (Claude's environment, not the site): downloads.wordpress.org, api.wordpress.org, public-api.wordpress.com | Owner approved | Yes |
