@@ -1,0 +1,41 @@
+# TESTING.md: test strategy, cases and results
+
+## Strategy
+| Layer | Tool | Runs |
+|---|---|---|
+| Static analysis | PHPCS (WordPress standard), PHPStan L6+, ESLint/Stylelint | Every commit (CI) |
+| Unit | PHPUnit (pure logic: pricing, rates, settlements, ETA) | Every commit |
+| Integration | PHPUnit + WordPress test suite with WooCommerce + Dokan in Docker | Every PR |
+| **Supplier isolation** | PHPUnit + REST/HTTP tests: supplier A vs supplier B for every supplier-facing endpoint/screen | Every PR, mandatory |
+| End-to-end | Playwright: browse → cart → checkout (sandbox) → supplier ships → customer tracks → return → settlement | Before each deploy |
+| Payments | PayMongo **sandbox**: success, failure, expiry, duplicate webhook, bad signature, partial refund | Phase 5, before live |
+| Accessibility | axe-core in Playwright + manual keyboard/screen-reader pass | Phases 3–4, 9 |
+| Performance | Lighthouse CI (mobile), WebPageTest, query monitor on seeded catalogue (500 → 20,000 products) | Phases 4, 9 |
+| Security | Isolation suite, nonce/capability audit, dependency audit, WPScan-style review, OWASP checklist | Phase 9 |
+
+Seed data: generated catalogue (500 and 20,000 products, 5–50 suppliers, variations,
+images) and synthetic customers/orders. **No real customer data in test environments.**
+
+## Standing test cases (grow each phase)
+| ID | Case | Expected |
+|---|---|---|
+| ISO-1 | Supplier A requests supplier B's product/order/shipment/settlement by ID (UI, REST, AJAX) | 403/404, nothing leaked |
+| ISO-2 | Supplier edits retail price via form tampering or REST | Rejected server-side, audit-logged |
+| ISO-3 | Supplier views order | Sees name, phone, shipping address only; no email/payment |
+| PAY-1 | Same webhook delivered twice | Processed once |
+| PAY-2 | Webhook with invalid signature | Rejected, logged |
+| ORD-1 | Cart with 3 suppliers | 1 payment, 1 customer order, 3 sub-orders, 3 shipments |
+| ORD-2 | One of 3 shipments cancelled | Partial refund, others unaffected, settlement excludes it |
+
+## Results
+### Phase 1: 2026-12-09
+| Check | Result |
+|---|---|
+| Site status via connector | ✅ Premium monthly, Simple, Coming Soon, WP 7.2, PHP 8.4.28 |
+| Plugin management | ⛔ Requires Atomic transfer (pending, owner action) |
+| Docker daemon in container | ✅ Starts; `wordpress:php8.3-apache` pulled |
+| GitHub via git | ✅ (`git ls-remote` to getdokan/dokan) |
+| Packagist / npm | ✅ |
+| WordPress.org downloads | ⛔ Blocked by network policy |
+| PayMongo / Xendit API from container | ⛔ Blocked (sandbox tests will run from the site) |
+No application code exists yet, so there are no functional tests.

@@ -1,0 +1,7 @@
+vendor/
+node_modules/
+.env
+*.log
+/docker/data/
+/wp-content/uploads/
+.DS_Store
