@@ -27,6 +27,18 @@ add_action(
 	}
 );
 
+// Preload the one self-hosted font file (theme.json registers it with font-display: swap).
+add_action(
+	'wp_head',
+	static function (): void {
+		printf(
+			'<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' . "\n",
+			esc_url( get_theme_file_uri( 'assets/fonts/urbanist-latin-wght.woff2' ) )
+		);
+	},
+	1
+);
+
 // Product search: the header search form only searches products.
 add_filter(
 	'render_block_core/search',

@@ -2,6 +2,13 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-09: Theme 0.2.0 (redesign, owner request)
+### Changed
+- New visual language from the owner's reference: violet palette, Urbanist font (self-hosted, OFL),
+  white header, large rounded cards, pill chips, highlighted section titles, filled form fields,
+  restyled mega menu, countdown chip, promo cards with arrow buttons, rounded footer and bottom nav.
+- Focus ring: violet with white gap (white ring inside violet areas).
+
 ## 2026-12-09: Phase 3 (design system & storefront)
 ### Added
 - `themes/supermall` 0.1.1: custom block theme (theme.json tokens, header, footer, front page,

@@ -70,3 +70,6 @@ No application code exists yet, so there are no functional tests.
 | Live: plugin 0.2.0 + theme 0.1.0/0.1.1 deployed; no PHP errors, no 5xx; owner's `/` = 200 | live logs | ✅ |
 | Live visual check | — | Not possible from Claude's workspace (Coming Soon, host blocked). Owner to preview |
 | Live version status line | live PHP log | ⚠️ not logged for 0.1.1/0.2.0 (host filters notices); Phase 9 |
+| Theme 0.2.0 redesign: menu keyboard test (375/1280), no overflow, no JS errors, sticky header, Urbanist loads (`document.fonts.check`) | local, Playwright | ✅ |
+| Theme 0.2.0 contrast: white/violet 5.36, violet/white 5.36, violet/light-violet 4.63, muted/white 5.17, muted/grey 4.72, red/white 5.29, ink/yellow 15.9 | computed | ✅ |
+| Theme 0.2.0 live: no PHP errors, no 404/5xx | live logs | ✅ |

@@ -10,15 +10,16 @@
 			"defaultGradients": false,
 			"gradients": [],
 			"palette": [
-				{ "slug": "primary", "name": "Emerald", "color": "#0B6E4F" },
-				{ "slug": "primary-dark", "name": "Emerald dark", "color": "#085239" },
-				{ "slug": "primary-soft", "name": "Emerald soft", "color": "#E6F2EE" },
-				{ "slug": "accent", "name": "Marigold", "color": "#F2B705" },
-				{ "slug": "deal", "name": "Deal red", "color": "#C8102E" },
-				{ "slug": "ink", "name": "Ink", "color": "#16191D" },
-				{ "slug": "muted", "name": "Muted text", "color": "#5B636E" },
-				{ "slug": "line", "name": "Line", "color": "#E2E5E9" },
-				{ "slug": "surface", "name": "Surface", "color": "#F3F4F6" },
+				{ "slug": "primary", "name": "Main violet", "color": "#6D44FF" },
+				{ "slug": "primary-dark", "name": "Deep violet", "color": "#5A30F0" },
+				{ "slug": "primary-soft", "name": "Light violet", "color": "#F0ECFF" },
+				{ "slug": "violet", "name": "Violet (decorative)", "color": "#8B6BFF" },
+				{ "slug": "accent", "name": "Yellow", "color": "#FFEFBC" },
+				{ "slug": "deal", "name": "Red", "color": "#D6004E" },
+				{ "slug": "ink", "name": "Black", "color": "#160647" },
+				{ "slug": "muted", "name": "Muted text", "color": "#6E6A85" },
+				{ "slug": "line", "name": "Border light", "color": "#ECEAF2" },
+				{ "slug": "surface", "name": "Grey", "color": "#F5F4F7" },
 				{ "slug": "base", "name": "White", "color": "#FFFFFF" }
 			]
 		},
@@ -26,15 +27,28 @@
 			"defaultFontSizes": false,
 			"fluid": false,
 			"fontFamilies": [
-				{ "slug": "system", "name": "System", "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif" }
+				{
+					"slug": "urbanist",
+					"name": "Urbanist",
+					"fontFamily": "Urbanist, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Arial, sans-serif",
+					"fontFace": [
+						{
+							"fontFamily": "Urbanist",
+							"fontStyle": "normal",
+							"fontWeight": "100 900",
+							"fontDisplay": "swap",
+							"src": [ "file:./assets/fonts/urbanist-latin-wght.woff2" ]
+						}
+					]
+				}
 			],
 			"fontSizes": [
 				{ "slug": "xs", "name": "XS", "size": "0.75rem" },
-				{ "slug": "small", "name": "Small", "size": "0.8125rem" },
-				{ "slug": "medium", "name": "Base", "size": "0.9375rem" },
-				{ "slug": "large", "name": "Large", "size": "1.125rem" },
-				{ "slug": "x-large", "name": "XL", "size": "1.375rem" },
-				{ "slug": "xx-large", "name": "XXL", "size": "1.75rem" }
+				{ "slug": "small", "name": "Small", "size": "0.875rem" },
+				{ "slug": "medium", "name": "Base", "size": "1rem" },
+				{ "slug": "large", "name": "Large", "size": "1.25rem" },
+				{ "slug": "x-large", "name": "XL", "size": "1.625rem" },
+				{ "slug": "xx-large", "name": "XXL", "size": "2.25rem" }
 			]
 		},
 		"spacing": {
@@ -51,17 +65,18 @@
 		"shadow": {
 			"defaultPresets": false,
 			"presets": [
-				{ "slug": "card", "name": "Card", "shadow": "0 1px 2px rgba(22,25,29,.06), 0 1px 3px rgba(22,25,29,.08)" },
-				{ "slug": "raised", "name": "Raised", "shadow": "0 8px 24px rgba(22,25,29,.14)" }
+				{ "slug": "card", "name": "Card", "shadow": "0 12px 32px rgba(22,6,71,.06)" },
+				{ "slug": "raised", "name": "Raised", "shadow": "0 18px 44px rgba(22,6,71,.12)" },
+				{ "slug": "glow", "name": "Violet glow", "shadow": "0 14px 40px rgba(109,68,255,.28)" }
 			]
 		},
-		"custom": { "radius": { "small": "4px", "medium": "8px", "pill": "999px" }, "header": { "height": "64px" } }
+		"custom": { "radius": { "small": "12px", "medium": "20px", "large": "28px", "pill": "999px" }, "header": { "height": "72px" } }
 	},
 	"styles": {
 		"color": { "background": "var(--wp--preset--color--surface)", "text": "var(--wp--preset--color--ink)" },
-		"typography": { "fontFamily": "var(--wp--preset--font-family--system)", "fontSize": "var(--wp--preset--font-size--medium)", "lineHeight": "1.5" },
+		"typography": { "fontFamily": "var(--wp--preset--font-family--urbanist)", "fontSize": "var(--wp--preset--font-size--medium)", "fontWeight": "500", "lineHeight": "1.5" },
 		"spacing": {
-			"blockGap": "var(--wp--preset--spacing--40)",
+			"blockGap": "var(--wp--preset--spacing--50)",
 			"padding": { "left": "var(--wp--preset--spacing--40)", "right": "var(--wp--preset--spacing--40)" }
 		},
 		"elements": {
@@ -70,17 +85,17 @@
 				"typography": { "textDecoration": "none" },
 				":hover": { "typography": { "textDecoration": "underline" } }
 			},
-			"heading": { "typography": { "fontWeight": "700", "lineHeight": "1.25" }, "color": { "text": "var(--wp--preset--color--ink)" } },
+			"heading": { "typography": { "fontWeight": "800", "lineHeight": "1.15", "letterSpacing": "-0.01em" }, "color": { "text": "var(--wp--preset--color--ink)" } },
 			"h1": { "typography": { "fontSize": "var(--wp--preset--font-size--xx-large)" } },
 			"h2": { "typography": { "fontSize": "var(--wp--preset--font-size--x-large)" } },
-			"h3": { "typography": { "fontSize": "var(--wp--preset--font-size--large)" } },
+			"h3": { "typography": { "fontSize": "var(--wp--preset--font-size--large)", "fontWeight": "700" } },
 			"button": {
 				"color": { "background": "var(--wp--preset--color--primary)", "text": "var(--wp--preset--color--base)" },
 				"border": { "radius": "var(--wp--custom--radius--small)" },
-				"typography": { "fontWeight": "600", "fontSize": "var(--wp--preset--font-size--medium)" },
-				"spacing": { "padding": { "top": "0.625rem", "bottom": "0.625rem", "left": "1.125rem", "right": "1.125rem" } },
+				"typography": { "fontWeight": "700", "fontSize": "0.8125rem", "textTransform": "uppercase", "letterSpacing": "0.04em" },
+				"spacing": { "padding": { "top": "0.75rem", "bottom": "0.75rem", "left": "1.5rem", "right": "1.5rem" } },
 				":hover": { "color": { "background": "var(--wp--preset--color--primary-dark)" } },
-				":focus": { "outline": { "color": "var(--wp--preset--color--accent)", "width": "3px", "style": "solid", "offset": "2px" } }
+				":focus": { "outline": { "color": "var(--wp--preset--color--primary)", "width": "3px", "style": "solid", "offset": "2px" } }
 			}
 		}
 	},

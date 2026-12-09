@@ -10,7 +10,7 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 - **Phase 2** Foundation: `DONE`, approved 2026-12-09 (exceptions listed below)
 - **Phase 3** Design system & storefront: `DONE`, **awaiting owner approval** (deployed 2026-12-09)
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
-- **Theme:** Supermall 0.1.1 (custom block theme) active since 2026-12-09; previous: Assembler
+- **Theme:** Supermall 0.2.0 (custom block theme, violet redesign) active since 2026-12-09; previous: Assembler
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
   **Atomic (managed hosting) since 2026-12-09**, Coming Soon, WP 7.2, PHP 8.4.28
 - **Plugins active:** WooCommerce 11.3.1 · Dokan Lite 5.3.8 · PayMongo Hosted Checkout 1.3.2
@@ -121,9 +121,19 @@ smoke ✅ · screenshots reviewed ✅ · no live PHP errors ✅.
 inner ring added (theme 0.1.1). Also fixed: hero ring overlapping text on mobile, promo card spacing, card buttons
 not full width, desktop menu focusing a hidden button.
 
+**Redesign (owner request, 2026-12-09):** owner supplied a reference UI kit (violet marketplace style) and
+asked for "a theme like this". Theme 0.2.0 implements it in our own code: palette main violet `#6D44FF`,
+light violet `#F0ECFF`, ink `#160647`, yellow `#FFEFBC`, red `#D6004E` (the kit's `#FD005C` darkened to pass AA),
+grey canvas `#F5F4F7`; Urbanist font (OFL, self-hosted, 27 KB, preloaded, `font-display: swap`) replacing the
+system stack (decision change: one font download accepted to match the requested look); 20–28 px radii, white
+header, pill chips, highlighted section titles, filled form fields. All text pairs ≥ 4.5:1; focus ring violet +
+white gap (white on violet areas). CSS 23.9 KB (budget 30 KB). Menu keyboard test, smoke, PHPCS re-run ✅.
+Live: no PHP errors, no 404/5xx after deploy.
+
 **Exceptions / known items:**
 | Item | Why | Next step |
 |---|---|---|
+| Shop/category listing uses WooCommerce's default product grid | Listing pages, filters and sorting are Phase 4 scope | Phase 4 |
 | Live homepage sections hidden | No products on live yet (they hide when empty) | Phase 4 catalogue |
 | Cart icon hidden for signed-out visitors | WooCommerce's own "coming soon" option (`woocommerce_coming_soon`) | Turn off at launch (Phase 10) |
 | Dokan "More Products" tab on product pages leaks supplier | Dokan Lite feature | Remove in Phase 6 |
@@ -214,6 +224,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 - **2026-12-09:** Phase 2 built, tested locally and deployed (supermall-core 0.1.0 → 0.1.1).
   Live verification via PHP log. Awaiting approval for Phase 3.
 - **2026-12-09:** Phase 3 built and tested locally; deployed supermall-core 0.2.0 + theme 0.1.0, activated,
-  then 0.1.1 (focus-ring contrast fix). Awaiting approval for Phase 4.
+  then 0.1.1 (focus-ring contrast fix), then 0.2.0 (violet redesign from the owner's reference). Owner said
+  "change it then proceed to building".
 - **2026-12-09:** New full brief (10 phases). Phase 1 redone to cover it: requirements,
   architecture, workflows, data model, costs, roadmap, limitations. Awaiting approval.

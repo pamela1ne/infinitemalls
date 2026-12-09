@@ -13,4 +13,5 @@
 | 2026-12-09 | Migration 0002: `dokan_selling.new_seller_enable_selling` = manually; `dokan_appearance.hide_vendor_info` = email, phone, address | supermall-core | Yes |
 | 2026-12-09 | Updated Supermall Core 0.1.1 → 0.2.0 (adds storefront blocks; no settings changed) | Claude (MCP) | Yes |
 | 2026-12-09 | Installed theme Supermall 0.1.0, **activated** (was Assembler), updated to 0.1.1 | Claude (MCP) | Yes (reactivate Assembler) |
+| 2026-12-09 | Updated theme Supermall 0.1.1 → 0.2.0 (redesign; no settings changed) | Claude (MCP) | Yes (re-upload 0.1.1) |
 | 2026-12-09 | Network allowlist (Claude's environment, not the site): downloads.wordpress.org, api.wordpress.org, public-api.wordpress.com | Owner approved | Yes |
