@@ -15,7 +15,7 @@ add_action(
 		add_theme_support( 'woocommerce' );
 		add_theme_support( 'wp-block-styles' );
 		add_theme_support( 'responsive-embeds' );
-		add_editor_style( 'assets/css/theme.css' );
+		add_editor_style( array( 'assets/css/theme.css', 'assets/css/product.css' ) );
 	}
 );
 
@@ -26,6 +26,12 @@ add_action(
 		// Production uses the minified build (scripts/build-theme.sh); fall back to the source file.
 		$file = file_exists( get_theme_file_path( 'assets/css/theme.min.css' ) ) ? 'assets/css/theme.min.css' : 'assets/css/theme.css';
 		wp_enqueue_style( 'supermall', get_theme_file_uri( $file ), array(), $version );
+
+		// Product page styles are kept out of the global stylesheet to stay within the CSS budget.
+		if ( function_exists( 'is_product' ) && is_product() ) {
+			$product_css = file_exists( get_theme_file_path( 'assets/css/product.min.css' ) ) ? 'assets/css/product.min.css' : 'assets/css/product.css';
+			wp_enqueue_style( 'supermall-product', get_theme_file_uri( $product_css ), array( 'supermall' ), $version );
+		}
 	}
 );
 

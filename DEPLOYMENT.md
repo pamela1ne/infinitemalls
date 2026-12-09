@@ -39,7 +39,7 @@ production site, payments stay in sandbox, and there's no launch (owner decision
 7. Record in CHANGELOG.md and docs/settings-log.md.
 
 **Theme (`themes/supermall`):** bump `Version` in style.css (it versions the CSS URL, busting caches) →
-`scripts/build-theme.sh OUTDIR` (regenerates `theme.min.css`, which the theme loads, then zips) → re-test locally
+`scripts/build-theme.sh OUTDIR` (regenerates `theme.min.css` and `product.min.css`, which the theme loads, then zips) → re-test locally
 with the minified CSS →
 `wpcom-theme-upload-request` → upload → `wpcom-theme-upload` (sha256, `overwrite: true`; an active theme
 goes live immediately) → check php + web logs. Rollback: re-upload the previous ZIP, or `wpcom-switch-theme`

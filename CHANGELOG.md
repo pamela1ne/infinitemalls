@@ -2,6 +2,18 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-09: Phase 4 step 2, core 0.4.0 + theme 0.5.0
+### Added
+- Product page template (`single-product.html`): gallery, category chips, title, rating, price panel with sale badge,
+  short description, stock, quantity stepper, add to cart, SKU, Description/Additional information/Reviews tabs,
+  "You may also like" (related by category and tag).
+- `assets/css/product.css`, loaded only on product pages; build script minifies `theme.css` and `product.css`.
+- Migration 0004: `dokan_general.enabled_more_products_tab` = off, `dokan_general.show_vendor_info` = off.
+- `Storefront\UnifiedStore`: removes Dokan's `seller` and `more_seller_product` tabs regardless of settings, and
+  unhooks `dokan_product_seller_info` (cart "Vendor" line) and `dokan_attach_vendor_name` (order item "Vendor:" link).
+- Unit tests for the tab guard and migration 0004 (15 tests total).
+- Local demo seed: SKUs, short and long descriptions.
+
 ## 2026-12-09: Phase 4, core 0.3.0 + theme 0.4.0
 ### Added
 - Migration 0003: general-merchandise category tree (17 departments, 109 subcategories), additive only, display order set.

@@ -16,8 +16,10 @@ use Supermall\Core\Status;
 use Supermall\Migrations\M0001WooCommerceBaseline;
 use Supermall\Migrations\M0002DokanBaseline;
 use Supermall\Migrations\M0003GeneralMerchandiseCategories;
+use Supermall\Migrations\M0004DokanHideSuppliersOnStorefront;
 use Supermall\Catalogue\WpTermStore;
 use Supermall\Storefront\Blocks;
+use Supermall\Storefront\UnifiedStore;
 
 /**
  * Wires the plugin's modules together.
@@ -34,6 +36,7 @@ final class Plugin {
 			new M0001WooCommerceBaseline(),
 			new M0002DokanBaseline(),
 			new M0003GeneralMerchandiseCategories( new WpTermStore() ),
+			new M0004DokanHideSuppliersOnStorefront(),
 		);
 	}
 
@@ -78,6 +81,7 @@ final class Plugin {
 		);
 
 		( new Blocks() )->register();
+		( new UnifiedStore() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();

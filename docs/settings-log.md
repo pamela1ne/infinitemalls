@@ -17,4 +17,6 @@
 | 2026-12-09 | Updated theme Supermall 0.2.0 → 0.3.0 (listing pages; no settings changed) | Claude (MCP) | Yes (re-upload 0.2.0) |
 | 2026-12-09 | Updated Supermall Core 0.2.0 → 0.3.0; migration 0003 created 126 product categories (17 departments + subcategories) | Claude (MCP), owner request | Yes (delete categories; none have products) |
 | 2026-12-09 | Updated theme Supermall 0.3.0 → 0.4.0 (colourful redesign; no settings changed) | Claude (MCP), owner request | Yes (re-upload 0.3.0) |
+| 2026-12-09 | Updated Supermall Core 0.3.0 → 0.4.0; migration 0004: `dokan_general.enabled_more_products_tab` = off, `dokan_general.show_vendor_info` = off (old values recorded); code guard hides supplier tabs, cart "Vendor" line, order-item vendor link | Claude (MCP), owner "go on" | Yes (old values in `supermall_migrations`) |
+| 2026-12-09 | Updated theme Supermall 0.4.0 → 0.5.0 (product page; no settings changed) | Claude (MCP) | Yes (re-upload 0.4.0) |
 | 2026-12-09 | Network allowlist (Claude's environment, not the site): downloads.wordpress.org, api.wordpress.org, public-api.wordpress.com | Owner approved | Yes |

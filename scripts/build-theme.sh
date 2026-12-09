@@ -6,7 +6,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:?output directory required}"
 THEME="$ROOT/themes/supermall"
 VERSION="$(sed -n 's/^Version: //p' "$THEME/style.css")"
-npx --yes lightningcss-cli@1.33.0 --minify --targets '>= 0.5%' "$THEME/assets/css/theme.css" -o "$THEME/assets/css/theme.min.css"
+for NAME in theme product; do
+	npx --yes lightningcss-cli@1.33.0 --minify --targets '>= 0.5%' "$THEME/assets/css/$NAME.css" -o "$THEME/assets/css/$NAME.min.css"
+done
 mkdir -p "$OUT"
 rm -f "$OUT/supermall-theme-$VERSION.zip"
 (cd "$ROOT/themes" && zip -qr "$OUT/supermall-theme-$VERSION.zip" supermall -x '*.DS_Store')

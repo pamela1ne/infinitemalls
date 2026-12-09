@@ -76,6 +76,9 @@ foreach ( $products as $slug => $names ) {
 		$p       = new WC_Product_Simple();
 		$regular = (string) ( 199 + ( $i * 137 ) % 4800 );
 		$p->set_name( $name );
+		$p->set_sku( sprintf( 'DEMO-%04d', $i + 1 ) );
+		$p->set_short_description( 'Demo product for local testing. Quality-checked and packed by infinitemalls.' );
+		$p->set_description( "<p>Demo description for {$name}. Real copy comes with the catalogue import.</p><ul><li>Local demo data only</li><li>Not for sale</li></ul>" );
 		$p->set_regular_price( $regular );
 		if ( 0 === $i % 3 ) {
 			$p->set_sale_price( (string) round( (float) $regular * 0.75 ) );

@@ -130,8 +130,8 @@ rate-limited · no supplier name anywhere on product/listing pages · smoke + PH
 | 1. Listing pages (shop, category, search) + native filters | ✅ Live in theme 0.3.0 | Category, price, rating, availability filters, active chips, clear, mobile overlay, pagination, sorting. Tested locally: keyboard toggle filters 40 → 8 results, URL updates, no JS errors, no overflow (375/1280). Live: no errors (no products yet, so it shows the empty state) |
 | 1b. Category tree (17 departments, 109 subcategories) + department icons | ✅ Live in core 0.3.0 | Migration 0003 created 126 categories on live (verified via REST: 127 incl. Uncategorized; Home Appliances has its 7 subcategories). Hidden in menus until products exist |
 | 1c. Colourful redesign | ✅ Live in theme 0.4.0 | Owner request; minified CSS 28 KB (5.7 KB gzipped) via `scripts/build-theme.sh` |
-| 2. Product page design | Next | |
-| 3. Product data model (attributes, SKUs, images) | Pending | Categories done; brands/attributes to define with first products |
+| 2. Product page design + supplier-leak guard | ✅ Live in core 0.4.0 + theme 0.5.0 | Gallery, category chips, rating, peach price panel with sale badge, stock, quantity stepper, gradient add-to-cart, SKU, Description/Reviews tabs, "You may also like". Migration 0004 turns off Dokan "More Products" and "Vendor Info" tabs; `Storefront\UnifiedStore` also removes those tabs and Dokan's cart "Vendor" line and order-item "Vendor:" link in code. Product CSS loads only on product pages (7.4 KB; global CSS stays 28 KB). Not visible on live until products exist |
+| 3. Product data model (attributes, SKUs, images) | Next | Categories done; brands/attributes to define with first products |
 | 4. Search suggestions | Pending | |
 | 5. Recently viewed | Pending | |
 | 6. Import path for 500+ products | Pending | Needs owner's product data |

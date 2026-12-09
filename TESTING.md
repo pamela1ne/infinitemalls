@@ -86,4 +86,10 @@ No application code exists yet, so there are no functional tests.
 | Migration 0003 on local site (with old demo categories present): adds missing, leaves existing untouched | local Docker | ✅ |
 | Theme 0.4.0 (colourful): menu keyboard test 375/1280, no overflow, no JS errors, filters (34 → 4), listing pages, minified CSS renders identically, smoke | local, Playwright | ✅ (fixed: add-to-cart button overflowed card) |
 | Theme 0.4.0 contrast: white on gradient stops ≥ 4.72, white/flame 5.05, ink/amber 9.45, flame-dark/peach 5.6, teal title/mint 5.67, muted/white 5.73 | computed | ✅ |
+| Product page at 375 & 1280 px: no overflow, no JS errors; tabs, sale badge, stars, stepper styled | local, Playwright | ✅ (fixed: WooCommerce tab styles overrode ours; duplicate "Sale!" bubble on gallery) |
+| Keyboard: + twice → qty 3, Enter on Add to cart → "3 in cart"; Store API cart item has empty `item_data` (no Vendor); cart page has no vendor/store text | local, Playwright | ✅ |
+| Guard: with Dokan `enabled_more_products_tab` and `show_vendor_info` forced on, product page shows only Description/Reviews tabs; `dokan_product_seller_info` and `dokan_attach_vendor_name` are unhooked after init | local Docker | ✅ (settings restored to off) |
+| Unit: supplier tabs removed, others kept; migration 0004 sets both keys, keeps other `dokan_general` keys, second run changes nothing | local PHPUnit | ✅ 15 tests, 215 assertions |
+| Pages return expected codes (/, shop, category, search, product, cart, checkout→302 when empty, my-account, 404); PHPCS clean | local | ✅ |
+| Live after core 0.4.0 + theme 0.5.0: both active, no PHP errors from our code, no 404/5xx | live logs | ✅ (one platform "buffer check-in" notice with no file/plugin) |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |
