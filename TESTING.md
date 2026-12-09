@@ -107,4 +107,5 @@ No application code exists yet, so there are no functional tests.
 | Recently viewed: new visitor → hidden; after 3 product views → home shows them newest first; product page excludes itself; Clear → hidden + emptied; corrupted storage → hidden, no error; unpublished product drops out and is forgotten; 375 px no overflow, cards not clipped; no JS errors | local, Playwright | ✅ (fixed: single card stretched full width on mobile; card bottom clipped) |
 | Store API product response checked: no supplier/vendor fields (Dokan Lite 5.3.8 does not extend it) | local | ✅ |
 | Regression after step 5: suggestions, product page, filters, variations, poultry filters, status codes; PHPCS, ESLint, PHPUnit 27/262 | local | ✅ |
+| Live after core 0.7.0 + theme 0.6.3: no PHP errors, no 404/429/5xx (15-min window after deploy). Row itself not viewed by Claude (Coming Soon) | live logs | ✅ / owner to try |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |

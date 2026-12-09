@@ -25,4 +25,5 @@
 | 2026-12-09 | **Published** the 5 Integra products (IDs 29–33), no prices yet (not purchasable; "Read more" on cards). Site still Coming Soon | Claude (MCP), owner: "show it on live" | Yes (set back to draft) |
 | 2026-12-09 | Updated theme Supermall 0.6.0 → 0.6.1 ("Price coming soon" instead of an empty price panel) | Claude (MCP) | Yes (re-upload 0.6.0) |
 | 2026-12-09 | Updated Supermall Core 0.5.0 → 0.6.0 (search suggestions endpoint + script; adds option `supermall_suggest_version` and short-lived transients) and theme 0.6.1 → 0.6.2 (dropdown styles) | Claude (MCP), owner "go" | Yes (re-upload previous versions) |
+| 2026-12-09 | Updated Supermall Core 0.6.0 → 0.7.0 (recently-viewed block; no settings or options added, history kept only in the visitor's browser) and theme 0.6.2 → 0.6.3 (block on home and product pages) | Claude (MCP), owner "yeah ok" | Yes (re-upload previous versions) |
 | 2026-12-09 | Network allowlist (Claude's environment, not the site): downloads.wordpress.org, api.wordpress.org, public-api.wordpress.com | Owner approved | Yes |

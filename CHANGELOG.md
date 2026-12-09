@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-09: Phase 4 step 5 (recently viewed), core 0.7.0 + theme 0.6.3
+## 2026-12-09: Phase 4 step 5 (recently viewed), core 0.7.0 + theme 0.6.3 (live)
 ### Added
 - Block `supermall/recently-viewed` (`Storefront\RecentlyViewed`), with `assets/js/recently-viewed.js` and
   `assets/css/recently-viewed.css` loaded only where the block renders.
