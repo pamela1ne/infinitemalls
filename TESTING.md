@@ -103,4 +103,5 @@ No application code exists yet, so there are no functional tests.
 | Cache invalidation: rename → new name immediately; unpublish → gone; restore → back | local WP-CLI + curl | ✅ |
 | Combobox at 1280 & 375: role/aria-expanded/controls, arrows set aria-activedescendant, live count announced, Escape closes, Enter opens chosen product, no-match message, plain Enter search still works, no JS errors | local, Playwright | ✅ |
 | Regression after step 4: product page, filters, variations, poultry filters, page status codes; PHPCS, ESLint (no-undef/unused), PHPUnit 27/262 | local | ✅ |
+| Live after core 0.6.0 + theme 0.6.2: no PHP errors, no 404/429/5xx. Endpoint itself not called from Claude's environment (Coming Soon + network) | live logs | ✅ / owner to try |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |
