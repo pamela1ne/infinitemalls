@@ -9,13 +9,16 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 - **Phase 1** Environment, requirements, architecture: `DONE`, **awaiting owner approval**
 - **Phase 2** Foundation: `PROPOSED`, blocked on the items below
 - **Pages built:** none
-- **Site:** `infinitemalls.wordpress.com` (ID 258637148), WordPress.com **Premium (monthly)**,
-  Simple platform (not yet moved to managed hosting), Coming Soon, WP 7.2, PHP 8.4.28
+- **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
+  **Atomic (managed hosting) since 2026-12-09**, Coming Soon, WP 7.2, PHP 8.4.28
+- **Plugins active:** WooCommerce 11.3.1 · Dokan Lite 5.3.8 · PayMongo Hosted Checkout 1.3.2
+  (not configured, no keys) · Two Factor 0.17.0 (not enforced yet). Installed per the earlier
+  owner approval ("install the 4 plugins once the transfer finishes"). **Nothing configured.**
 
 ### Blockers for Phase 2
 | # | Blocker | Owner action |
 |---|---|---|
-| BL1 | Atomic (managed hosting) transfer not started | Open the transfer link (it can't be started via the connector) |
+| ~~BL1~~ | ~~Atomic transfer~~ | **Done 2026-12-09** |
 | BL2 | No Git remote, so all project files are lost when this session ends | Create a GitHub repo and attach it to the session |
 | BL3 | Local dev stack can't download plugins from WordPress.org | Approve adding `downloads.wordpress.org` + `api.wordpress.org` to this environment's network allowlist (I'll request it in Phase 2) |
 | BL4 | Business decisions D1–D6 (ARCHITECTURE/PROGRESS) | Answer in chat |
@@ -85,5 +88,11 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 ## Session log
 - **2026-12-09:** F0 discovery; CLAUDE.md/PROGRESS.md created.
 - **2026-12-09:** Architecture & plugin recommendation; owner approved, transfer approved.
+- **2026-12-09:** Owner completed the Atomic transfer. Installed & activated WooCommerce,
+  Dokan Lite, PayMongo Hosted Checkout, Two Factor. Activation auto-created pages: Shop, Cart,
+  Checkout, My account, Refund and Returns Policy (draft), Dashboard, Store List, My Orders,
+  Vendor Onboarding. "Store List" conflicts with the unified store and will be handled in
+  Phase 6 (deletion needs approval). Note: the PayMongo plugin header lists author "Cynder"
+  (catalogue lists PayMongo). Confirm it's PayMongo's official integration before live keys.
 - **2026-12-09:** New full brief (10 phases). Phase 1 redone to cover it: requirements,
   architecture, workflows, data model, costs, roadmap, limitations. Awaiting approval.

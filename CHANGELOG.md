@@ -2,6 +2,11 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-09: Site setup (pre-approved by owner)
+- Site moved to managed hosting (owner).
+- Installed & activated WooCommerce 11.3.1, Dokan Lite 5.3.8, Two Factor 0.17.0,
+  PayMongo Hosted Checkout 1.3.2. No configuration yet. See docs/settings-log.md.
+
 ## 2026-12-09: Phase 1 (environment, requirements, architecture)
 ### Added
 - CLAUDE.md (permanent instructions), PROGRESS.md (tracker).
