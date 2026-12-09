@@ -2,6 +2,18 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-09: Phase 3 (design system & storefront)
+### Added
+- `themes/supermall` 0.1.1: custom block theme (theme.json tokens, header, footer, front page,
+  page/single/index/404 templates, mobile-first CSS, product-only search).
+- `supermall-core` 0.2.0: storefront blocks (category menu, category bar, category grid, sale
+  countdown, mobile bottom nav), cached category tree and sale-end lookup, 3.3 KB vanilla JS.
+- `docker/seed/demo-catalogue.php` (local-only demo data; refuses to run elsewhere).
+### Fixed
+- Theme 0.1.1: keyboard focus ring meets WCAG 1.4.11 contrast on light and dark backgrounds.
+### Site changes
+- Updated Supermall Core to 0.2.0; installed and activated theme Supermall (0.1.0 → 0.1.1), replacing Assembler.
+
 ## 2026-12-09: Phase 2 (foundation)
 ### Added
 - `plugins/supermall-core` 0.1.1: bootstrap, dependency check, HPOS/blocks compatibility,

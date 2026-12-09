@@ -34,6 +34,7 @@ services:
       - ./plugins-cache/dokan-lite:/var/www/html/wp-content/plugins/dokan-lite:ro
       - ./plugins-cache/two-factor:/var/www/html/wp-content/plugins/two-factor:ro
       - ../plugins/supermall-core:/var/www/html/wp-content/plugins/supermall-core:ro
+      - ../themes/supermall:/var/www/html/wp-content/themes/supermall:ro
   cli:
     image: wordpress:cli-php8.3
     user: "33:33"
@@ -43,12 +44,18 @@ services:
       WORDPRESS_DB_USER: wp
       WORDPRESS_DB_PASSWORD: wp-local-only
       WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DEBUG: "1"
+      WORDPRESS_CONFIG_EXTRA: |
+        define( 'WP_DEBUG_LOG', '/var/www/html/wp-content/debug.log' );
+        define( 'WP_DEBUG_DISPLAY', false );
+        define( 'WP_ENVIRONMENT_TYPE', 'local' );
     volumes:
       - wp:/var/www/html
       - ./plugins-cache/woocommerce:/var/www/html/wp-content/plugins/woocommerce:ro
       - ./plugins-cache/dokan-lite:/var/www/html/wp-content/plugins/dokan-lite:ro
       - ./plugins-cache/two-factor:/var/www/html/wp-content/plugins/two-factor:ro
       - ../plugins/supermall-core:/var/www/html/wp-content/plugins/supermall-core:ro
+      - ../themes/supermall:/var/www/html/wp-content/themes/supermall:ro
     entrypoint: ["wp"]
 volumes:
   wp: {}

@@ -1,0 +1,41 @@
+<?php
+/**
+ * Supermall theme setup.
+ *
+ * @package Supermall
+ */
+
+declare( strict_types=1 );
+
+defined( 'ABSPATH' ) || exit;
+
+add_action(
+	'after_setup_theme',
+	static function (): void {
+		add_theme_support( 'woocommerce' );
+		add_theme_support( 'wp-block-styles' );
+		add_theme_support( 'responsive-embeds' );
+		add_editor_style( 'assets/css/theme.css' );
+	}
+);
+
+add_action(
+	'wp_enqueue_scripts',
+	static function (): void {
+		$version = (string) wp_get_theme()->get( 'Version' );
+		wp_enqueue_style( 'supermall', get_theme_file_uri( 'assets/css/theme.css' ), array(), $version );
+	}
+);
+
+// Product search: the header search form only searches products.
+add_filter(
+	'render_block_core/search',
+	static function ( string $html, array $block ): string {
+		if ( ! empty( $block['attrs']['className'] ) && str_contains( (string) $block['attrs']['className'], 'sm-search' ) && ! str_contains( $html, 'name="post_type"' ) ) {
+			$html = str_replace( '</form>', '<input type="hidden" name="post_type" value="product" /></form>', $html );
+		}
+		return $html;
+	},
+	10,
+	2
+);

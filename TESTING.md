@@ -54,3 +54,19 @@ No application code exists yet, so there are no functional tests.
 | Live: migrations applied, no failures; HPOS on; limits recorded | live PHP log | ✅ |
 | Live: no PHP errors after deploy | live PHP log | ✅ |
 | Live storefront visual check | — | Not possible: site is Coming Soon to signed-out visitors and blocked from Claude's workspace |
+
+### Phase 3: 2026-12-09
+| Check | Where | Result |
+|---|---|---|
+| Homepage sections (hero, promos, categories, Flash Deals + countdown, Featured, Best Sellers, New Arrivals) | local Docker, 40 demo products | ✅ |
+| Empty sections hide themselves (no products) | local Docker | ✅ |
+| Mega menu keyboard: opens, focus inside, Esc closes, focus returns, aria-expanded resets (375 px & 1280 px) | local, Playwright | ✅ (after fix: desktop focused a hidden close button) |
+| No horizontal overflow; sticky header; bottom nav on mobile only | local, Playwright | ✅ |
+| Add to cart updates mini-cart badge | local, Playwright | ✅ |
+| Shop, category, product, search (`post_type=product`, 2 hits for "fan"), cart, 404 render, no JS errors | local, Playwright | ✅ |
+| Contrast: text pairs ≥ 4.5:1 (lowest 5.07); focus indicator ≥ 3:1 on light & dark | computed | ✅ (focus ring failed at 1.9:1 → fixed in theme 0.1.1, re-tested) |
+| Asset budget: storefront JS 3.3 KB, CSS 16.6 KB, 0 font files | local | ✅ |
+| Smoke test, PHPCS (plugin + theme), unit tests | local | ✅ |
+| Live: plugin 0.2.0 + theme 0.1.0/0.1.1 deployed; no PHP errors, no 5xx; owner's `/` = 200 | live logs | ✅ |
+| Live visual check | — | Not possible from Claude's workspace (Coming Soon, host blocked). Owner to preview |
+| Live version status line | live PHP log | ⚠️ not logged for 0.1.1/0.2.0 (host filters notices); Phase 9 |

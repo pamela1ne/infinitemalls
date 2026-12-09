@@ -7,9 +7,10 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 
 ## Current status (2026-12-09)
 - **Phase 1** Environment, requirements, architecture: `DONE`, approved by owner 2026-12-09
-- **Phase 2** Foundation: `DONE` 2026-12-09, **awaiting owner approval** (exceptions listed below)
-- **Phase 3** Design system & storefront: `PROPOSED`
-- **Pages built:** none
+- **Phase 2** Foundation: `DONE`, approved 2026-12-09 (exceptions listed below)
+- **Phase 3** Design system & storefront: `DONE`, **awaiting owner approval** (deployed 2026-12-09)
+- **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
+- **Theme:** Supermall 0.1.1 (custom block theme) active since 2026-12-09; previous: Assembler
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
   **Atomic (managed hosting) since 2026-12-09**, Coming Soon, WP 7.2, PHP 8.4.28
 - **Plugins active:** WooCommerce 11.3.1 · Dokan Lite 5.3.8 · PayMongo Hosted Checkout 1.3.2
@@ -30,8 +31,8 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Environment assessment, requirements, architecture, dependencies | DONE (approved) |
-| 2 | Foundation: Atomic, Git repo, local Docker stack, WooCommerce + HPOS, Dokan Lite, base config, `supermall-core` skeleton + CI | DONE (awaiting approval) |
-| 3 | Design system, homepage, navigation, responsive storefront | NOT STARTED |
+| 2 | Foundation: Atomic, Git repo, local Docker stack, WooCommerce + HPOS, Dokan Lite, base config, `supermall-core` skeleton + CI | DONE (approved) |
+| 3 | Design system, homepage, navigation, responsive storefront | IN PROGRESS |
 | 4 | Catalogue, search, filtering, product pages, import of 500+ products | NOT STARTED |
 | 5 | Cart, checkout, payments (PayMongo sandbox), customer accounts, social login | NOT STARTED |
 | 6 | Supplier dashboards, permissions, isolation, product management, central pricing | NOT STARTED |
@@ -74,6 +75,62 @@ irreversible. Upload path must accept the ZIP.
 **Acceptance criteria:** plugin activates with no PHP errors · migrations applied once, re-runs
 are no-ops · options on site equal the baseline · HPOS reported enabled · status line in
 PHP log · unit + integration tests pass · PHPCS/PHPStan clean · docs updated · Git checkpoint.
+
+## Phase 3 plan: Design system & storefront (approved 2026-12-09)
+**Scope**
+1. Custom block theme `supermall` (no parent, no page builder): theme.json design tokens
+   (original palette: emerald `#0B6E4F` primary, marigold `#F2B705` accent, deal red `#C8102E`,
+   ink `#16191D`, surface `#F3F4F6`), system font stack (zero font downloads), compact type scale,
+   spacing, radius, shadows.
+2. Header (sticky): logo/site title, **Categories** mega menu, prominent product search, account,
+   mini-cart; category bar on desktop.
+3. Mobile bottom navigation (Home, Categories, Search, Cart, Account).
+4. Homepage: promo banners (text/CSS, no stock images), category tiles, **Flash Deals** with live
+   countdown to the real nearest sale end, Featured, Best Sellers, New Arrivals (native WooCommerce
+   Product Collection queries). Sections with no products hide themselves.
+5. Product card design (image, title, price, discount badge, rating, stock), footer with only working links.
+6. Storefront blocks in `supermall-core` (0.2.0): category menu, category bar, category grid,
+   sale countdown, bottom nav. Server-rendered, cached, vanilla JS, keyboard accessible.
+7. Skeleton loading utility (used by async parts from Phase 4).
+**Defaults (owner can change):** name = site title (currently "infinitemalls"); no logo (text
+wordmark); categories come from WooCommerce automatically.
+**Out of scope (later phases):** recommendations & recently viewed (Phase 4/8), search autocomplete
+(Phase 4), wishlist (Phase 5), real product data (Phase 4).
+**Risks:** theme switch changes the live site's look (Coming Soon, reversible to Assembler);
+empty catalogue on live means sections stay hidden until Phase 4.
+**Acceptance criteria:** WCAG 2.2 AA contrast · keyboard-operable menu (Esc closes, focus returns) ·
+no layout shift from fonts · storefront JS < 10 KB, CSS < 30 KB · smoke test passes · screenshots at
+375 px and 1280 px reviewed · no PHP errors on live after deploy.
+
+## Phase 3 results (2026-12-09)
+**Deployed & verified on live:** `supermall-core` 0.2.0 (5 storefront blocks; no settings changed) and
+theme `supermall` 0.1.1, activated (replaces Assembler). After deploy: no PHP errors, no 5xx; the owner's
+homepage loads returned 200 and the mini-cart store API returned 200.
+
+**Built & tested locally** (Docker, 40 seeded demo products, local only): all homepage sections render;
+countdown ticks to the real nearest sale end; mega menu keyboard test (opens, focus moves in, Esc closes,
+focus returns, aria-expanded resets) on 375 px and 1280 px; no horizontal overflow; sticky header;
+add-to-cart updates the cart badge; shop, category, product, search (products only), cart and 404 render with
+header/footer and no JS errors; smoke test PASS; PHPCS clean; unit tests pass.
+
+**Acceptance criteria:** contrast AA ✅ (lowest text pair 5.07:1; the focus ring was fixed in 0.1.1, see below) ·
+keyboard menu ✅ · no font downloads (system stack) ✅ · JS 3.3 KB (+0.8 KB editor only) ✅ · CSS 16.6 KB ✅ ·
+smoke ✅ · screenshots reviewed ✅ · no live PHP errors ✅.
+
+**Fixed during the phase:** focus ring was marigold only (≈1.9:1 on white, fails WCAG 1.4.11) → dark
+inner ring added (theme 0.1.1). Also fixed: hero ring overlapping text on mobile, promo card spacing, card buttons
+not full width, desktop menu focusing a hidden button.
+
+**Exceptions / known items:**
+| Item | Why | Next step |
+|---|---|---|
+| Live homepage sections hidden | No products on live yet (they hide when empty) | Phase 4 catalogue |
+| Cart icon hidden for signed-out visitors | WooCommerce's own "coming soon" option (`woocommerce_coming_soon`) | Turn off at launch (Phase 10) |
+| Dokan "More Products" tab on product pages leaks supplier | Dokan Lite feature | Remove in Phase 6 |
+| Recommendations, recently viewed, autocomplete, wishlist | Planned out of scope | Phases 4/5/8 |
+| Brand name, logo | Owner hasn't decided; using site title "infinitemalls" as text wordmark | Owner supplies |
+| Live visual check by Claude | Coming Soon + site host blocked from Claude's workspace | Owner previews while signed in |
+| Version status log line missing for 0.1.1/0.2.0 | Host appears to drop `E_USER_NOTICE` on normal requests (0.1.0 line logged during activation) | Status page has the data; revisit logging in Phase 9 |
 
 ## Phase 2 results (2026-12-09)
 **Done & verified on the live site** (PHP log status line, 03:36 UTC):
@@ -156,5 +213,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
   (catalogue lists PayMongo). Confirm it's PayMongo's official integration before live keys.
 - **2026-12-09:** Phase 2 built, tested locally and deployed (supermall-core 0.1.0 → 0.1.1).
   Live verification via PHP log. Awaiting approval for Phase 3.
+- **2026-12-09:** Phase 3 built and tested locally; deployed supermall-core 0.2.0 + theme 0.1.0, activated,
+  then 0.1.1 (focus-ring contrast fix). Awaiting approval for Phase 4.
 - **2026-12-09:** New full brief (10 phases). Phase 1 redone to cover it: requirements,
   architecture, workflows, data model, costs, roadmap, limitations. Awaiting approval.

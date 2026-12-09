@@ -15,6 +15,7 @@ use Supermall\Core\Migrations\Runner;
 use Supermall\Core\Status;
 use Supermall\Migrations\M0001WooCommerceBaseline;
 use Supermall\Migrations\M0002DokanBaseline;
+use Supermall\Storefront\Blocks;
 
 /**
  * Wires the plugin's modules together.
@@ -72,6 +73,8 @@ final class Plugin {
 			},
 			20
 		);
+
+		( new Blocks() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();

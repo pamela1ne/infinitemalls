@@ -32,11 +32,19 @@ production site, payments stay in sandbox, and there's no launch (owner decision
 1. `cd plugins/supermall-core && vendor/bin/phpunit && vendor/bin/phpcs`
 2. Local: `docker/fetch-plugins.sh`, `docker compose up -d`, activate, `docker/smoke.sh` must PASS.
 3. Bump version in `supermall-core.php` (header + constant) and `readme.txt`.
-4. Build ZIP with only `supermall-core.php`, `src/`, `readme.txt` (no vendor/tests).
+4. Build ZIP with only `supermall-core.php`, `src/`, `assets/`, `readme.txt` (no vendor/tests).
 5. Connector: `wpcom-plugin-upload-request` → upload ZIP → `wpcom-plugin-upload` (sha256, overwrite) → activate if new.
-6. Verify: `wpcom-site-logs-list` (php) shows the `[supermall-core]` status line for the new version and no errors.
+6. Verify: `wpcom-site-logs-list` (php) shows no errors (web: no 5xx); confirm the version on the Status page.
    The log viewer can lag a few seconds, so re-check before concluding a line is missing.
 7. Record in CHANGELOG.md and docs/settings-log.md.
+
+**Theme (`themes/supermall`):** bump `Version` in style.css (it versions the CSS URL, busting caches) →
+local smoke test + browser check → `zip -r supermall-theme-X.zip supermall` from `themes/` →
+`wpcom-theme-upload-request` → upload → `wpcom-theme-upload` (sha256, `overwrite: true`; an active theme
+goes live immediately) → check php + web logs. Rollback: re-upload the previous ZIP, or `wpcom-switch-theme`
+to `assembler`.
+Note: the `[supermall-core]` status line has only been logged during activation requests; use
+WooCommerce → Supermall Status to confirm a version.
 Network hosts this needs (allowlisted 2026-12-09): public-api.wordpress.com, downloads.wordpress.org, api.wordpress.org.
 
 ## Checklist: Phase 2 setup
