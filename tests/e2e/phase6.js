@@ -9,6 +9,8 @@
  * Step 3 (products): retail price, sale and product type cannot be changed by a supplier through any route (form,
  * REST, AJAX); a supplier's cost waits for admin approval and the old cost applies until then; sizes get a cost each;
  * new products wait for review and cannot be bought; no cost or price changes on another supplier's products.
+ * Step 4 (orders): own paid orders only, cost recorded at checkout, delivery contact without email, no retail
+ * prices or payment details (pages and emails); export, customer search, Dokan status/notes AJAX and REST refused.
  */
 const { chromium, devices } = require( 'playwright' );
 const { execSync } = require( 'child_process' );
@@ -131,21 +133,36 @@ async function restAs( p, method, path, body ) {
 		wp( `post delete ${ up.data.id } --force` );
 	} );
 
-	await check( 'supplier can still change their own order status; not another supplier\'s', async () => {
+	await check( 'supplier marks their own paid order delivered; not another supplier\'s; Dokan status, notes and export refused', async () => {
 		const own = wpEval( 'echo wc_get_orders(["limit"=>1,"status"=>"processing","meta_key"=>"_dokan_vendor_id","meta_value"=>get_user_by("login","test-supplier-alpha")->ID,"parent_exclude"=>[0],"return"=>"ids"])[0] ?? "";' );
-		const other = wpEval( 'echo wc_get_orders(["limit"=>1,"meta_key"=>"_dokan_vendor_id","meta_value"=>get_user_by("login","test-supplier-beta")->ID,"parent_exclude"=>[0],"return"=>"ids"])[0] ?? "";' );
+		const other = wpEval( 'echo wc_get_orders(["limit"=>1,"status"=>"processing","meta_key"=>"_dokan_vendor_id","meta_value"=>get_user_by("login","test-supplier-beta")->ID,"parent_exclude"=>[0],"return"=>"ids"])[0] ?? "";' );
 		assert( own && other, 'needs a processing order for each test supplier (run the Phase 5 suite first)' );
 		const otherBefore = wpEval( `echo wc_get_order(${ other })->get_status();` );
-		await sup.goto( BASE + '/dashboard/orders/' );
-		const link = await sup.$eval( `a[href*="order_id=${ own }"]`, ( a ) => a.href );
-		await sup.goto( link );
-		const nonce = await sup.$eval( 'input[name="action"][value="dokan_change_status"] ~ input[name="_wpnonce"]', ( i ) => i.value );
-		const post = ( id, st ) => sup.evaluate( async ( [ n, i, s ] ) => ( await fetch( '/wp-admin/admin-ajax.php', { method: 'POST', body: new URLSearchParams( { action: 'dokan_change_status', _wpnonce: n, order_id: i, order_status: s } ) } ) ).json(), [ nonce, id, st ] );
-		assert( ( await post( own, 'wc-on-hold' ) ).success, 'own order status change refused' );
-		assert.strictEqual( wpEval( `echo wc_get_order(${ own })->get_status();` ), 'on-hold' );
-		assert( ( await post( own, 'wc-processing' ) ).success, 'own order status change back refused' );
-		assert( ! ( await post( other, 'wc-on-hold' ) ).success, 'changed another supplier\'s order' );
+		for ( const action of [ 'dokan_change_status', 'dokan-mark-order-complete', 'dokan_add_order_note', 'dokan_json_search_vendor_customers', 'dokan_add_shipping_tracking_info' ] ) {
+			// The refusal must come from the supplier rule (its message), not from a missing Dokan nonce ("-1").
+			const r = await sup.evaluate( async ( [ a, id ] ) => {
+				const res = await fetch( '/wp-admin/admin-ajax.php', { method: 'POST', body: new URLSearchParams( { action: a, order_id: id, order_status: 'wc-refunded', note: 'x', note_type: 'customer', post_id: id } ) } );
+				return [ res.status, await res.text() ];
+			}, [ action, own ] );
+			assert( r[ 0 ] === 403 && /not allowed/.test( r[ 1 ] ), 'ajax ' + action + ' answered ' + r.join( ' ' ).slice( 0, 60 ) );
+		}
+		await sup.goto( BASE + '/dashboard/orders/?order_id=' + own );
+		await Promise.all( [ sup.waitForNavigation( { timeout: 30000 } ), sup.click( 'button:has-text("Mark as delivered")' ) ] );
+		assert( /Marked as delivered/.test( await sup.content() ), 'no confirmation' );
+		assert.strictEqual( wpEval( `echo wc_get_order(${ own })->get_status();` ), 'completed' );
+		wpEval( `wc_get_order(${ own })->update_status("processing");` );
+		await sup.goto( BASE + '/dashboard/orders/?order_id=' + other );
+		assert( /This order is not available/.test( await sup.content() ), 'another supplier\'s order opened' );
+		assert( ! ( await sup.$( 'button:has-text("Mark as delivered")' ) ), 'action offered on another supplier\'s order' );
+		const nonce = await sup.evaluate( async ( id ) => {
+			const html = await ( await fetch( '/dashboard/orders/?order_id=' + id ) ).text();
+			return ( /name="_supermall_nonce" value="([^"]+)"/.exec( html ) || [] )[ 1 ];
+		}, own );
+		// A valid nonce for the own order must not work for another order.
+		const st = await sup.evaluate( async ( [ id, n ] ) => ( await fetch( '/dashboard/orders/', { method: 'POST', body: new URLSearchParams( { supermall_complete_order: id, _supermall_nonce: n } ) } ) ).status, [ other, nonce ] );
+		assert.strictEqual( st, 403, 'complete another supplier\'s order' );
 		assert.strictEqual( wpEval( `echo wc_get_order(${ other })->get_status();` ), otherBefore );
+		assert.strictEqual( wpEval( `echo wc_get_order(${ own })->get_status();` ), 'processing' );
 	} );
 
 	await check( 'dashboard menu: Overview, Products, Orders; each link opens its page with no refused requests', async () => {
@@ -375,6 +392,77 @@ async function restAs( p, method, path, body ) {
 			await openEdit( p, id );
 			await p.waitForTimeout( 1000 );
 			assert( ( await p.evaluate( () => document.documentElement.scrollWidth - document.documentElement.clientWidth ) ) <= 1, 'sideways scroll on product ' + id );
+		}
+		await ctx.close();
+	} );
+
+	// ---- Step 4: supplier orders ----
+	const alphaId = wpEval( 'echo get_user_by("login","test-supplier-alpha")->ID;' );
+	const ownOrder = wpEval( `echo wc_get_orders(["limit"=>1,"status"=>"processing","meta_key"=>"_dokan_vendor_id","meta_value"=>${ alphaId },"parent_exclude"=>[0],"return"=>"ids"])[0] ?? "";` );
+
+	await check( 'orders list: own paid orders only; no retail totals, customer email, export, search or unpaid orders', async () => {
+		// An unpaid order (waiting for payment) for this supplier must not be listed or open.
+		const unpaid = wpEval( `$o = wc_create_order(["status"=>"pending"]); $o->add_product(wc_get_product(${ productId }), 1); $o->set_billing_email("unpaid@example.test"); $o->update_meta_data("_dokan_vendor_id", ${ alphaId }); $o->calculate_totals(); $o->save(); if (function_exists("dokan_sync_insert_order")) { dokan_sync_insert_order($o->get_id()); } echo $o->get_id();` );
+		try {
+			for ( const path of [ '/wp-json/dokan/v1/orders', `/wp-json/dokan/v2/orders/${ ownOrder }`, '/wp-json/dokan/v1/customers/search?search=a', '/wp-json/dokan/v1/vendor-dashboard/sales', '/wp-json/dokan/v1/orders/summary' ] ) {
+				assert.strictEqual( await restAs( sup, 'GET', path ), 403, 'GET ' + path );
+			}
+			await sup.goto( BASE + '/dashboard/orders/' );
+			const text = await sup.innerText( '.dokan-dashboard-content' );
+			assert.doesNotMatch( text, /@|Order Total|Earning|Export|Search|Commission|Payment/i );
+			assert( ! ( await sup.$( `a[href*="order_id=${ unpaid }"]` ) ), 'unpaid order listed' );
+			assert( /To prepare/.test( text ) && /Your amount/.test( text ), 'supplier list not shown' );
+			await sup.goto( BASE + '/dashboard/orders/?order_id=' + unpaid );
+			assert( /This order is not available/.test( await sup.content() ), 'unpaid order opened' );
+			const exp = await sup.evaluate( async () => ( await fetch( '/dashboard/orders/', { method: 'POST', body: new URLSearchParams( { dokan_vendor_order_export_nonce: 'x', dokan_vendor_order_export_all: '1' } ) } ) ).status );
+			assert.strictEqual( exp, 403, 'export not refused' );
+		} finally {
+			wpEval( `wc_get_order(${ unpaid })->delete(true);` );
+		}
+	} );
+
+	await check( 'order view: items, quantity and cost recorded at checkout; name, mobile, address; no email, retail price or payment', async () => {
+		const o = JSON.parse( wpEval( `$o = wc_get_order(${ ownOrder }); $i = current($o->get_items()); echo json_encode(["email"=>$o->get_billing_email(),"phone"=>$o->get_billing_phone(),"name"=>$o->get_shipping_first_name(),"cost"=>$i->get_meta("_supermall_unit_cost"),"retail"=>wc_format_decimal($i->get_subtotal()/$i->get_quantity(),2),"pay"=>$o->get_payment_method_title(),"released"=>$o->get_meta("_supermall_released_at")]);` ) );
+		assert( o.cost, 'no cost recorded on the supplier\'s order line' );
+		assert( o.released, 'order not marked released' );
+		// A later cost change must not change this order.
+		wpEval( `update_post_meta(${ productId }, "_supermall_cost", "1.00");` );
+		try {
+			await sup.goto( BASE + '/dashboard/orders/?order_id=' + ownOrder );
+			const all = await sup.innerText( '.dokan-dashboard-content' );
+			assert( ! all.includes( o.email ), 'customer email shown' );
+			assert( ! all.includes( o.pay ), 'payment method shown' );
+			const text = await sup.innerText( '.supermall-order' );
+			assert( text.includes( '₱' + Number( o.cost ).toLocaleString( 'en-US', { minimumFractionDigits: 2 } ) ), 'recorded cost not shown: ' + o.cost );
+			assert( text.includes( o.name ) && text.includes( o.phone ), 'name or mobile missing' );
+			assert( ! /@/.test( text ), 'an email address shown' );
+			assert( ! text.includes( '₱' + Number( o.retail ).toLocaleString( 'en-US', { minimumFractionDigits: 2 } ) ) || o.retail === o.cost, 'retail price shown' );
+		} finally {
+			wpEval( `update_post_meta(${ productId }, "_supermall_cost", "700.00");` );
+		}
+	} );
+
+	await check( 'supplier order email: items, cost and delivery contact; no customer email, retail prices or totals', async () => {
+		const to = wpEval( 'echo get_user_by("login","test-supplier-alpha")->user_email;' );
+		const sub = wpEval( `$o = wc_get_orders(["limit"=>1,"status"=>"processing","meta_key"=>"_dokan_vendor_id","meta_value"=>${ alphaId },"parent_exclude"=>[0]])[0]; echo json_encode(["id"=>$o->get_order_number(),"email"=>$o->get_billing_email()]);` );
+		const order = JSON.parse( sub );
+		const before = mailFiles();
+		wpEval( `foreach (WC()->mailer()->get_emails() as $e) { if ("dokan_vendor_new_order" === $e->id) { $e->trigger(${ order.id }); } }` );
+		const fresh = mailFiles().filter( ( f ) => ! before.includes( f ) ).map( readMail ).filter( ( m ) => [].concat( m.to ).join( ',' ).includes( to ) );
+		assert.strictEqual( fresh.length, 1, 'expected one supplier email' );
+		const body = fresh[ 0 ].message;
+		assert( ! body.includes( order.email ), 'customer email in supplier email' );
+		assert.doesNotMatch( body, /Subtotal|Payment method|Total:|Cash on delivery/i );
+		assert( /Deliver to/.test( body ) && /Your amount/.test( body ), 'supplier template not used' );
+	} );
+
+	await check( 'orders on a phone: no sideways scrolling', async () => {
+		const ctx = await b.newContext( { ...devices[ 'Pixel 7' ], storageState: await sup.context().storageState() } );
+		const p = await ctx.newPage();
+		for ( const path of [ '/dashboard/orders/', '/dashboard/orders/?order_id=' + ownOrder ] ) {
+			await p.goto( BASE + path );
+			await p.waitForTimeout( 1000 );
+			assert( ( await p.evaluate( () => document.documentElement.scrollWidth - document.documentElement.clientWidth ) ) <= 1, 'sideways scroll on ' + path );
 		}
 		await ctx.close();
 	} );

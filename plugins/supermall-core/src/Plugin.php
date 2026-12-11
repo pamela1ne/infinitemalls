@@ -32,6 +32,8 @@ use Supermall\Migrations\M0015AuditLogTable;
 use Supermall\Audit\AuditLog;
 use Supermall\Admin\ProductCost;
 use Supermall\Suppliers\SupplierProducts;
+use Supermall\Suppliers\SupplierOrders;
+use Supermall\Orders\CostSnapshot;
 use Supermall\Content\WpPageStore;
 use Supermall\Storefront\SupplierPrivacy;
 use Supermall\Suppliers\SupplierAccess;
@@ -127,6 +129,8 @@ final class Plugin {
 		( new SupplierAccess() )->register();
 		( new SupplierDashboard() )->register();
 		( new SupplierProducts() )->register();
+		( new SupplierOrders() )->register();
+		( new CostSnapshot() )->register();
 		( new FilterAttributes() )->register();
 		( new Suggestions() )->register();
 		( new RecentlyViewed() )->register();

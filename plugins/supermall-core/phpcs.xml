@@ -2,6 +2,7 @@
 <ruleset name="Supermall">
   <file>supermall-core.php</file>
   <file>src</file>
+  <file>templates</file>
   <arg name="extensions" value="php"/>
   <arg value="sp"/>
   <config name="minimum_wp_version" value="6.5"/>

@@ -51,6 +51,10 @@ Network hosts this needs (allowlisted 2026-12-09): public-api.wordpress.com, dow
 **Database tables:** migration 0015 (core 0.18.0) adds `{prefix}supermall_audit`. Re-installing an older ZIP
 leaves the table in place (harmless; nothing reads it). The table is never dropped by the plugin.
 
+**Since core 0.19.0** the ZIP must contain `templates/` (supplier email templates); `scripts/build-plugin.sh`
+includes it. 0.19.0 adds no tables; it stores order-line meta `_supermall_unit_cost` and order meta
+`_supermall_released_at` from the first order after install (older orders show "Not recorded" to suppliers).
+
 ## Product imports on live (from Phase 4 step 6)
 Follow `docs/import/README.md`. Rules: every file passes `scripts/check-import.php` first; new products
 arrive as drafts with one batch tag per file; before the first large import, confirm a recent site backup

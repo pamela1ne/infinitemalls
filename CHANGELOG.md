@@ -2,6 +2,20 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-11: Phase 6 step 4 (supplier orders), core 0.19.0 (local, not on live)
+### Added
+- `Suppliers\SupplierOrders` + `Suppliers\OrderRules`: supplier Orders page with tabs (To prepare, Delivered,
+  Cancelled & refunded), own paid sub-orders only; order view with items, quantity, supplier cost, delivery
+  name/mobile/address and note; "Mark as delivered (completed)" for paid orders only.
+- `Orders\CostSnapshot`: the approved supplier cost is stored on each order line at checkout (`_supermall_unit_cost`).
+- Trimmed supplier emails (`templates/emails/supplier-order.php` + plain): no customer email, retail prices, totals
+  or payment method. New-order email sent when an on-hold order becomes paid; not for unpaid on-hold orders.
+- 4 new Phase 6 e2e checks; 26 PHPUnit tests.
+### Changed
+- Suppliers can no longer export orders, change status in bulk or freely, add/read order notes, add tracking or
+  search customers (Dokan AJAX and REST order/customer/report/dashboard routes refused).
+- Build includes `templates/`; PHPCS checks `templates/`. Local WooCommerce pinned to 11.3.2 in `docker/fetch-plugins.sh`.
+
 ## 2026-12-11: Phase 6 step 3 (supplier products), core 0.18.0 (live 2026-12-11)
 ### Added
 - `Suppliers\SupplierProducts` + `Suppliers\ProductRules`: suppliers cannot change retail price, sale price, sale

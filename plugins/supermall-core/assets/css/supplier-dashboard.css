@@ -229,3 +229,135 @@ body.dokan-dashboard .supermall-cost__table td {
 .supermall-cost__table th[scope="row"] {
 	white-space: nowrap;
 }
+
+/* Step 4: supplier orders (list and order view). */
+.supermall-orders__title,
+.supermall-order__title {
+	margin: 0 0 0.75rem;
+	font-size: 1.375rem;
+}
+
+.supermall-orders__tabs ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin: 0 0 1rem;
+	padding: 0;
+	list-style: none;
+}
+
+body.dokan-dashboard .supermall-orders__tabs a {
+	display: inline-block;
+	padding: 0.4rem 0.9rem;
+	border: 1px solid #e5e7eb;
+	border-radius: 999px;
+	color: #1f1a17;
+	text-decoration: none;
+}
+
+body.dokan-dashboard .supermall-orders .supermall-orders__tabs a.is-current[aria-current="page"] {
+	border-color: #cf3417;
+	background: #cf3417;
+	color: #fff;
+}
+
+body.dokan-dashboard .supermall-orders__table,
+body.dokan-dashboard .supermall-order__items {
+	width: 100%;
+	border-collapse: collapse;
+	margin-bottom: 0.75rem;
+}
+
+body.dokan-dashboard .supermall-orders__table th,
+body.dokan-dashboard .supermall-orders__table td,
+body.dokan-dashboard .supermall-order__items th,
+body.dokan-dashboard .supermall-order__items td {
+	padding: 0.6rem 0.75rem 0.6rem 0;
+	border-bottom: 1px solid #e5e7eb;
+	text-align: left;
+	vertical-align: top;
+}
+
+.supermall-orders__status {
+	display: inline-block;
+	padding: 0.1rem 0.5rem;
+	border-radius: 999px;
+	background: #f3f4f6;
+	font-size: 0.8125rem;
+	white-space: nowrap;
+}
+
+.supermall-orders__status--processing {
+	background: #fef3c7;
+	color: #78350f;
+}
+
+.supermall-orders__status--completed {
+	background: #dcfce7;
+	color: #14532d;
+}
+
+.supermall-orders__foot,
+.supermall-order__help,
+.supermall-order__date {
+	color: #4b5563;
+	font-size: 0.875rem;
+}
+
+.supermall-order__ship {
+	margin: 1rem 0;
+	padding: 1rem;
+	border: 1px solid #e5e7eb;
+	border-radius: 8px;
+	background: #fff;
+}
+
+.supermall-order__ship h3,
+.supermall-order__ship h4 {
+	margin: 0 0 0.5rem;
+	font-size: 1rem;
+}
+
+.supermall-order__notice {
+	padding: 0.5rem 0.75rem;
+	border-left: 4px solid #15803d;
+	background: #f0fdf4;
+}
+
+.supermall-order__error {
+	padding: 0.5rem 0.75rem;
+	border-left: 4px solid #b91c1c;
+	background: #fef2f2;
+}
+
+.supermall-orders__pages .page-numbers {
+	display: inline-block;
+	padding: 0.25rem 0.6rem;
+}
+
+@media (max-width: 600px) {
+	body.dokan-dashboard .supermall-orders__table thead {
+		display: none;
+	}
+
+	body.dokan-dashboard .supermall-orders__table tr {
+		display: block;
+		padding: 0.5rem 0;
+		border-bottom: 1px solid #e5e7eb;
+	}
+
+	body.dokan-dashboard .supermall-orders__table th,
+	body.dokan-dashboard .supermall-orders__table td {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 0.2rem 0;
+		border: 0;
+	}
+
+	body.dokan-dashboard .supermall-orders__table [data-title]::before {
+		content: attr(data-title);
+		color: #4b5563;
+		font-weight: 400;
+	}
+}
