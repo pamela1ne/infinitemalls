@@ -172,4 +172,5 @@ No application code exists yet, so there are no functional tests.
 | Customer on upload endpoints → redirected to My Account | local, curl | ✅ |
 | Phase 5 e2e: two-supplier order failed after PayMongo (dummy keys) became the default method locally; test now picks Cash on Delivery itself | local | ❌ → fixed (test) ✅ 10/10 |
 | Regression after step 1: smoke PASS, privacy probe PASS, PHPCS clean | local | ✅ |
+| Live after core 0.16.0 (owner "go" 2026-12-11): installed and active; no PHP errors, no 404/429/5xx (15-min window). No supplier accounts on live, so sign-in code not exercised there yet: first real supplier sign-in is the live check | live, MCP | ✅ |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |

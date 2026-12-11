@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-11: Phase 6 step 1 (supplier accounts), core 0.16.0 (local only, not deployed)
+## 2026-12-11: Phase 6 step 1 (supplier accounts), core 0.16.0 (live 2026-12-11)
 ### Added
 - `Suppliers\SupplierAccess`: suppliers lose blog post, category, comment-moderation, product-category and
   WooCommerce order-admin capabilities (checked at run time; admins untouched); the photo-upload endpoints stay
