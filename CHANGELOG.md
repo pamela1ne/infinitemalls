@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-11: Phase 6 step 2 (dashboard shell), core 0.17.0 (local only, not deployed)
+## 2026-12-11: Phase 6 step 2 (dashboard shell), core 0.17.0 (live 2026-12-11)
 ### Added
 - `Suppliers\SupplierDashboard`: supplier menu Overview / Products / Orders on Dokan's classic pages; Overview
   with counts only (no money); withdraw, settings and React dashboard pages, AJAX and REST refused for suppliers;
