@@ -138,4 +138,5 @@ No application code exists yet, so there are no functional tests.
 | Wishlist (experimental WooCommerce feature, switched on locally only): guest sees no button; signed-in add → "Saved to wishlist", listed in My Account → Wishlist with Add to cart and remove | local, Playwright | ✅ (feature off again locally) |
 | Migration 0011 on local: wishlist option yes, rewrite flush ran, /my-account/wishlist/ resolves, add/remove works, menu shows Wishlist | local, Playwright + WP-CLI | ✅ |
 | Regression after step 6: two-supplier COD order clean, cart desktop/mobile unchanged, smoke PASS | local | ✅ |
+| Live after core 0.11.0 + theme 0.8.0 (owner "go" 2026-12-11): both installed and active; no PHP errors, no 404/429/5xx (15-min window). My Account / wishlist not viewable by Claude while Coming Soon (owner to check signed in) | live logs | ✅ / owner to check |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |
