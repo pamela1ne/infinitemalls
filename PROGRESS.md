@@ -119,9 +119,8 @@ supplier accounts yet, so nothing has leaked there.
    pages, AJAX and REST → 403/404; ISO-2 retail price change by form tampering or REST → refused and logged;
    ISO-3 order view shows only name, mobile, address.
 
-**Owner decisions needed (before the step that uses them):** D2 supplier pay = cost × qty (confirm) · D6 cost
-changes need admin approval (confirm) · may suppliers add new products, or only admins? (recommend: suppliers
-propose, admin prices and publishes) · real supplier list (names, contacts) when ready to onboard · Dokan Lite +
+**Owner decisions (2026-12-11):** D2 supplier pay = cost × qty ✅ · D6 cost changes need admin approval ✅ ·
+new products: suppliers propose, admin sets the retail price and publishes ✅. **Still open:** real supplier list (names, contacts) when ready to onboard · Dokan Lite +
 custom (recommended, free) vs Dokan Pro (paid; tracking, staff accounts, verification).
 
 **Risks:** Dokan Lite has many supplier endpoints (pages, AJAX, REST): each must be locked and tested · Dokan
@@ -330,11 +329,11 @@ Documentation-only phase. Environment probes recorded above; see TESTING.md §Ph
 | # | Decision | Recommendation |
 |---|---|---|
 | D1 | When to upgrade to Business | Before Phase 5 payment testing beyond sandbox (staging + real-time backups) |
-| D2 | Supplier pay model | Supplier earns **cost price × qty**; Supermall keeps retail − cost |
+| ~~D2~~ | Supplier pay model | **Decided 2026-12-11 (owner):** supplier earns **cost price × qty**; Supermall keeps retail − cost |
 | D3 | Customer shipping fee | One fee per order from a central zone × weight table; Supermall absorbs extra parcels (unified-store feel). Alternative: fee per supplier parcel (like Shopee) |
 | D4 | Settlement timing | Weekly, for items delivered and past a 7-day return window |
 | D5 | Business registration status (DTI/SEC, BIR) | Required for PayMongo, couriers, invoicing; tell me what exists |
-| D6 | Can suppliers edit their cost price freely? | Changes go to admin approval |
+| ~~D6~~ | Can suppliers edit their cost price freely? | **Decided 2026-12-11 (owner):** changes go to admin approval; old cost applies until approved |
 Defaults I'll use unless told otherwise: one supplier per product; COD on with ₱5,000 cap;
 7-day returns; English only; Dokan Lite (Pro reconsidered in Phase 6).
 
@@ -343,6 +342,9 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 ## Decision log
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-11 | D2: supplier pay = cost price × quantity (not Dokan's retail − commission) | Owner choice (recommended): suppliers never see retail prices; margin protected |
+| 2026-12-11 | D6: supplier cost changes need admin approval; old cost applies until approved | Owner choice (recommended): no surprise margin changes; every change logged |
+| 2026-12-11 | Suppliers may propose new products; they stay "waiting for review" until the admin sets the retail price and publishes | Owner choice (recommended) |
 | 2026-12-11 | D3: **one delivery fee per order** by region; Supermall absorbs extra supplier parcels. **Free shipping over ₱1,500.** COD allowed up to **₱5,000** | Owner answers (chat). Region amounts not chosen yet (question skipped) |
 | 2026-12-09 | Stack WordPress + WooCommerce + Dokan on WordPress.com | Owner's choice; verified compatible (PHP 8.4, plugins in catalogue) |
 | 2026-12-09 | Platform collects payments; scheduled supplier settlements | No PH split payments; central control |
