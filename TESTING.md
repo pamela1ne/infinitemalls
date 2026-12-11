@@ -115,4 +115,5 @@ No application code exists yet, so there are no functional tests.
 | "Import batch" filter: dropdown lists batches; filter shows only that batch; bulk Move to Trash also trashes its variations; tampered value ignored | local, Playwright | ✅ |
 | Photo link: unreachable link → that product skipped with reason, others imported; Media Library link → existing photo reused (no copy) | local | ✅ (download from external websites not testable locally) |
 | Imported variable product published: page 200, sizes in order, brand + categories, no supplier text, search suggestion finds it, no JS errors | local, Playwright | ✅ |
+| Live after core 0.8.0: no PHP errors, no 404/429/5xx (15-min window). Migration 0007 result and batch filter not viewable by Claude (owner: WooCommerce → Supermall Status; Products list) | live logs | ✅ / owner to check |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |
