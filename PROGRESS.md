@@ -5,19 +5,19 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 
 ---
 
-## Current status (2026-12-09)
+## Current status (2026-12-11)
 - **Phase 1** Environment, requirements, architecture: `DONE`, approved by owner 2026-12-09
 - **Phase 2** Foundation: `DONE`, approved 2026-12-09 (exceptions listed below)
 - **Phase 3** Design system & storefront: `DONE`, approved 2026-12-09 ("change it then proceed to building", with redesign)
-- **Phase 4** Catalogue & search: `IN PROGRESS` (started 2026-12-09)
+- **Phase 4** Catalogue & search: `DONE`, owner moved on 2026-12-11 ("go to phase 5"). Carried over (owner): real product
+  data, Integra bag sizes/prices/stage/form/photos (conversion file for IDs 29–33)
+- **Phase 5** Cart, checkout, payments, accounts: `PROPOSED` 2026-12-11 (plan below, awaiting approval)
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
-- **Theme:** Supermall 0.4.0 (custom block theme, colourful warm design) active since 2026-12-09; previous: Assembler
-- **Plugin:** supermall-core 0.3.0 (migrations 0001–0003 applied: WooCommerce/Dokan baseline, category tree)
+- **Theme:** Supermall 0.6.3 (custom block theme) · **Plugin:** supermall-core 0.8.0 (migrations 0001–0007)
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
   **Atomic (managed hosting) since 2026-12-09**, Coming Soon, WP 7.2, PHP 8.4.28
 - **Plugins active:** WooCommerce 11.3.1 · Dokan Lite 5.3.8 · PayMongo Hosted Checkout 1.3.2
-  (not configured, no keys) · Two Factor 0.17.0 (not enforced yet). Installed per the earlier
-  owner approval ("install the 4 plugins once the transfer finishes"). **Nothing configured.**
+  (not configured, no keys) · Two Factor 0.17.0 (not enforced yet).
 
 ### Blockers for Phase 2
 | # | Blocker | Owner action |
@@ -34,9 +34,9 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 |---|---|---|
 | 1 | Environment assessment, requirements, architecture, dependencies | DONE (approved) |
 | 2 | Foundation: Atomic, Git repo, local Docker stack, WooCommerce + HPOS, Dokan Lite, base config, `supermall-core` skeleton + CI | DONE (approved) |
-| 3 | Design system, homepage, navigation, responsive storefront | IN PROGRESS |
-| 4 | Catalogue, search, filtering, product pages, import of 500+ products | NOT STARTED |
-| 5 | Cart, checkout, payments (PayMongo sandbox), customer accounts, social login | NOT STARTED |
+| 3 | Design system, homepage, navigation, responsive storefront | DONE (approved) |
+| 4 | Catalogue, search, filtering, product pages, import of 500+ products | DONE (2026-12-11; owner product data carried over) |
+| 5 | Cart, checkout, payments (PayMongo sandbox), customer accounts, social login | PROPOSED |
 | 6 | Supplier dashboards, permissions, isolation, product management, central pricing | NOT STARTED |
 | 7 | Order routing, fulfilment, shipping & logistics, returns, settlements | NOT STARTED |
 | 8 | Marketing automation, AI support, SEO, analytics | NOT STARTED |
@@ -48,6 +48,43 @@ past sandbox** · PayMongo merchant account before Phase 5 live testing · couri
 Phase 7 API work · lawyer/accountant review before Phase 10.
 
 ---
+
+## Phase 5 plan: Cart, checkout, payments, accounts (proposed 2026-12-11)
+**Scope (in order):**
+1. **Supplier-leak close-out for orders:** remove Dokan's customer-facing "Sub Orders" section (verified in Dokan Lite
+   5.3.8 `wc-template.php`: hooked on `woocommerce_order_details_after_order_table`, text "products from multiple
+   vendors") from order pages and emails; customers see one order only.
+2. **Cart page:** WooCommerce Cart block in our design: quantities, remove, coupon, totals, empty state, mobile.
+3. **Shipping fees (D3):** WooCommerce shipping zones NCR / Luzon / Visayas / Mindanao (by province), set as a
+   migration. Recommended: one fee per order by zone (optional free-shipping threshold). Amounts from owner.
+4. **Checkout:** WooCommerce Checkout block; guest checkout + optional account; PH address (native province list,
+   city, barangay via WooCommerce's additional-checkout-fields API, mobile number required and validated);
+   privacy consent; order confirmation page. Totals, stock and prices recalculated server-side (WooCommerce).
+5. **Payments, sandbox only:** Cash on Delivery (native) with a cap (default ₱5,000); PayMongo Hosted Checkout in
+   **test mode**: review its code (webhook signature check, duplicate handling) first; owner enters TEST keys in
+   wp-admin (never in chat); test card/GCash payments, failed and cancelled payments, retry ("Pay for order").
+6. **Customer accounts:** register/login, password reset, My Account in our design (orders, order details,
+   addresses, account details). Wishlist: WooCommerce 11.3.1 has one only as an *experimental* feature
+   (`product_wishlist`): evaluate locally, recommend native vs a small own version.
+7. **Emails:** customer order emails branded infinitemalls, no supplier details.
+8. **Social login (Google/Facebook):** only if owner creates the Google/Meta apps; otherwise moved later.
+
+**Dependencies (owner):** D3 shipping model + amounts · COD cap · PayMongo account (free; test keys) · Google/Meta
+apps for step 8. **Not in this phase:** live payments (need D5 registration, D1 Business plan, explicit approval),
+multiple saved addresses (CU16), order tracking (Phase 7), supplier order handling (Phase 6/7).
+
+**Risks:** no staging, so configuration is on the unlaunched live site (sandbox only, Coming Soon stays on) ·
+Coming Soon may block PayMongo webhooks/redirects (test early; never launch to work around it) · Claude can't reach
+the live storefront or PayMongo's API from its environment, so live sandbox payments are made by the owner while
+Claude checks logs and order records · PayMongo plugin is new (Aug 2026, ~100 installs): code review before use ·
+Dokan may expose suppliers in other customer screens/emails (tested per step).
+
+**Acceptance criteria:** guest and account checkout complete locally (COD) with correct totals, shipping and stock;
+tampered prices/quantities rejected server-side; no supplier name/sub-order anywhere a customer can see (cart,
+checkout, order page, My Account, emails), covered by automated tests; PH address + mobile validation; COD
+hidden above the cap; PayMongo sandbox on live: successful card and GCash test payments → order Processing, failed or
+cancelled → not paid and retryable, repeated webhook doesn't double-process; no card data on our servers; My Account
+usable on mobile and by keyboard; PHPCS/PHPUnit/Playwright pass; no live PHP errors.
 
 ## Phase 2 plan: Foundation (approved 2026-12-09)
 **Scope**
@@ -257,6 +294,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 ---
 
 ## Session log
+- **2026-12-11:** Deployed core 0.8.0 (step 6). Phase 4 closed; Phase 5 plan proposed.
 - **2026-12-09:** F0 discovery; CLAUDE.md/PROGRESS.md created.
 - **2026-12-09:** Architecture & plugin recommendation; owner approved, transfer approved.
 - **2026-12-09:** Owner completed the Atomic transfer. Installed & activated WooCommerce,
