@@ -11,4 +11,6 @@
     <exclude name="WordPress.Files.FileName"/>
   </rule>
   <rule ref="WordPress.WP.I18n"><properties><property name="text_domain" type="array"><element value="supermall-core"/></property></properties></rule>
+  <!-- Capabilities registered by WooCommerce and Dokan Lite. -->
+  <rule ref="WordPress.WP.Capabilities"><properties><property name="custom_capabilities" type="array"><element value="manage_woocommerce"/><element value="dokandar"/><element value="edit_shop_order"/></property></properties></rule>
 </ruleset>

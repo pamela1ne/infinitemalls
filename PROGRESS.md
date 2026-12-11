@@ -11,9 +11,10 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 - **Phase 3** Design system & storefront: `DONE`, approved 2026-12-09 ("change it then proceed to building", with redesign)
 - **Phase 4** Catalogue & search: `DONE`, owner moved on 2026-12-11 ("go to phase 5"). Carried over (owner): real product
   data, Integra bag sizes/prices/stage/form/photos (conversion file for IDs 29–33)
-- **Phase 5** Cart, checkout, payments, accounts: `IN PROGRESS`, plan approved 2026-12-11 ("go")
+- **Phase 5** Cart, checkout, payments, accounts: `OPEN, waiting on owner` (delivery fees, PayMongo account, customer-service email, legal pages); everything else done and live
+- **Phase 6** Supplier dashboards: `IN PROGRESS`, plan approved 2026-12-11 ("yes")
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
-- **Theme:** Supermall 0.8.0 (custom block theme) · **Plugin:** supermall-core 0.14.0 (migrations 0001–0013), live 2026-12-11
+- **Theme:** Supermall 0.8.0 (custom block theme) · **Plugin:** supermall-core 0.14.0 live (migrations 0001–0013); 0.15.0 (migration 0014) tested locally, not deployed
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
   **Atomic (managed hosting) since 2026-12-09**, Coming Soon, WP 7.2, PHP 8.4.28
 - **Plugins active:** WooCommerce 11.3.1 · Dokan Lite 5.3.8 · PayMongo Hosted Checkout 1.3.2
@@ -36,8 +37,8 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 | 2 | Foundation: Atomic, Git repo, local Docker stack, WooCommerce + HPOS, Dokan Lite, base config, `supermall-core` skeleton + CI | DONE (approved) |
 | 3 | Design system, homepage, navigation, responsive storefront | DONE (approved) |
 | 4 | Catalogue, search, filtering, product pages, import of 500+ products | DONE (2026-12-11; owner product data carried over) |
-| 5 | Cart, checkout, payments (PayMongo sandbox), customer accounts, social login | IN PROGRESS |
-| 6 | Supplier dashboards, permissions, isolation, product management, central pricing | NOT STARTED |
+| 5 | Cart, checkout, payments (PayMongo sandbox), customer accounts, social login | OPEN, waiting on owner |
+| 6 | Supplier dashboards, permissions, isolation, product management, central pricing | IN PROGRESS (plan approved 2026-12-11, "yes") |
 | 7 | Order routing, fulfilment, shipping & logistics, returns, settlements | NOT STARTED |
 | 8 | Marketing automation, AI support, SEO, analytics | NOT STARTED |
 | 9 | Security testing, performance testing, QA | NOT STARTED |
@@ -86,7 +87,7 @@ hidden above the cap; PayMongo sandbox on live: successful card and GCash test p
 cancelled → not paid and retryable, repeated webhook doesn't double-process; no card data on our servers; My Account
 usable on mobile and by keyboard; PHPCS/PHPUnit/Playwright pass; no live PHP errors.
 
-## Phase 6 plan: Supplier dashboards (PROPOSED 2026-12-11, awaiting owner approval)
+## Phase 6 plan: Supplier dashboards (approved 2026-12-11, owner "yes")
 **Why now:** owner asked (2026-12-11) to plan Phase 6 while Phase 5's remaining items wait on owner input
 (delivery fees, PayMongo account, customer-service email, legal pages). Phase 5 stays open for those.
 
@@ -132,6 +133,12 @@ supplier testing is local; live gets code only after tests pass.
 orders and earnings (ISO-1–3 automated, passing); retail prices can only be changed by admins; customer email and
 payment details never reach suppliers; supplier dashboard usable on phone and desktop; Two Factor enforced for
 suppliers; PHPCS, PHPUnit, e2e and isolation tests pass; no live PHP errors after each deploy.
+
+### Phase 6 progress
+| Step | Status | Notes |
+|---|---|---|
+| 0. Close public supplier leaks | ✅ Built and tested locally 2026-12-11 (core 0.15.0). **Not on live yet:** waiting for owner OK | New `Storefront\SupplierPrivacy`. **REST:** Dokan routes closed to visitors and customers (401/403); a supplier may read only their own store record (`/dokan/v1/stores/<own id>`), not the store directory, other stores or Dokan's public product lists; `/wp/v2/users` only for admins (signed-in users keep `/users/me`). **Pages:** `/?author=N`, `/author/<login>/`, `/store/<login>/` → 404 for everyone but admins (real and invented names look the same); "Store List" page → 404, and migration 0014 sets it to **draft** (not deleted). **Other:** user sitemap removed; oEmbed shows the store name instead of the product author; Dokan's public AJAX actions (store search, contact supplier, shop URL check, page views) refused for non-admins. Admin keeps full access. **Tests:** 5 new PHPUnit tests (89/663 pass); new `tests/e2e/supplier-privacy.py` (local only, in `tests/e2e/run.sh`): 127 REST routes + pages + AJAX, PASS; with the fix switched off it reports the 5 REST leaks and 9 page/AJAX leaks (checked, so the test really detects them). Signed-in checks: supplier dashboard, products and orders pages load; supplier REST product list holds only their own products; customer gets 403 on Dokan and other users. Smoke and Phase 5 e2e (10/10) pass. PHPCS clean |
+
 
 ### Phase 5 progress
 | Step | Status | Notes |
@@ -268,7 +275,7 @@ Live: no PHP errors, no 404/5xx after deploy.
 | Shop/category listing uses WooCommerce's default product grid | Listing pages, filters and sorting are Phase 4 scope | Phase 4 |
 | Live homepage sections hidden | No products on live yet (they hide when empty) | Phase 4 catalogue |
 | Cart icon hidden for signed-out visitors | WooCommerce's own "coming soon" option (`woocommerce_coming_soon`) | Turn off at launch (Phase 10) |
-| Dokan "More Products" tab on product pages leaks supplier | Dokan Lite feature | Remove in Phase 6 |
+| ~~Dokan "More Products" tab on product pages leaks supplier~~ | Dokan Lite feature | Done: removed in core 0.9.0 (`UnifiedStore::SUPPLIER_TABS`); re-checked 2026-12-11 |
 | Recommendations, recently viewed, autocomplete, wishlist | Planned out of scope | Phases 4/5/8 |
 | Brand name, logo | Owner hasn't decided; using site title "infinitemalls" as text wordmark | Owner supplies |
 | Live visual check by Claude | Coming Soon + site host blocked from Claude's workspace | Owner previews while signed in |

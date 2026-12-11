@@ -2,6 +2,14 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-11: Phase 6 step 0 (close public supplier leaks), core 0.15.0 (local only, not deployed)
+### Added
+- `Storefront\SupplierPrivacy`: Dokan REST routes and `/wp/v2/users` closed to the public (suppliers: own store
+  record only); author archives, `/store/<name>/` and the Store List page → 404 for non-admins; no user sitemap;
+  oEmbed author = store name; Dokan public AJAX actions refused for non-admins.
+- Migration 0014: Dokan "Store List" page set to draft (old status recorded in `supermall_migrations`).
+- `tests/e2e/supplier-privacy.py`: local leak probe, run by `tests/e2e/run.sh`.
+
 ## 2026-12-11: Phase 5 step 5 (PayMongo on the block checkout), core 0.14.0 (live 2026-12-11)
 ### Added
 - `Payments\PayMongoBlocks`: registers PayMongo Hosted Checkout 1.3.2 with the WooCommerce Checkout block (the

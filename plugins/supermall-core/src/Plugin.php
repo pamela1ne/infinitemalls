@@ -27,6 +27,9 @@ use Supermall\Migrations\M0010NoGravatar;
 use Supermall\Migrations\M0011ProductWishlist;
 use Supermall\Migrations\M0012EmailBranding;
 use Supermall\Migrations\M0013ShippingRegions;
+use Supermall\Migrations\M0014UnpublishStoreList;
+use Supermall\Content\WpPageStore;
+use Supermall\Storefront\SupplierPrivacy;
 use Supermall\Catalogue\WpAttributeStore;
 use Supermall\Catalogue\WpTermStore;
 use Supermall\Search\Suggestions;
@@ -67,6 +70,7 @@ final class Plugin {
 			new M0011ProductWishlist(),
 			new M0012EmailBranding(),
 			new M0013ShippingRegions( new WpZoneStore() ),
+			new M0014UnpublishStoreList( new WpPageStore() ),
 		);
 	}
 
@@ -112,6 +116,7 @@ final class Plugin {
 
 		( new Blocks() )->register();
 		( new UnifiedStore() )->register();
+		( new SupplierPrivacy() )->register();
 		( new FilterAttributes() )->register();
 		( new Suggestions() )->register();
 		( new RecentlyViewed() )->register();
