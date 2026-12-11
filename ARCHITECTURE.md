@@ -67,7 +67,7 @@ Settings are applied as **versioned code migrations** in supermall-core (no SSH 
 |---|---|---|---|
 | WooCommerce | Core commerce, HPOS, blocks, REST API, analytics, coupons, CSV import/export | ✅ | ₱0 |
 | Dokan Lite | Suppliers, dashboard, sub-orders, balances, withdrawals | ✅ for launch (see Pro below) | ₱0 |
-| PayMongo Hosted Checkout for WooCommerce (official) | GCash, Maya, cards, online banking, QR Ph | ✅ | Per-transaction fees |
+| PayMongo Hosted Checkout for WooCommerce (official) | GCash, Maya, cards, online banking, QR Ph | ✅ (no Checkout-block support in 1.3.2: our `PayMongoBlocks` connector registers it; review in docs/reviews) | Per-transaction fees |
 | Two Factor (WordPress.org) | 2FA for supplier & staff accounts (admins use WordPress.com 2FA) | ✅ | ₱0 |
 | PDF Invoices & Packing Slips for WooCommerce (WP Overnight) | Packing slips; invoices once BIR format is confirmed | ✅ (verify Dokan sub-order support; else custom) | ₱0 |
 | Yoast SEO | Canonicals, Organization/Breadcrumb schema graph, sitemaps, OG, robots controls | ✅ | ₱0. **Replaces Jetpack SEO** (turned off to avoid duplicates). This changes the earlier plan |

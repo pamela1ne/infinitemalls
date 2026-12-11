@@ -2,6 +2,13 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-11: Phase 5 step 5 (PayMongo on the block checkout), core 0.14.0
+### Added
+- `Payments\PayMongoBlocks`: registers PayMongo Hosted Checkout 1.3.2 with the WooCommerce Checkout block (the
+  plugin has no block support); payment still runs the plugin's own code.
+- `docs/reviews/paymongo-hosted-checkout-1.3.2.md`: code review of the PayMongo plugin.
+- `tests/e2e/` Phase 5 end-to-end suite (local only) and `docker/seed/phase5-test-setup.php`.
+
 ## 2026-12-11: Phase 5 step 3 (delivery regions) + 5a (COD limit), core 0.13.0 (live 2026-12-11)
 ### Added
 - Migration 0013: shipping zones NCR / Luzon / Visayas / Mindanao; Free delivery from ₱1,500 (on); Standard

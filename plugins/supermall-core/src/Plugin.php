@@ -34,6 +34,7 @@ use Supermall\Account\AccountMenu;
 use Supermall\Checkout\PhAddress;
 use Supermall\Email\CustomerEmails;
 use Supermall\Payments\CodLimit;
+use Supermall\Payments\PayMongoBlocks;
 use Supermall\Shipping\DeliveryRates;
 use Supermall\Shipping\WpZoneStore;
 use Supermall\Storefront\Blocks;
@@ -119,6 +120,7 @@ final class Plugin {
 		( new CustomerEmails() )->register();
 		( new DeliveryRates() )->register();
 		( new CodLimit() )->register();
+		( new PayMongoBlocks() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();
