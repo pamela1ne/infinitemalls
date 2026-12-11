@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-11: Phase 5 step 4 (checkout, PH address), core 0.10.0
+## 2026-12-11: Phase 5 step 4 (checkout, PH address), core 0.10.0 (live 2026-12-11)
 ### Added
 - `Checkout\PhAddress`: required Barangay field; PH address labels and field order; delivery phone must be a
   Philippine mobile number (server-side) and is stored as 09XXXXXXXXX; barangay shown in formatted addresses

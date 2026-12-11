@@ -129,4 +129,5 @@ No application code exists yet, so there are no functional tests.
 | Valid guest order "+63 917 123 4567": stored 09171234567; barangay once per address on thank-you page and in the processing email; formatted address includes barangay | local, Playwright + WP-CLI | ✅ |
 | Two-supplier order: no supplier text; one ₱100 delivery; both Dokan sub-orders have phone + barangay (before fix: neither) | local, Playwright + WP-CLI | ✅ |
 | Signed-in customer: first order saves address incl. barangay; second checkout pre-fills it, no "{barangay}" text on the saved-address card (bug found and fixed) | local, Playwright | ✅ |
+| Live after core 0.10.0 (owner approved 2026-12-11): installed and active; no PHP errors, no 404/429/5xx (15-min window). Checkout not viewable by Claude while Coming Soon (owner to try a test checkout: barangay + mobile number required) | live logs | ✅ / owner to check |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |
