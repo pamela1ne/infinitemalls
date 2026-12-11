@@ -71,7 +71,7 @@ final class SupplierPrivacy {
 				return self::forbidden();
 			}
 		} elseif ( str_starts_with( $route, '/wp/v2/users' ) ) {
-			if ( ! self::users_route_allowed( $route, current_user_can( 'list_users' ), $user > 0 ) ) {
+			if ( ! self::users_route_allowed( $route, current_user_can( 'list_users' ), $user ) ) {
 				return self::forbidden();
 			}
 		}
@@ -107,17 +107,21 @@ final class SupplierPrivacy {
 	}
 
 	/**
-	 * Rule for /wp/v2/users: only users who may list users; a signed-in user may read their own "me" record.
+	 * Rule for /wp/v2/users: only users who may list users; a signed-in user may read their own record, as "me" or
+	 * by their own ID (Dokan's dashboard reads /users/<own id>; fixed 2026-12-11, step 0 had allowed only "me").
 	 *
 	 * @param string $route      REST route.
 	 * @param bool   $list_users Current user can list users.
-	 * @param bool   $logged_in  Current user is signed in.
+	 * @param int    $user_id    Current user's ID (0 when signed out).
 	 */
-	public static function users_route_allowed( string $route, bool $list_users, bool $logged_in ): bool {
+	public static function users_route_allowed( string $route, bool $list_users, int $user_id ): bool {
 		if ( $list_users ) {
 			return true;
 		}
-		return $logged_in && 1 === preg_match( '#^/wp/v2/users/me/?$#', $route );
+		if ( $user_id <= 0 || 1 !== preg_match( '#^/wp/v2/users/(me|\d+)/?$#', $route, $m ) ) {
+			return false;
+		}
+		return 'me' === $m[1] || (int) $m[1] === $user_id;
 	}
 
 	/**

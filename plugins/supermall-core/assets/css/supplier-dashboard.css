@@ -1,0 +1,150 @@
+/*
+ * Supplier dashboard in the store's colours (Phase 6 step 2). Loaded only on the Dokan dashboard.
+ * Dokan Lite 5.3.8 colours come from --dokan-* variables (purple #7047EB, sidebar #322067), a Tailwind
+ * --colors-primary-* scale, and a few rules with the purple written in; all three are covered here.
+ */
+body.dokan-dashboard,
+body.dokan-dashboard .dokan-layout,
+body.dokan-dashboard .pui-root {
+	--sm-flame: var(--wp--preset--color--primary, #cf3417);
+	--sm-flame-dark: var(--wp--preset--color--primary-dark, #b52a12);
+	--sm-flame-soft: var(--wp--preset--color--primary-soft, #ffede5);
+	--sm-ink: var(--wp--preset--color--ink, #231815);
+	--sm-muted: var(--wp--preset--color--muted, #6f6460);
+	--sm-line: var(--wp--preset--color--line, #f1e4de);
+	--dokan-sidebar-background-color: var(--sm-ink);
+	--dokan-sidebar-hover-background-color: var(--sm-flame);
+	--dokan-button-background-color: var(--sm-flame);
+	--dokan-button-border-color: var(--sm-flame);
+	--dokan-button-hover-color: #fff;
+	--dokan-button-hover-background-color: var(--sm-flame-dark);
+	--dokan-button-secondary-text-color: var(--sm-flame);
+	--dokan-button-secondary-hover-text-color: var(--sm-flame-dark);
+	--dokan-button-secondary-hover-border-color: var(--sm-flame-dark);
+	--dokan-link-color: var(--sm-flame);
+	--color-dokan-btn: var(--sm-flame);
+	--colors-primary-50: #fff6f1;
+	--colors-primary-100: #ffede5;
+	--colors-primary-200: #fbd0bf;
+	--colors-primary-300: #f3a78c;
+	--colors-primary-400: #e8775a;
+	--colors-primary-500: #db5233;
+	--colors-primary-600: #cf3417;
+	--colors-primary-700: #b52a12;
+	--colors-primary-800: #93220f;
+	--colors-primary-900: #6f1a0b;
+}
+
+/* Rules where Dokan writes the purple in. */
+body.dokan-dashboard input[type="submit"].dokan-btn-theme,
+body.dokan-dashboard a.dokan-btn-theme,
+body.dokan-dashboard .dokan-btn-theme {
+	background-color: var(--sm-flame);
+	border-color: var(--sm-flame);
+	color: #fff;
+}
+
+body.dokan-dashboard input[type="submit"].dokan-btn-theme:hover,
+body.dokan-dashboard a.dokan-btn-theme:hover,
+body.dokan-dashboard .dokan-btn-theme:hover,
+body.dokan-dashboard .dokan-btn-theme:focus-visible {
+	background-color: var(--sm-flame-dark);
+	border-color: var(--sm-flame-dark);
+	color: #fff;
+}
+
+body.dokan-dashboard .dokan-btn-theme .badge {
+	color: var(--sm-flame);
+}
+
+body.dokan-dashboard .dokan-dash-sidebar ul.dokan-dashboard-menu li:hover,
+body.dokan-dashboard .dokan-dash-sidebar ul.dokan-dashboard-menu li.active,
+body.dokan-dashboard .dokan-dash-sidebar ul.dokan-dashboard-menu li.dokan-common-links a:hover {
+	background: var(--sm-flame);
+	color: #fff;
+}
+
+body.dokan-dashboard .dokan-dash-sidebar ul.dokan-dashboard-menu li a:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: -4px;
+}
+
+body.dokan-dashboard .dokan-dashboard-content a:not(.dokan-btn):not(.button) {
+	color: var(--sm-flame);
+}
+
+/* Overview */
+.sm-supplier-overview h2 {
+	margin: 0 0 0.25rem;
+	font-size: 1.5rem;
+	color: var(--sm-ink);
+}
+
+.sm-supplier-overview__hello {
+	margin: 0 0 1.25rem;
+	color: var(--sm-muted);
+}
+
+.sm-supplier-overview__cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+	gap: 0.75rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.sm-supplier-overview__cards a {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-height: 6rem;
+	padding: 1rem 1.125rem;
+	border: 1px solid var(--sm-line);
+	border-radius: 0.75rem;
+	background: #fff;
+	text-decoration: none;
+	color: var(--sm-ink);
+}
+
+body.dokan-dashboard .dokan-dashboard-content .sm-supplier-overview__cards a {
+	color: var(--sm-ink);
+}
+
+.sm-supplier-overview__cards a:hover,
+.sm-supplier-overview__cards a:focus-visible {
+	border-color: var(--sm-flame);
+	background: var(--sm-flame-soft);
+}
+
+.sm-supplier-overview__count {
+	font-size: 2rem;
+	font-weight: 700;
+	line-height: 1.1;
+	color: var(--sm-flame);
+}
+
+.sm-supplier-overview__label {
+	font-size: 0.9375rem;
+	color: var(--sm-ink);
+}
+
+@media (max-width: 600px) {
+	.sm-supplier-overview__cards {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.sm-supplier-overview__cards a {
+		min-height: 5rem;
+		padding: 0.75rem;
+	}
+
+	.sm-supplier-overview__count {
+		font-size: 1.5rem;
+	}
+}
+
+/* Dokan's full-width selects keep their width when select2 hides them, pushing the phone layout sideways. */
+body.dokan-dashboard select.select2-hidden-accessible {
+	max-width: 1px;
+}

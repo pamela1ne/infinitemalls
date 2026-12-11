@@ -33,11 +33,15 @@ final class SupplierPrivacyTest extends TestCase {
 	}
 
 	public function test_user_routes(): void {
-		$this->assertFalse( SupplierPrivacy::users_route_allowed( '/wp/v2/users', false, false ) );
-		$this->assertFalse( SupplierPrivacy::users_route_allowed( '/wp/v2/users/2', false, true ) );
-		$this->assertFalse( SupplierPrivacy::users_route_allowed( '/wp/v2/users/me', false, false ) );
-		$this->assertTrue( SupplierPrivacy::users_route_allowed( '/wp/v2/users/me', false, true ) );
-		$this->assertTrue( SupplierPrivacy::users_route_allowed( '/wp/v2/users', true, true ) );
+		$this->assertFalse( SupplierPrivacy::users_route_allowed( '/wp/v2/users', false, 0 ) );
+		$this->assertFalse( SupplierPrivacy::users_route_allowed( '/wp/v2/users', false, 2 ) );
+		$this->assertFalse( SupplierPrivacy::users_route_allowed( '/wp/v2/users/3', false, 2 ), 'another user' );
+		$this->assertFalse( SupplierPrivacy::users_route_allowed( '/wp/v2/users/23', false, 2 ), 'prefix of own ID' );
+		$this->assertFalse( SupplierPrivacy::users_route_allowed( '/wp/v2/users/me', false, 0 ) );
+		$this->assertFalse( SupplierPrivacy::users_route_allowed( '/wp/v2/users/2', false, 0 ), 'signed out' );
+		$this->assertTrue( SupplierPrivacy::users_route_allowed( '/wp/v2/users/me', false, 2 ) );
+		$this->assertTrue( SupplierPrivacy::users_route_allowed( '/wp/v2/users/2', false, 2 ), 'own record by ID' );
+		$this->assertTrue( SupplierPrivacy::users_route_allowed( '/wp/v2/users', true, 1 ) );
 	}
 
 	public function test_author_and_store_queries_become_not_found(): void {

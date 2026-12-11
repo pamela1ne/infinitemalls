@@ -2,6 +2,16 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-11: Phase 6 step 2 (dashboard shell), core 0.17.0 (local only, not deployed)
+### Added
+- `Suppliers\SupplierDashboard`: supplier menu Overview / Products / Orders on Dokan's classic pages; Overview
+  with counts only (no money); withdraw, settings and React dashboard pages, AJAX and REST refused for suppliers;
+  `assets/css/supplier-dashboard.css` (store colours, phone fixes).
+- Phase 6 e2e: menu links, overview, refused payouts/settings, phone layout.
+### Fixed
+- Supplier privacy (step 0): signed-in users could read `/wp/v2/users/me` but not their own record by ID, which
+  broke Dokan's React dashboard for suppliers.
+
 ## 2026-12-11: Phase 6 step 1 (supplier accounts), core 0.16.0 (live 2026-12-11)
 ### Added
 - `Suppliers\SupplierAccess`: suppliers lose blog post, category, comment-moderation, product-category and

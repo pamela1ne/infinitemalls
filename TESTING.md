@@ -173,4 +173,9 @@ No application code exists yet, so there are no functional tests.
 | Phase 5 e2e: two-supplier order failed after PayMongo (dummy keys) became the default method locally; test now picks Cash on Delivery itself | local | ❌ → fixed (test) ✅ 10/10 |
 | Regression after step 1: smoke PASS, privacy probe PASS, PHPCS clean | local | ✅ |
 | Live after core 0.16.0 (owner "go" 2026-12-11): installed and active; no PHP errors, no 404/429/5xx (15-min window). No supplier accounts on live, so sign-in code not exercised there yet: first real supplier sign-in is the live check | live, MCP | ✅ |
+| Phase 6 step 2, before: supplier menu had Withdraw, Settings (Store, Payment), Visit Store; Overview showed Balance ₱1,294 and commission/sales figures; `/dashboard/new/` failed to load (REST 403 on `/wp/v2/users/2`, caused by step 0) | local, Playwright | ❌ → fixed |
+| Phase 6 step 2 unit tests: menu kept/renamed and no React route, blocked pages, REST rules (withdraw, settings, store changes; own store read), overview cards (no money, links), footer links, payout/settings caps, AJAX list; own-user REST rule | PHPUnit (102 tests, 752 assertions) | ✅ |
+| Supplier, direct calls: 7 withdraw/settings REST GETs → 403; POST withdraw, PUT own store, POST settings → 403; 6 AJAX actions → 403; withdraw form POST → redirect; own store GET, vendor-dashboard, orders → 200; admin withdraw/store → 200; store name unchanged | local, curl | ✅ |
+| Phase 6 e2e after step 2: 10/10 (menu links open their pages with no refused requests; overview without money; blocked pages/AJAX/REST; phone menu opens, no sideways scrolling on Overview/Products/Orders) | local, Playwright | ✅ |
+| Regression after step 2: Phase 5 e2e 10/10, privacy probe PASS, smoke PASS, PHPCS clean, no new PHP errors | local | ✅ |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |

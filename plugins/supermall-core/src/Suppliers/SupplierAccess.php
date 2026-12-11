@@ -64,6 +64,14 @@ final class SupplierAccess {
 		'edit_shop_orders',
 		'edit_others_shop_orders',
 		'unfiltered_html',
+		// Step 2: payouts and store/payment settings are run by the platform, not by suppliers.
+		'dokan_view_withdraw_menu',
+		'dokan_manage_withdraw',
+		'dokan_view_store_settings_menu',
+		'dokan_view_store_payment_menu',
+		'dokan_view_store_shipping_menu',
+		'dokan_view_store_social_menu',
+		'dokan_view_store_seo_menu',
 	);
 
 	/**

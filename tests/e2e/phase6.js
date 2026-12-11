@@ -4,8 +4,10 @@
  * Step 1 (supplier accounts): suppliers sign in with an emailed code; customers don't; suppliers lost the
  * blog/category/comment/order-admin capabilities but their dashboard still works (product save, photo upload,
  * order status); an admin-created supplier gets the same rules.
+ * Step 2 (dashboard): menu Overview/Products/Orders on classic pages, overview without money, payouts and settings
+ * refused (pages, AJAX, REST), phone layout and menu.
  */
-const { chromium } = require( 'playwright' );
+const { chromium, devices } = require( 'playwright' );
 const { execSync } = require( 'child_process' );
 const assert = require( 'assert' );
 
@@ -140,6 +142,61 @@ async function restAs( p, method, path, body ) {
 		assert( ( await post( own, 'wc-processing' ) ).success, 'own order status change back refused' );
 		assert( ! ( await post( other, 'wc-on-hold' ) ).success, 'changed another supplier\'s order' );
 		assert.strictEqual( wpEval( `echo wc_get_order(${ other })->get_status();` ), otherBefore );
+	} );
+
+	await check( 'dashboard menu: Overview, Products, Orders; each link opens its page with no refused requests', async () => {
+		await sup.goto( BASE + '/dashboard/' );
+		const links = await sup.$$eval( '.dokan-dashboard-menu > li:not(.dokan-common-links) > a', ( as ) => as.map( ( a ) => [ a.innerText.replace( /\s*\(\d+\)/, '' ).trim(), a.href ] ) );
+		assert.deepStrictEqual( links.map( ( l ) => l[ 0 ] ), [ 'Overview', 'Products', 'Orders' ] );
+		const refused = [];
+		const onResp = ( r ) => {
+			if ( /\/wp-json\/|admin-ajax\.php/.test( r.url() ) && r.status() >= 400 ) {
+				refused.push( r.status() + ' ' + r.url().replace( BASE, '' ) );
+			}
+		};
+		sup.on( 'response', onResp );
+		for ( const [ name, href ] of links ) {
+			await sup.goto( href );
+			await sup.waitForTimeout( 2500 );
+			assert.strictEqual( new URL( sup.url() ).pathname, new URL( href ).pathname, name + ' link bounced to ' + sup.url() );
+			assert( ! /could not load your dashboard/i.test( await sup.content() ), name + ' shows a load error' );
+		}
+		sup.off( 'response', onResp );
+		assert.deepStrictEqual( refused, [], 'refused requests: ' + refused.join( ', ' ) );
+	} );
+
+	await check( 'overview shows counts, no money; payouts and settings pages, AJAX and REST refused', async () => {
+		await sup.goto( BASE + '/dashboard/' );
+		const text = await sup.innerText( '.dokan-dashboard-content' );
+		assert( /Orders to prepare/.test( text ) && /Out of stock/.test( text ), 'overview cards missing' );
+		assert.doesNotMatch( text, /₱|Balance|sales|Commission|Earning/i );
+		for ( const path of [ '/dashboard/withdraw/', '/dashboard/settings/store/', '/dashboard/settings/payment/', '/dashboard/new/', '/dashboard/reverse-withdrawal/' ] ) {
+			await sup.goto( BASE + path );
+			assert.strictEqual( new URL( sup.url() ).pathname, '/dashboard/', path + ' opened' );
+		}
+		for ( const [ m, path ] of [ [ 'GET', '/wp-json/dokan/v1/withdraw' ], [ 'POST', '/wp-json/dokan/v1/withdraw' ], [ 'GET', '/wp-json/dokan/v2/withdraw/balance' ], [ 'GET', '/wp-json/dokan/v1/settings' ], [ 'PUT', '/wp-json/dokan/v1/stores/' + wpEval( 'echo get_user_by("login","test-supplier-alpha")->ID;' ) ] ] ) {
+			assert.strictEqual( await restAs( sup, m, path, m === 'GET' ? undefined : { store_name: 'e2e' } ), 403, m + ' ' + path );
+		}
+		for ( const action of [ 'dokan_settings', 'dokan_handle_withdraw_request', 'custom-header-crop' ] ) {
+			const st = await sup.evaluate( async ( a ) => ( await fetch( '/wp-admin/admin-ajax.php', { method: 'POST', body: new URLSearchParams( { action: a } ) } ) ).status, action );
+			assert.strictEqual( st, 403, 'ajax ' + action );
+		}
+	} );
+
+	await check( 'dashboard on a phone: menu opens, no sideways scrolling', async () => {
+		const ctx = await b.newContext( { ...devices[ 'Pixel 7' ], storageState: await sup.context().storageState() } );
+		const p = await ctx.newPage();
+		for ( const path of [ '/dashboard/', '/dashboard/products/', '/dashboard/orders/' ] ) {
+			await p.goto( BASE + path );
+			await p.waitForTimeout( 1500 );
+			assert( ( await p.evaluate( () => document.documentElement.scrollWidth - document.documentElement.clientWidth ) ) <= 1, 'sideways scroll on ' + path );
+		}
+		const visible = () => p.$$eval( '.dokan-dashboard-menu > li > a', ( as ) => as.filter( ( a ) => a.getBoundingClientRect().height > 0 ).length );
+		assert.strictEqual( await visible(), 0, 'menu open before tapping' );
+		await p.click( '#mobile-menu-icon' );
+		await p.waitForTimeout( 500 );
+		assert( ( await visible() ) >= 3, 'menu did not open' );
+		await ctx.close();
 	} );
 
 	await check( 'customer signs in without a code', async () => {

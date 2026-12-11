@@ -31,6 +31,7 @@ use Supermall\Migrations\M0014UnpublishStoreList;
 use Supermall\Content\WpPageStore;
 use Supermall\Storefront\SupplierPrivacy;
 use Supermall\Suppliers\SupplierAccess;
+use Supermall\Suppliers\SupplierDashboard;
 use Supermall\Catalogue\WpAttributeStore;
 use Supermall\Catalogue\WpTermStore;
 use Supermall\Search\Suggestions;
@@ -119,6 +120,7 @@ final class Plugin {
 		( new UnifiedStore() )->register();
 		( new SupplierPrivacy() )->register();
 		( new SupplierAccess() )->register();
+		( new SupplierDashboard() )->register();
 		( new FilterAttributes() )->register();
 		( new Suggestions() )->register();
 		( new RecentlyViewed() )->register();
