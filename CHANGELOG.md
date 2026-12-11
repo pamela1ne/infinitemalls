@@ -2,6 +2,13 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-11: Phase 5 step 4 (checkout, PH address), core 0.10.0
+### Added
+- `Checkout\PhAddress`: required Barangay field; PH address labels and field order; delivery phone must be a
+  Philippine mobile number (server-side) and is stored as 09XXXXXXXXX; barangay shown in formatted addresses
+  (emails, order pages, admin); delivery phone and barangay copied to Dokan supplier sub-orders.
+- Migration 0009: checkout phone field required (`woocommerce_checkout_phone_field`).
+
 ## 2026-12-11: Phase 5 step 2 (cart page), theme 0.7.0 (live 2026-12-11)
 ### Added
 - `themes/supermall/assets/css/commerce.css` (+ minified build), loaded only on cart and checkout: white rounded

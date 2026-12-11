@@ -22,9 +22,11 @@ use Supermall\Migrations\M0005PoultryCategories;
 use Supermall\Migrations\M0006PoultryAttributes;
 use Supermall\Migrations\M0007BagSizeNumericOrder;
 use Supermall\Migrations\M0008DokanCustomerOnlyRegistration;
+use Supermall\Migrations\M0009CheckoutPhoneRequired;
 use Supermall\Catalogue\WpAttributeStore;
 use Supermall\Catalogue\WpTermStore;
 use Supermall\Search\Suggestions;
+use Supermall\Checkout\PhAddress;
 use Supermall\Storefront\Blocks;
 use Supermall\Storefront\FilterAttributes;
 use Supermall\Storefront\RecentlyViewed;
@@ -50,6 +52,7 @@ final class Plugin {
 			new M0006PoultryAttributes( new WpAttributeStore() ),
 			new M0007BagSizeNumericOrder( new WpAttributeStore() ),
 			new M0008DokanCustomerOnlyRegistration(),
+			new M0009CheckoutPhoneRequired(),
 		);
 	}
 
@@ -98,6 +101,7 @@ final class Plugin {
 		( new FilterAttributes() )->register();
 		( new Suggestions() )->register();
 		( new RecentlyViewed() )->register();
+		( new PhAddress() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();
