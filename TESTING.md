@@ -139,4 +139,9 @@ No application code exists yet, so there are no functional tests.
 | Migration 0011 on local: wishlist option yes, rewrite flush ran, /my-account/wishlist/ resolves, add/remove works, menu shows Wishlist | local, Playwright + WP-CLI | ✅ |
 | Regression after step 6: two-supplier COD order clean, cart desktop/mobile unchanged, smoke PASS | local | ✅ |
 | Live after core 0.11.0 + theme 0.8.0 (owner "go" 2026-12-11): both installed and active; no PHP errors, no 404/429/5xx (15-min window). My Account / wishlist not viewable by Claude while Coming Soon (owner to check signed in) | live logs | ✅ / owner to check |
+| Before step 7: two-supplier order, each supplier completes → customer got 2 "on its way" emails for sub-orders #2221/#2222 (partial totals), none for main order #2220 | local, mail capture | ❌ → fixed |
+| Phase 5 step 7 unit tests: email rule (sub-order never, main order completed follows its setting), migration 0012 | PHPUnit (79 tests, 589 assertions) | ✅ |
+| After fix, customer emails per scenario: suppliers complete separately; admin completes main order; both suppliers in one request; one-supplier order; partial refund; customer note on a sub-order → exactly one email per event, all for the main order, none for sub-orders, no supplier text; supplier/admin emails still sent | local, Playwright + WP-CLI + mail capture | ✅ |
+| Email look (order received, on its way, new account, reset password), 700px + 375px: brand colours, no overflow, nothing loaded from other sites except product photos | local, Playwright on captured HTML | ✅ |
+| Regression after step 7: two-supplier order clean, smoke PASS, no PHP errors | local | ✅ |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |

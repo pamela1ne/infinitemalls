@@ -2,6 +2,13 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-11: Phase 5 step 7 (customer emails), core 0.12.0
+### Added
+- `Email\CustomerEmails`: customers get no emails about Dokan sub-orders; the main order's completed email is
+  always sent once (Dokan skipped it, and its duplicate guard unhooked WooCommerce's sender).
+- Migration 0012: WooCommerce email colours from the theme palette; theme colour sync off.
+- `docker/seed/mail-capture.php`: local-only mu-plugin that saves emails to files instead of sending.
+
 ## 2026-12-11: Phase 5 step 6 (customer accounts), core 0.11.0 + theme 0.8.0 (live 2026-12-11)
 ### Added
 - `Account\AccountMenu` (no "Downloads"); migration 0010 (avatars off: no Gravatar requests); migration 0011

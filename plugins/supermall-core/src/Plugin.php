@@ -25,11 +25,13 @@ use Supermall\Migrations\M0008DokanCustomerOnlyRegistration;
 use Supermall\Migrations\M0009CheckoutPhoneRequired;
 use Supermall\Migrations\M0010NoGravatar;
 use Supermall\Migrations\M0011ProductWishlist;
+use Supermall\Migrations\M0012EmailBranding;
 use Supermall\Catalogue\WpAttributeStore;
 use Supermall\Catalogue\WpTermStore;
 use Supermall\Search\Suggestions;
 use Supermall\Account\AccountMenu;
 use Supermall\Checkout\PhAddress;
+use Supermall\Email\CustomerEmails;
 use Supermall\Storefront\Blocks;
 use Supermall\Storefront\FilterAttributes;
 use Supermall\Storefront\RecentlyViewed;
@@ -58,6 +60,7 @@ final class Plugin {
 			new M0009CheckoutPhoneRequired(),
 			new M0010NoGravatar(),
 			new M0011ProductWishlist(),
+			new M0012EmailBranding(),
 		);
 	}
 
@@ -108,6 +111,7 @@ final class Plugin {
 		( new RecentlyViewed() )->register();
 		( new PhAddress() )->register();
 		( new AccountMenu() )->register();
+		( new CustomerEmails() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();
