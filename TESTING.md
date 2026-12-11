@@ -145,4 +145,11 @@ No application code exists yet, so there are no functional tests.
 | Email look (order received, on its way, new account, reset password), 700px + 375px: brand colours, no overflow, nothing loaded from other sites except product photos | local, Playwright on captured HTML | ✅ |
 | Regression after step 7: two-supplier order clean, smoke PASS, no PHP errors | local | ✅ |
 | Live after core 0.12.0 (owner "go" 2026-12-11): installed and active; no PHP errors, no 404/429/5xx (15-min window). Emails not sent on live yet (no orders); owner to check the next test email | live logs | ✅ / owner to check |
+| Phase 5 step 3/5a unit tests: all 82 PH province codes in exactly one region; migration 0013 (free on ₱1,500 after discounts, paid off with no fee, existing zone name skipped, second run no change); only-free rule; COD allowed ≤ ₱5,000 | PHPUnit (83 tests, 629 assertions) | ✅ |
+| Migration 0013 on local: 4 zones created (1/38/16/27 provinces), methods as planned | local, WP-CLI | ✅ |
+| Cart note: ₱199 → "Add ₱1,301.00 more…"; qty 8 (₱1,592) → "Your order gets free delivery"; no address → "Shipping will be calculated at checkout"; desktop + iPhone 13, no overflow, no JS errors | local, Playwright | ✅ |
+| Checkout, Standard delivery off (as live will be): ₱199 NCR → "No shipping options"; ₱1,592 NCR → Free delivery only | local, Playwright | ✅ |
+| Checkout after setting fees locally (NCR ₱100, Visayas ₱200): ₱199 NCR → ₱100; ₱199 Cebu → ₱200; ₱199 Davao (Mindanao still off) → no options; ₱1,592 → Free only; ₱1,592 with 10% coupon (₱1,432.80) → ₱100 and cart note "Add ₱67.20 more" | local, Playwright | ✅ |
+| COD: ₱4,730 → offered; ₱5,203 → not offered, note shown; direct Store API checkout with cod at ₱5,203 → 400 `payment_method_disabled` | local, Playwright | ✅ |
+| Two-supplier order ₱1,742: one "Free delivery" line, 2 sub-orders, no supplier text; smoke PASS | local | ✅ |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |

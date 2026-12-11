@@ -2,6 +2,13 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-11: Phase 5 step 3 (delivery regions) + 5a (COD limit), core 0.13.0
+### Added
+- Migration 0013: shipping zones NCR / Luzon / Visayas / Mindanao; Free delivery from ₱1,500 (on); Standard
+  delivery flat rate (off, no fee: owner enters fees).
+- `Shipping\DeliveryRates`: only free delivery offered when it applies; cart "Add ₱X more for free delivery" note.
+- `Payments\CodLimit`: Cash on Delivery only up to ₱5,000 (server-side), checkout note above the limit.
+
 ## 2026-12-11: Phase 5 step 7 (customer emails), core 0.12.0 (live 2026-12-11)
 ### Added
 - `Email\CustomerEmails`: customers get no emails about Dokan sub-orders; the main order's completed email is

@@ -26,12 +26,16 @@ use Supermall\Migrations\M0009CheckoutPhoneRequired;
 use Supermall\Migrations\M0010NoGravatar;
 use Supermall\Migrations\M0011ProductWishlist;
 use Supermall\Migrations\M0012EmailBranding;
+use Supermall\Migrations\M0013ShippingRegions;
 use Supermall\Catalogue\WpAttributeStore;
 use Supermall\Catalogue\WpTermStore;
 use Supermall\Search\Suggestions;
 use Supermall\Account\AccountMenu;
 use Supermall\Checkout\PhAddress;
 use Supermall\Email\CustomerEmails;
+use Supermall\Payments\CodLimit;
+use Supermall\Shipping\DeliveryRates;
+use Supermall\Shipping\WpZoneStore;
 use Supermall\Storefront\Blocks;
 use Supermall\Storefront\FilterAttributes;
 use Supermall\Storefront\RecentlyViewed;
@@ -61,6 +65,7 @@ final class Plugin {
 			new M0010NoGravatar(),
 			new M0011ProductWishlist(),
 			new M0012EmailBranding(),
+			new M0013ShippingRegions( new WpZoneStore() ),
 		);
 	}
 
@@ -112,6 +117,8 @@ final class Plugin {
 		( new PhAddress() )->register();
 		( new AccountMenu() )->register();
 		( new CustomerEmails() )->register();
+		( new DeliveryRates() )->register();
+		( new CodLimit() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();
