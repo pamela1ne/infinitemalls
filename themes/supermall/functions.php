@@ -15,7 +15,7 @@ add_action(
 		add_theme_support( 'woocommerce' );
 		add_theme_support( 'wp-block-styles' );
 		add_theme_support( 'responsive-embeds' );
-		add_editor_style( array( 'assets/css/theme.css', 'assets/css/product.css' ) );
+		add_editor_style( array( 'assets/css/theme.css', 'assets/css/product.css', 'assets/css/commerce.css' ) );
 	}
 );
 
@@ -31,6 +31,12 @@ add_action(
 		if ( function_exists( 'is_product' ) && is_product() ) {
 			$product_css = file_exists( get_theme_file_path( 'assets/css/product.min.css' ) ) ? 'assets/css/product.min.css' : 'assets/css/product.css';
 			wp_enqueue_style( 'supermall-product', get_theme_file_uri( $product_css ), array( 'supermall' ), $version );
+		}
+
+		// Cart and checkout styles, same reasoning.
+		if ( ( function_exists( 'is_cart' ) && is_cart() ) || ( function_exists( 'is_checkout' ) && is_checkout() ) ) {
+			$commerce_css = file_exists( get_theme_file_path( 'assets/css/commerce.min.css' ) ) ? 'assets/css/commerce.min.css' : 'assets/css/commerce.css';
+			wp_enqueue_style( 'supermall-commerce', get_theme_file_uri( $commerce_css ), array( 'supermall' ), $version );
 		}
 	}
 );
