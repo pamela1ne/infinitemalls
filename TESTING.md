@@ -165,4 +165,11 @@ No application code exists yet, so there are no functional tests.
 | Signed in: admin keeps stores/users REST, store pages, Dokan admin; supplier: dashboard/products/orders pages load, own store record 200, other store/store list/users 403, REST product list = own products only; customer: Dokan + other users 403, `/dashboard/` redirects | local, curl with test sessions | ✅ |
 | Regression after step 0: smoke PASS, Phase 5 e2e 10/10, PHPCS clean, no new PHP errors | local | ✅ |
 | Live after core 0.15.0 (owner "go" 2026-12-11): installed and active; migration 0014 ran (Store List page ID 13 → draft); no PHP errors, no 404/429/5xx (15-min window). Live REST/pages not probed: this container cannot reach the site and it is in Coming Soon mode | live, MCP | ✅ |
+| Phase 6 step 1, before fix (signed in as test supplier): REST create blog post → 201; comments with reviewer emails (`context=edit`) → 200 | local, curl | ❌ → fixed |
+| Phase 6 step 1 unit tests: supplier caps removed / dashboard caps kept, admins and customers untouched, supplier with extra role, email code always on, upload endpoints open to suppliers only | PHPUnit (95 tests, 702 assertions) | ✅ |
+| First e2e run after trimming: product photo upload redirected to My Account (WooCommerce blocks wp-admin without `edit_posts`); same upload worked with the trimming switched off | local, Playwright | ❌ → fixed (upload endpoints re-opened for suppliers) |
+| Phase 6 e2e `tests/e2e/phase6.js` (7 checks): emailed code required, wrong code refused, right code → dashboard; posts/categories/comment emails/wp-admin refused; product save + photo upload; own order status change, other supplier's refused; customer no code; admin-created supplier trimmed + email code, Vendors list | local, Playwright | ✅ 7/7 |
+| Customer on upload endpoints → redirected to My Account | local, curl | ✅ |
+| Phase 5 e2e: two-supplier order failed after PayMongo (dummy keys) became the default method locally; test now picks Cash on Delivery itself | local | ❌ → fixed (test) ✅ 10/10 |
+| Regression after step 1: smoke PASS, privacy probe PASS, PHPCS clean | local | ✅ |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |

@@ -2,6 +2,15 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-11: Phase 6 step 1 (supplier accounts), core 0.16.0 (local only, not deployed)
+### Added
+- `Suppliers\SupplierAccess`: suppliers lose blog post, category, comment-moderation, product-category and
+  WooCommerce order-admin capabilities (checked at run time; admins untouched); the photo-upload endpoints stay
+  open to suppliers; Two Factor email code always on for suppliers.
+- `tests/e2e/phase6.js` (local, in `tests/e2e/run.sh`) and `docker/seed/test-session.php` (local test sign-in).
+### Changed
+- `tests/e2e/phase5.js`: the two-supplier order picks Cash on Delivery itself (PayMongo with dummy keys was listed first locally).
+
 ## 2026-12-11: Phase 6 step 0 (close public supplier leaks), core 0.15.0 (live 2026-12-11)
 ### Added
 - `Storefront\SupplierPrivacy`: Dokan REST routes and `/wp/v2/users` closed to the public (suppliers: own store

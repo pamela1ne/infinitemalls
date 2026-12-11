@@ -1,0 +1,183 @@
+/**
+ * Phase 6 end-to-end checks against the LOCAL Docker store (never the live site).
+ * Run with: bash tests/e2e/run.sh  (it sets local test passwords and passes them in).
+ * Step 1 (supplier accounts): suppliers sign in with an emailed code; customers don't; suppliers lost the
+ * blog/category/comment/order-admin capabilities but their dashboard still works (product save, photo upload,
+ * order status); an admin-created supplier gets the same rules.
+ */
+const { chromium } = require( 'playwright' );
+const { execSync } = require( 'child_process' );
+const assert = require( 'assert' );
+
+const BASE = process.env.SM_BASE || 'http://localhost:8080';
+if ( ! /^http:\/\/(localhost|127\.0\.0\.1)/.test( BASE ) ) {
+	throw new Error( 'Refusing to run against a non-local site: ' + BASE );
+}
+const WP = process.env.SM_WP;
+const SUP = { login: 'test-supplier-alpha', pass: process.env.SM_SUP_PASS };
+const CUS = { login: process.env.SM_CUS_LOGIN, pass: process.env.SM_CUS_PASS };
+assert( WP && SUP.pass && CUS.login && CUS.pass, 'run via tests/e2e/run.sh' );
+const results = [];
+
+async function check( name, fn ) {
+	try {
+		await fn();
+		results.push( [ 'PASS', name ] );
+	} catch ( e ) {
+		results.push( [ 'FAIL', name, e.message.split( '\n' )[ 0 ] ] );
+	}
+}
+const wp = ( args ) => execSync( `${ WP } ${ args }`, { encoding: 'utf8', stdio: [ 'pipe', 'pipe', 'ignore' ] } ).trim();
+const wpEval = ( php ) => wp( `eval '${ php.replace( /'/g, "'\\''" ) }'` );
+const sh = ( cmd ) => execSync( cmd, { encoding: 'utf8' } ).trim();
+const mailFiles = () => sh( "docker exec supermall-wordpress-1 sh -c 'ls wp-content/uploads/mail-capture 2>/dev/null | sort'" ).split( '\n' ).filter( Boolean );
+const readMail = ( f ) => JSON.parse( sh( `docker exec supermall-wordpress-1 cat wp-content/uploads/mail-capture/${ f }` ) );
+
+async function signIn( p, who ) {
+	await p.goto( BASE + '/my-account/' );
+	await p.fill( '#username', who.login );
+	await p.fill( '#password', who.pass );
+	await Promise.all( [ p.waitForLoadState( 'domcontentloaded' ), p.click( 'button[name="login"]' ) ] );
+	await p.waitForTimeout( 1000 );
+}
+// Two Factor submits the form by itself once the whole code is typed.
+async function enterCode( p, code ) {
+	await Promise.all( [ p.waitForNavigation( { timeout: 30000 } ), p.fill( '#authcode', code ) ] );
+	await p.waitForLoadState( 'domcontentloaded' );
+}
+async function codeFrom( before, login ) {
+	for ( let i = 0; i < 10; i++ ) {
+		const fresh = mailFiles().filter( ( f ) => ! before.includes( f ) );
+		for ( const f of fresh.reverse() ) {
+			const m = readMail( f );
+			const to = [].concat( m.to ).join( ',' );
+			const code = /\b(\d{6,8})\b/.exec( m.message );
+			if ( to.includes( login ) && code ) {
+				return code[ 1 ];
+			}
+		}
+		await new Promise( ( r ) => setTimeout( r, 500 ) );
+	}
+	throw new Error( 'no sign-in code email for ' + login );
+}
+async function restAs( p, method, path, body ) {
+	return p.evaluate( async ( [ m, u, b ] ) => {
+		const nonce = await ( await fetch( '/wp-admin/admin-ajax.php?action=rest-nonce' ) ).text();
+		const r = await fetch( u, { method: m, headers: { 'X-WP-Nonce': nonce, 'Content-Type': 'application/json' }, body: b ? JSON.stringify( b ) : undefined } );
+		return r.status;
+	}, [ method, path, body ] );
+}
+
+( async () => {
+	const b = await chromium.launch();
+	const sup = await ( await b.newContext() ).newPage();
+
+	await check( 'supplier sign-in asks for an emailed code; wrong code refused', async () => {
+		const before = mailFiles();
+		await signIn( sup, SUP );
+		assert( /verification code has been sent/i.test( await sup.content() ), 'no code prompt after password' );
+		assert( ! ( await sup.context().cookies() ).some( ( c ) => c.name.startsWith( 'wordpress_logged_in' ) ), 'signed in before the code' );
+		sup.code = await codeFrom( before, 'test-supplier-alpha' );
+		await enterCode( sup, '00000000' );
+		assert( /invalid|incorrect/i.test( await sup.content() ), 'wrong code not refused' );
+		assert( ! ( await sup.context().cookies() ).some( ( c ) => c.name.startsWith( 'wordpress_logged_in' ) ), 'signed in with a wrong code' );
+	} );
+
+	await check( 'supplier signs in with the right code and reaches the dashboard', async () => {
+		await sup.waitForTimeout( 4000 ); // Two Factor slows down repeated attempts.
+		await enterCode( sup, sup.code );
+		assert( ( await sup.context().cookies() ).some( ( c ) => c.name.startsWith( 'wordpress_logged_in' ) ), 'not signed in after the right code' );
+		await sup.goto( BASE + '/dashboard/' );
+		assert( await sup.$( '.dokan-dashboard-wrap' ), 'dashboard not shown' );
+	} );
+
+	await check( 'supplier cannot post, manage categories, read comment emails or open wp-admin', async () => {
+		assert.strictEqual( await restAs( sup, 'POST', '/wp-json/wp/v2/posts', { title: 'e2e', status: 'draft' } ), 403 );
+		assert.strictEqual( await restAs( sup, 'POST', '/wp-json/wp/v2/product_cat', { name: 'e2e' } ), 403 );
+		assert.strictEqual( await restAs( sup, 'GET', '/wp-json/wp/v2/comments?context=edit' ), 403 );
+		for ( const path of [ '/wp-admin/', '/wp-admin/edit.php', '/wp-admin/edit-comments.php' ] ) {
+			const r = await sup.goto( BASE + path );
+			assert( r.status() === 403 || ! new URL( sup.url() ).pathname.startsWith( '/wp-admin' ), 'wp-admin opened: ' + path );
+		}
+	} );
+
+	const productId = wpEval( 'echo get_posts(["post_type"=>"product","author"=>get_user_by("login","test-supplier-alpha")->ID,"post_status"=>"any","numberposts"=>1,"fields"=>"ids"])[0];' );
+
+	await check( 'supplier can still save their product and upload a photo', async () => {
+		await sup.goto( BASE + '/dashboard/products/' );
+		const edit = await sup.$eval( `a[href*="product_id=${ productId }"][href*="action=edit"]`, ( a ) => a.href );
+		await sup.goto( edit );
+		await sup.waitForSelector( 'input[name="dokan_update_product"]', { state: 'attached', timeout: 30000 } );
+		// Dokan shows its own "Save Product" button and hides the form's submit input.
+		await Promise.all( [ sup.waitForNavigation( { timeout: 30000 } ), sup.locator( ':is(button, input, a):visible:has-text("Save Product"), input[value="Save Product"]:visible' ).first().click() ] );
+		assert( /saved successfully|has been saved/i.test( await sup.content() ), 'no save confirmation' );
+		await sup.goto( edit );
+		const up = await sup.evaluate( async ( pid ) => {
+			const png = Uint8Array.from( atob( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' ), ( c ) => c.charCodeAt( 0 ) );
+			const f = new FormData();
+			f.append( 'async-upload', new Blob( [ png ], { type: 'image/png' } ), 'e2e-supplier-photo.png' );
+			f.append( 'action', 'upload-attachment' );
+			f.append( 'post_id', pid );
+			f.append( '_wpnonce', window._wpPluploadSettings.defaults.multipart_params._wpnonce );
+			return ( await fetch( '/wp-admin/async-upload.php', { method: 'POST', body: f } ) ).json();
+		}, productId );
+		assert( up.success, 'upload refused: ' + JSON.stringify( up ).slice( 0, 120 ) );
+		wp( `post delete ${ up.data.id } --force` );
+	} );
+
+	await check( 'supplier can still change their own order status; not another supplier\'s', async () => {
+		const own = wpEval( 'echo wc_get_orders(["limit"=>1,"status"=>"processing","meta_key"=>"_dokan_vendor_id","meta_value"=>get_user_by("login","test-supplier-alpha")->ID,"parent_exclude"=>[0],"return"=>"ids"])[0] ?? "";' );
+		const other = wpEval( 'echo wc_get_orders(["limit"=>1,"meta_key"=>"_dokan_vendor_id","meta_value"=>get_user_by("login","test-supplier-beta")->ID,"parent_exclude"=>[0],"return"=>"ids"])[0] ?? "";' );
+		assert( own && other, 'needs a processing order for each test supplier (run the Phase 5 suite first)' );
+		const otherBefore = wpEval( `echo wc_get_order(${ other })->get_status();` );
+		await sup.goto( BASE + '/dashboard/orders/' );
+		const link = await sup.$eval( `a[href*="order_id=${ own }"]`, ( a ) => a.href );
+		await sup.goto( link );
+		const nonce = await sup.$eval( 'input[name="action"][value="dokan_change_status"] ~ input[name="_wpnonce"]', ( i ) => i.value );
+		const post = ( id, st ) => sup.evaluate( async ( [ n, i, s ] ) => ( await fetch( '/wp-admin/admin-ajax.php', { method: 'POST', body: new URLSearchParams( { action: 'dokan_change_status', _wpnonce: n, order_id: i, order_status: s } ) } ) ).json(), [ nonce, id, st ] );
+		assert( ( await post( own, 'wc-on-hold' ) ).success, 'own order status change refused' );
+		assert.strictEqual( wpEval( `echo wc_get_order(${ own })->get_status();` ), 'on-hold' );
+		assert( ( await post( own, 'wc-processing' ) ).success, 'own order status change back refused' );
+		assert( ! ( await post( other, 'wc-on-hold' ) ).success, 'changed another supplier\'s order' );
+		assert.strictEqual( wpEval( `echo wc_get_order(${ other })->get_status();` ), otherBefore );
+	} );
+
+	await check( 'customer signs in without a code', async () => {
+		const p = await ( await b.newContext() ).newPage();
+		await signIn( p, CUS );
+		assert( ! /verification code/i.test( await p.content() ), 'customer asked for a code' );
+		assert( ( await p.context().cookies() ).some( ( c ) => c.name.startsWith( 'wordpress_logged_in' ) ), 'customer not signed in' );
+	} );
+
+	await check( 'admin-created supplier gets the same rules; Dokan Vendors list shows suppliers', async () => {
+		const login = 'e2e-supplier-' + Date.now();
+		const admin = await ( await b.newContext() ).newPage();
+		const cookie = wp( 'eval-file /seed/test-session.php 1' );
+		await admin.context().addCookies( cookie.split( '; ' ).map( ( kv ) => ( { name: kv.split( '=' )[ 0 ], value: kv.slice( kv.indexOf( '=' ) + 1 ), url: BASE } ) ) );
+		await admin.goto( BASE + '/wp-admin/admin.php?page=dokan#/vendors' );
+		const made = await admin.evaluate( async ( l ) => {
+			const nonce = await ( await fetch( '/wp-admin/admin-ajax.php?action=rest-nonce' ) ).text();
+			const r = await fetch( '/wp-json/dokan/v1/stores', { method: 'POST', headers: { 'X-WP-Nonce': nonce, 'Content-Type': 'application/json' }, body: JSON.stringify( { store_name: 'E2E Supplier', user_login: l, email: l + '@example.test', user_pass: crypto.randomUUID() } ) } );
+			return [ r.status, ( await r.json() ).id ];
+		}, login );
+		const [ status, uid ] = made;
+		assert( status >= 200 && status < 300 && uid, 'admin could not create supplier: ' + JSON.stringify( made ) );
+		try {
+			const rules = wpEval( `$u = get_userdata(${ uid }); echo implode(",", $u->roles), "|", user_can($u,"edit_posts")?1:0, user_can($u,"moderate_comments")?1:0, user_can($u,"edit_shop_orders")?1:0, user_can($u,"dokandar")?1:0, user_can($u,"edit_products")?1:0, "|", implode(",", Two_Factor_Core::get_enabled_providers_for_user($u));` );
+			assert.strictEqual( rules, 'seller|00011|Two_Factor_Email' );
+			await admin.reload();
+			await admin.waitForSelector( 'text=E2E Supplier', { timeout: 30000 } );
+			assert( await admin.$( 'text=Alpha Test Supplier' ), 'test supplier missing from Vendors list' );
+		} finally {
+			wp( `user delete ${ uid } --yes` );
+		}
+	} );
+
+	await b.close();
+	for ( const r of results ) {
+		console.log( r.join( '  ' ) );
+	}
+	const failed = results.filter( ( r ) => r[ 0 ] === 'FAIL' ).length;
+	console.log( `PHASE 6 E2E: ${ failed ? 'FAIL' : 'PASS' } (${ results.length } checks)` );
+	process.exit( failed ? 1 : 0 );
+} )();

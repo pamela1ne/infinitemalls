@@ -137,6 +137,9 @@ async function checkout( p, { state = 'Metro Manila', city = 'Quezon City', phon
 		const r = await checkout( p, { email } );
 		assert.doesNotMatch( await p.innerText( 'main' ), LEAK );
 		assert.strictEqual( ( r.rates.match( /Free delivery/g ) || [] ).length > 0, true );
+		// Pick Cash on Delivery: locally PayMongo has dummy keys and may be listed first.
+		await p.check( 'input[name="radio-control-wc-payment-method-options"][value="cod"]' );
+		await p.waitForTimeout( 1000 );
 		await p.click( '.wc-block-components-checkout-place-order-button' );
 		await p.waitForURL( /order-received/, { timeout: 60000 } );
 		assert.doesNotMatch( await p.innerText( 'main' ), LEAK );

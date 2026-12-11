@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end checks (Phase 5 checkout, Phase 6 supplier privacy) on the LOCAL Docker store (docker/compose.yml). Never touches the live site.
+# End-to-end checks (Phase 5 checkout, Phase 6 supplier privacy and accounts) on the LOCAL Docker store (docker/compose.yml). Never touches the live site.
 # Prepares test data (two suppliers, COD, test delivery fees), installs the local mail catcher, then runs
 # tests/e2e/phase5.js with the system Playwright.
 set -euo pipefail
@@ -18,3 +18,12 @@ SM_PRODUCTS="$PRODUCTS" SM_WP="$WP" node "$ROOT/tests/e2e/phase5.js"
 
 # Phase 6 step 0: visitors must not be able to find out who the suppliers are.
 python3 -I "$ROOT/tests/e2e/supplier-privacy.py"
+
+# Phase 6: supplier accounts. Fresh random passwords for the local test users on every run.
+SM_SUP_PASS="$(openssl rand -hex 16)"
+SM_CUS_PASS="$(openssl rand -hex 16)"
+SM_CUS_LOGIN="e2e-customer"
+$WP user get "$SM_CUS_LOGIN" --field=ID >/dev/null 2>&1 || $WP user create "$SM_CUS_LOGIN" e2e-customer@example.test --role=customer >/dev/null
+$WP user update test-supplier-alpha --user_pass="$SM_SUP_PASS" --skip-email >/dev/null
+$WP user update "$SM_CUS_LOGIN" --user_pass="$SM_CUS_PASS" --skip-email >/dev/null
+SM_SUP_PASS="$SM_SUP_PASS" SM_CUS_LOGIN="$SM_CUS_LOGIN" SM_CUS_PASS="$SM_CUS_PASS" SM_WP="$WP" node "$ROOT/tests/e2e/phase6.js"

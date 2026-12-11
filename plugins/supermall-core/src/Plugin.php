@@ -30,6 +30,7 @@ use Supermall\Migrations\M0013ShippingRegions;
 use Supermall\Migrations\M0014UnpublishStoreList;
 use Supermall\Content\WpPageStore;
 use Supermall\Storefront\SupplierPrivacy;
+use Supermall\Suppliers\SupplierAccess;
 use Supermall\Catalogue\WpAttributeStore;
 use Supermall\Catalogue\WpTermStore;
 use Supermall\Search\Suggestions;
@@ -117,6 +118,7 @@ final class Plugin {
 		( new Blocks() )->register();
 		( new UnifiedStore() )->register();
 		( new SupplierPrivacy() )->register();
+		( new SupplierAccess() )->register();
 		( new FilterAttributes() )->register();
 		( new Suggestions() )->register();
 		( new RecentlyViewed() )->register();
