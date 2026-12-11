@@ -6,6 +6,7 @@ namespace Supermall\Tests\Unit;
 use PHPUnit\Framework\TestCase;
 use Supermall\Checkout\PhAddress;
 use Supermall\Migrations\M0009CheckoutPhoneRequired;
+use Supermall\Tests\unit\InMemoryStore;
 
 /**
  * Philippine mobile number and barangay checks; phone-required migration.
@@ -109,6 +110,22 @@ final class PhAddressTest extends TestCase {
 		$this->assertSame(
 			array( '{address_2}' => '' ),
 			PhAddress::address_replacements( array( '{address_2}' => '' ), array( 'city' => 'Quezon City' ) )
+		);
+	}
+
+	public function test_edit_address_form_puts_barangay_after_apartment_line(): void {
+		$fields = PhAddress::order_edit_address_fields(
+			array(
+				'shipping_first_name'            => array( 'priority' => 10 ),
+				'shipping_address_2'             => array( 'priority' => 60 ),
+				'shipping_city'                  => array( 'priority' => 70 ),
+				'shipping_phone'                 => array( 'priority' => 100 ),
+				'_wc_shipping/supermall/barangay' => array( 'label' => 'Barangay' ),
+			)
+		);
+		$this->assertSame(
+			array( 'shipping_first_name', 'shipping_address_2', '_wc_shipping/supermall/barangay', 'shipping_city', 'shipping_phone' ),
+			array_keys( $fields )
 		);
 	}
 }

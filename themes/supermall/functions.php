@@ -33,8 +33,8 @@ add_action(
 			wp_enqueue_style( 'supermall-product', get_theme_file_uri( $product_css ), array( 'supermall' ), $version );
 		}
 
-		// Cart and checkout styles, same reasoning.
-		if ( ( function_exists( 'is_cart' ) && is_cart() ) || ( function_exists( 'is_checkout' ) && is_checkout() ) ) {
+		// Cart, checkout and My Account styles, same reasoning.
+		if ( ( function_exists( 'is_cart' ) && is_cart() ) || ( function_exists( 'is_checkout' ) && is_checkout() ) || ( function_exists( 'is_account_page' ) && is_account_page() ) ) {
 			$commerce_css = file_exists( get_theme_file_path( 'assets/css/commerce.min.css' ) ) ? 'assets/css/commerce.min.css' : 'assets/css/commerce.css';
 			wp_enqueue_style( 'supermall-commerce', get_theme_file_uri( $commerce_css ), array( 'supermall' ), $version );
 		}

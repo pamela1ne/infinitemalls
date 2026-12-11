@@ -35,6 +35,9 @@ final class UnifiedStore {
 		array( 'woocommerce_get_item_data', 'dokan_product_seller_info', 10 ),
 		array( 'woocommerce_order_item_meta_start', 'dokan_attach_vendor_name', 10 ),
 		array( 'woocommerce_order_details_after_order_table', 'dokan_order_show_suborders', 10 ),
+		// Hidden "shop name / shop URL / phone" supplier sign-up fields in the customer registration form (Dokan Lite
+		// 5.3.8 template-tags.php). Supplier onboarding is private (Phase 6).
+		array( 'woocommerce_register_form', 'dokan_seller_reg_form_fields', 10 ),
 	);
 
 	/**
@@ -63,6 +66,16 @@ final class UnifiedStore {
 		add_action( 'wp_loaded', array( self::class, 'remove_supplier_methods' ), 1 );
 		// Until supplier onboarding (Phase 6), nobody signs up as a supplier; the admin creates supplier accounts.
 		add_filter( 'dokan_register_user_role', array( self::class, 'customer_role_only' ), 99 );
+		add_action( 'woocommerce_register_form', array( self::class, 'customer_role_field' ) );
+	}
+
+	/**
+	 * Dokan's sign-up check requires a posted `role` (Dokan Lite 5.3.8, Registration::validate_registration()), which
+	 * its removed template used to print as a hidden "customer" field. Print only that field; any other value is
+	 * still refused because customer_role_only() limits the allowed roles.
+	 */
+	public static function customer_role_field(): void {
+		echo '<input type="hidden" name="role" value="customer" />';
 	}
 
 	/**
@@ -127,7 +140,8 @@ final class UnifiedStore {
 	}
 
 	/**
-	 * Unhooks Dokan's cart "Vendor" line, order-item "Vendor:" link and the customer's "Sub Orders" table.
+	 * Unhooks Dokan's cart "Vendor" line, order-item "Vendor:" link, the customer's "Sub Orders" table and the
+	 * supplier fields in the registration form.
 	 */
 	public static function remove_supplier_callbacks(): void {
 		foreach ( self::SUPPLIER_CALLBACKS as list( $hook, $callback, $priority ) ) {

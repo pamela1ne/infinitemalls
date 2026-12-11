@@ -23,9 +23,11 @@ use Supermall\Migrations\M0006PoultryAttributes;
 use Supermall\Migrations\M0007BagSizeNumericOrder;
 use Supermall\Migrations\M0008DokanCustomerOnlyRegistration;
 use Supermall\Migrations\M0009CheckoutPhoneRequired;
+use Supermall\Migrations\M0010NoGravatar;
 use Supermall\Catalogue\WpAttributeStore;
 use Supermall\Catalogue\WpTermStore;
 use Supermall\Search\Suggestions;
+use Supermall\Account\AccountMenu;
 use Supermall\Checkout\PhAddress;
 use Supermall\Storefront\Blocks;
 use Supermall\Storefront\FilterAttributes;
@@ -53,6 +55,7 @@ final class Plugin {
 			new M0007BagSizeNumericOrder( new WpAttributeStore() ),
 			new M0008DokanCustomerOnlyRegistration(),
 			new M0009CheckoutPhoneRequired(),
+			new M0010NoGravatar(),
 		);
 	}
 
@@ -102,6 +105,7 @@ final class Plugin {
 		( new Suggestions() )->register();
 		( new RecentlyViewed() )->register();
 		( new PhAddress() )->register();
+		( new AccountMenu() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();

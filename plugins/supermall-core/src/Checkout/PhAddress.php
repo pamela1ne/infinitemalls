@@ -35,6 +35,69 @@ final class PhAddress {
 		add_filter( 'woocommerce_order_formatted_shipping_address', array( self::class, 'add_shipping_barangay' ), 10, 2 );
 		add_filter( 'woocommerce_order_formatted_billing_address', array( self::class, 'add_billing_barangay' ), 10, 2 );
 		add_action( 'dokan_create_sub_order_before_calculate_totals', array( self::class, 'copy_to_sub_order' ), 10, 2 );
+		add_filter( 'woocommerce_address_to_edit', array( self::class, 'order_edit_address_fields' ), 20 );
+		add_action( 'woocommerce_after_save_address_validation', array( self::class, 'validate_saved_address' ), 10, 4 );
+	}
+
+	/**
+	 * My Account → Addresses form: WooCommerce appends the Barangay field after Phone (WooCommerce 11.3.1,
+	 * CheckoutFieldsFrontend::edit_address_fields() adds it at priority 10 with no priority). Give it the same place
+	 * as at checkout, after the apartment line, and re-sort.
+	 *
+	 * @param mixed $address Field key => field settings.
+	 * @return mixed
+	 */
+	public static function order_edit_address_fields( $address ) {
+		if ( ! is_array( $address ) ) {
+			return $address;
+		}
+		foreach ( $address as $key => $field ) {
+			if ( is_array( $field ) && str_ends_with( (string) $key, '/' . self::BARANGAY_FIELD ) ) {
+				$address[ $key ]['priority'] = 65;
+			}
+		}
+		$position = 0;
+		$order    = array();
+		foreach ( $address as $key => $field ) {
+			$order[ $key ] = array( is_array( $field ) && isset( $field['priority'] ) ? (float) $field['priority'] : 1000.0, $position++ );
+		}
+		uksort(
+			$address,
+			static function ( $a, $b ) use ( $order ): int {
+				return $order[ $a ] <=> $order[ $b ];
+			}
+		);
+		return $address;
+	}
+
+	/**
+	 * My Account → Addresses save: the phone must be a Philippine mobile number, like at checkout, and is stored
+	 * as 09XXXXXXXXX. WooCommerce has already put the posted values on $customer and saves it after this action
+	 * only when no error notice was added (WC_Form_Handler::save_address(), WooCommerce 11.3.1).
+	 *
+	 * @param mixed $user_id      User ID.
+	 * @param mixed $address_type billing or shipping.
+	 * @param mixed $address      Address fields.
+	 * @param mixed $customer     Customer being saved.
+	 */
+	public static function validate_saved_address( $user_id, $address_type, $address, $customer ): void {
+		if ( ! $customer instanceof \WC_Customer || ! in_array( $address_type, array( 'billing', 'shipping' ), true ) ) {
+			return;
+		}
+		$phone = trim( (string) ( 'shipping' === $address_type ? $customer->get_shipping_phone() : $customer->get_billing_phone() ) );
+		if ( '' === $phone ) {
+			return; // WooCommerce's own required check reports an empty phone.
+		}
+		$normalized = self::normalize_ph_mobile( $phone );
+		if ( '' === $normalized ) {
+			wc_add_notice( __( 'Please enter a valid Philippine mobile number, e.g. 0917 123 4567. Our courier will call or text this number.', 'supermall-core' ), 'error' );
+			return;
+		}
+		if ( 'shipping' === $address_type ) {
+			$customer->set_shipping_phone( $normalized );
+		} else {
+			$customer->set_billing_phone( $normalized );
+		}
 	}
 
 	/**
