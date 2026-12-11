@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-11: Phase 6 step 4 (supplier orders), core 0.19.0 (local, not on live)
+## 2026-12-11: Phase 6 step 4 (supplier orders), core 0.19.0 (live 2026-12-11)
 ### Added
 - `Suppliers\SupplierOrders` + `Suppliers\OrderRules`: supplier Orders page with tabs (To prepare, Delivered,
   Cancelled & refunded), own paid sub-orders only; order view with items, quantity, supplier cost, delivery
