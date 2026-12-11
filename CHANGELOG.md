@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-11: Phase 5 step 7 (customer emails), core 0.12.0
+## 2026-12-11: Phase 5 step 7 (customer emails), core 0.12.0 (live 2026-12-11)
 ### Added
 - `Email\CustomerEmails`: customers get no emails about Dokan sub-orders; the main order's completed email is
   always sent once (Dokan skipped it, and its duplicate guard unhooked WooCommerce's sender).

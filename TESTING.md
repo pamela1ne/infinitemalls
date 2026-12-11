@@ -144,4 +144,5 @@ No application code exists yet, so there are no functional tests.
 | After fix, customer emails per scenario: suppliers complete separately; admin completes main order; both suppliers in one request; one-supplier order; partial refund; customer note on a sub-order → exactly one email per event, all for the main order, none for sub-orders, no supplier text; supplier/admin emails still sent | local, Playwright + WP-CLI + mail capture | ✅ |
 | Email look (order received, on its way, new account, reset password), 700px + 375px: brand colours, no overflow, nothing loaded from other sites except product photos | local, Playwright on captured HTML | ✅ |
 | Regression after step 7: two-supplier order clean, smoke PASS, no PHP errors | local | ✅ |
+| Live after core 0.12.0 (owner "go" 2026-12-11): installed and active; no PHP errors, no 404/429/5xx (15-min window). Emails not sent on live yet (no orders); owner to check the next test email | live logs | ✅ / owner to check |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |
