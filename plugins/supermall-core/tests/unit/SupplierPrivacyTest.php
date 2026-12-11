@@ -70,4 +70,10 @@ final class SupplierPrivacyTest extends TestCase {
 		$this->assertSame( array(), ( new M0014UnpublishStoreList( $pages ) )->up( $options ) );
 		$this->assertSame( array(), ( new M0014UnpublishStoreList( $pages ) )->up( new InMemoryStore() ), 'no Dokan pages option' );
 	}
+
+	public function test_feeds_name_the_store_for_products(): void {
+		$this->assertSame( 'infinitemalls', SupplierPrivacy::feed_author_name( true, 'product', 'test-supplier-alpha', 'infinitemalls' ) );
+		$this->assertSame( 'Editor', SupplierPrivacy::feed_author_name( true, 'post', 'Editor', 'infinitemalls' ) );
+		$this->assertSame( 'test-supplier-alpha', SupplierPrivacy::feed_author_name( false, 'product', 'test-supplier-alpha', 'infinitemalls' ) );
+	}
 }

@@ -148,3 +148,84 @@ body.dokan-dashboard .dokan-dashboard-content .sm-supplier-overview__cards a {
 body.dokan-dashboard select.select2-hidden-accessible {
 	max-width: 1px;
 }
+
+/* Step 3: supplier product form. Retail price and sale are set by the store (fields read-only, schedule and
+   Dokan's "You Earn" hidden: supplier pay is the cost price, not a commission on retail). */
+body.dokan-dashboard .vendor-earning,
+body.dokan-dashboard .sale_schedule,
+body.dokan-dashboard .cancel_sale_schedule,
+body.dokan-dashboard .sale_price_dates_fields {
+	display: none !important;
+}
+
+body.dokan-dashboard input.supermall-locked {
+	background: #f3f4f6;
+	color: #374151;
+	cursor: not-allowed;
+}
+
+.supermall-cost {
+	margin-top: 0.5rem;
+	padding: 1rem;
+	border: 1px solid #e5e7eb;
+	border-radius: 8px;
+	background: #fff;
+}
+
+.supermall-cost__note,
+.supermall-cost__intro {
+	margin: 0 0 0.75rem;
+	color: #374151;
+}
+
+.supermall-cost__status {
+	display: block;
+	margin: 0.35rem 0 0;
+	color: #4b5563;
+	font-size: 0.875rem;
+}
+
+.supermall-cost__error {
+	margin: 0 0 0.75rem;
+	padding: 0.5rem 0.75rem;
+	border-left: 4px solid #b91c1c;
+	background: #fef2f2;
+	color: #7f1d1d;
+}
+
+.supermall-cost__table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+body.dokan-dashboard .supermall-cost__table th,
+body.dokan-dashboard .supermall-cost__table td {
+	padding: 0.5rem 1rem 0.5rem 0;
+	border-top: 1px solid #e5e7eb;
+	text-align: left;
+	vertical-align: top;
+}
+
+@media (max-width: 600px) {
+	.supermall-cost__table thead {
+		display: none;
+	}
+
+	body.dokan-dashboard .supermall-cost__table tr,
+	body.dokan-dashboard .supermall-cost__table th,
+	body.dokan-dashboard .supermall-cost__table td {
+		display: block;
+		width: 100%;
+		border: 0;
+		padding: 0.25rem 0;
+	}
+
+	.supermall-cost__table tr {
+		padding: 0.5rem 0;
+		border-top: 1px solid #e5e7eb;
+	}
+}
+
+.supermall-cost__table th[scope="row"] {
+	white-space: nowrap;
+}

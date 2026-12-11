@@ -26,4 +26,5 @@ SM_CUS_LOGIN="e2e-customer"
 $WP user get "$SM_CUS_LOGIN" --field=ID >/dev/null 2>&1 || $WP user create "$SM_CUS_LOGIN" e2e-customer@example.test --role=customer >/dev/null
 $WP user update test-supplier-alpha --user_pass="$SM_SUP_PASS" --skip-email >/dev/null
 $WP user update "$SM_CUS_LOGIN" --user_pass="$SM_CUS_PASS" --skip-email >/dev/null
-SM_SUP_PASS="$SM_SUP_PASS" SM_CUS_LOGIN="$SM_CUS_LOGIN" SM_CUS_PASS="$SM_CUS_PASS" SM_WP="$WP" node "$ROOT/tests/e2e/phase6.js"
+SM_SIZED="$($WP eval-file /seed/phase6-test-setup.php | tail -1)"
+SM_SIZED="$SM_SIZED" SM_SUP_PASS="$SM_SUP_PASS" SM_CUS_LOGIN="$SM_CUS_LOGIN" SM_CUS_PASS="$SM_CUS_PASS" SM_WP="$WP" node "$ROOT/tests/e2e/phase6.js"

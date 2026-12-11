@@ -6,6 +6,9 @@
  * order status); an admin-created supplier gets the same rules.
  * Step 2 (dashboard): menu Overview/Products/Orders on classic pages, overview without money, payouts and settings
  * refused (pages, AJAX, REST), phone layout and menu.
+ * Step 3 (products): retail price, sale and product type cannot be changed by a supplier through any route (form,
+ * REST, AJAX); a supplier's cost waits for admin approval and the old cost applies until then; sizes get a cost each;
+ * new products wait for review and cannot be bought; no cost or price changes on another supplier's products.
  */
 const { chromium, devices } = require( 'playwright' );
 const { execSync } = require( 'child_process' );
@@ -16,9 +19,10 @@ if ( ! /^http:\/\/(localhost|127\.0\.0\.1)/.test( BASE ) ) {
 	throw new Error( 'Refusing to run against a non-local site: ' + BASE );
 }
 const WP = process.env.SM_WP;
+const SIZED = JSON.parse( process.env.SM_SIZED || '{}' );
 const SUP = { login: 'test-supplier-alpha', pass: process.env.SM_SUP_PASS };
 const CUS = { login: process.env.SM_CUS_LOGIN, pass: process.env.SM_CUS_PASS };
-assert( WP && SUP.pass && CUS.login && CUS.pass, 'run via tests/e2e/run.sh' );
+assert( WP && SUP.pass && CUS.login && CUS.pass && SIZED.variable, 'run via tests/e2e/run.sh' );
 const results = [];
 
 async function check( name, fn ) {
@@ -103,7 +107,7 @@ async function restAs( p, method, path, body ) {
 		}
 	} );
 
-	const productId = wpEval( 'echo get_posts(["post_type"=>"product","author"=>get_user_by("login","test-supplier-alpha")->ID,"post_status"=>"any","numberposts"=>1,"fields"=>"ids"])[0];' );
+	const productId = wpEval( 'echo get_posts(["post_type"=>"product","author"=>get_user_by("login","test-supplier-alpha")->ID,"post_status"=>"publish","numberposts"=>1,"fields"=>"ids","tax_query"=>[["taxonomy"=>"product_type","field"=>"slug","terms"=>"simple"]]])[0];' );
 
 	await check( 'supplier can still save their product and upload a photo', async () => {
 		await sup.goto( BASE + '/dashboard/products/' );
@@ -196,6 +200,182 @@ async function restAs( p, method, path, body ) {
 		await p.click( '#mobile-menu-icon' );
 		await p.waitForTimeout( 500 );
 		assert( ( await visible() ) >= 3, 'menu did not open' );
+		await ctx.close();
+	} );
+
+	// ---- Step 3: supplier products ----
+	const meta = ( id, key ) => wpEval( `echo get_post_meta(${ id }, "${ key }", true);` );
+	const auditSince = ( start, id, action ) => Number( wpEval( `global $wpdb; echo $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}supermall_audit WHERE id > %d AND object_id = %d AND action = %s", ${ start }, ${ id }, "${ action }"));` ) );
+	const auditStart = Number( wpEval( 'global $wpdb; echo (int) $wpdb->get_var("SELECT MAX(id) FROM {$wpdb->prefix}supermall_audit");' ) );
+	const productType = ( id ) => wpEval( `echo WC_Product_Factory::get_product_type(${ id });` );
+	const saveForm = ( p ) => Promise.all( [ p.waitForNavigation( { timeout: 30000 } ), p.locator( ':is(button, input, a):visible:has-text("Save Product"), input[value="Save Product"]:visible' ).first().click() ] );
+	async function openEdit( p, id ) {
+		await p.goto( BASE + '/dashboard/products/' );
+		const href = await p.$eval( `a[href*="product_id=${ id }"][href*="action=edit"]`, ( a ) => a.href );
+		await p.goto( href );
+		await p.waitForSelector( 'input[name="dokan_update_product"]', { state: 'attached', timeout: 30000 } );
+		return href;
+	}
+	async function adminPage() {
+		const p = await ( await b.newContext() ).newPage();
+		const cookie = wp( 'eval-file /seed/test-session.php 1' );
+		await p.context().addCookies( cookie.split( '; ' ).map( ( kv ) => ( { name: kv.split( '=' )[ 0 ], value: kv.slice( kv.indexOf( '=' ) + 1 ), url: BASE } ) ) );
+		return p;
+	}
+	// Known starting point: approved cost 700, nothing waiting.
+	wpEval( `update_post_meta(${ productId }, "_supermall_cost", "700.00"); delete_post_meta(${ productId }, "_supermall_cost_pending"); delete_post_meta(${ productId }, "_supermall_cost_pending_at");` );
+	for ( const v of SIZED.variations ) {
+		wpEval( `delete_post_meta(${ v }, "_supermall_cost"); delete_post_meta(${ v }, "_supermall_cost_pending");` );
+	}
+	const retailBefore = [ meta( productId, '_regular_price' ), meta( productId, '_sale_price' ), meta( productId, '_price' ) ];
+
+	await check( 'product form: retail price locked, tampered price and type kept; cost waits for approval (old cost applies)', async () => {
+		await openEdit( sup, productId );
+		const locked = await sup.$eval( 'input[name="_regular_price"]', ( i ) => i.readOnly );
+		const earnShown = await sup.isVisible( '.vendor-earning' );
+		// Tamper as a hostile browser would: unlock the fields and post other values.
+		await sup.evaluate( () => {
+			const set = ( n, v ) => document.querySelectorAll( `[name="${ n }"]` ).forEach( ( i ) => { i.readOnly = false; i.value = v; } );
+			set( '_regular_price', '1' );
+			set( '_sale_price', '0.5' );
+			set( 'product_type', 'external' );
+		} );
+		if ( await sup.$( '#supermall_cost' ) ) {
+			await sup.fill( '#supermall_cost', '777.50' );
+		}
+		await saveForm( sup );
+		assert( /saved successfully|has been saved/i.test( await sup.content() ), 'no save confirmation' );
+		// Server-side results first, so the check proves the server, not only the read-only fields.
+		assert.deepStrictEqual( [ meta( productId, '_regular_price' ), meta( productId, '_sale_price' ), meta( productId, '_price' ) ], retailBefore, 'retail price changed' );
+		assert.strictEqual( productType( productId ), 'simple' );
+		assert( locked, 'retail price field is editable' );
+		assert( ! earnShown, 'Dokan "You Earn" still shown' );
+		assert( /set by the store/i.test( await sup.innerText( '.supermall-cost' ) ), 'no "set by the store" note' );
+		assert.strictEqual( meta( productId, '_supermall_cost_pending' ), '777.50' );
+		assert.strictEqual( meta( productId, '_supermall_cost' ), '700.00', 'cost applied before approval' );
+		assert( auditSince( auditStart, productId, 'price_blocked' ) >= 2, 'price attempts not logged' );
+		assert.strictEqual( auditSince( auditStart, productId, 'cost_proposed' ), 1 );
+		assert( /Waiting for approval: ₱777\.50/.test( await sup.innerText( '.supermall-cost' ) ), 'waiting cost not shown to supplier' );
+	} );
+
+	await check( 'product with sizes: a cost per size waits for approval; sizes, type and prices untouched; no cost for other products\' sizes', async () => {
+		const foreign = wpEval( 'echo get_posts(["post_type"=>"product_variation","author"=>1,"post_status"=>"any","numberposts"=>1,"fields"=>"ids"])[0] ?? 0;' );
+		const prices = SIZED.variations.map( ( v ) => meta( v, '_regular_price' ) );
+		await openEdit( sup, SIZED.variable );
+		assert.strictEqual( await sup.locator( 'input[name^="supermall_cost_var["]' ).count(), 2, 'no cost field per size' );
+		await sup.fill( `input[name="supermall_cost_var[${ SIZED.variations[ 0 ] }]"]`, '600' );
+		await sup.evaluate( ( f ) => {
+			const i = document.createElement( 'input' );
+			i.type = 'hidden';
+			i.name = `supermall_cost_var[${ f }]`;
+			i.value = '1';
+			document.querySelector( '.supermall-cost' ).appendChild( i );
+			document.querySelectorAll( '[name="_regular_price"]' ).forEach( ( x ) => { x.readOnly = false; x.value = '1'; } );
+		}, foreign );
+		await saveForm( sup );
+		assert.strictEqual( productType( SIZED.variable ), 'variable' );
+		assert.strictEqual( Number( wpEval( `echo count(wc_get_product(${ SIZED.variable })->get_children());` ) ), 2, 'sizes lost' );
+		assert.deepStrictEqual( SIZED.variations.map( ( v ) => meta( v, '_regular_price' ) ), prices );
+		assert.strictEqual( meta( SIZED.variations[ 0 ], '_supermall_cost_pending' ), '600.00' );
+		assert.strictEqual( meta( SIZED.variations[ 1 ], '_supermall_cost_pending' ), '' );
+		if ( Number( foreign ) ) {
+			assert.strictEqual( meta( foreign, '_supermall_cost_pending' ), '', 'cost set on another product\'s size' );
+		}
+	} );
+
+	await check( 'supplier REST and AJAX product writes refused (WooCommerce, WordPress, Dokan, new-product popup)', async () => {
+		for ( const [ m, path ] of [ [ 'PUT', `/wp-json/wc/v3/products/${ productId }` ], [ 'GET', '/wp-json/wc/v3/products' ], [ 'POST', `/wp-json/wp/v2/product/${ productId }` ], [ 'PUT', `/wp-json/dokan/v1/products/${ productId }` ], [ 'PUT', `/wp-json/dokan/v1/products/${ SIZED.variable }` ], [ 'POST', '/wp-json/dokan/v1/products' ] ] ) {
+			assert.strictEqual( await restAs( sup, m, path, m === 'GET' ? undefined : { regular_price: '1', type: 'simple', status: 'publish', meta_data: [ { key: '_supermall_cost', value: '1' } ] } ), 403, m + ' ' + path );
+		}
+		const st = await sup.evaluate( async () => ( await fetch( '/wp-admin/admin-ajax.php', { method: 'POST', body: new URLSearchParams( { action: 'dokan_create_new_product', postdata: 'post_title=x&_regular_price=1' } ) } ) ).status );
+		assert.strictEqual( st, 403, 'popup AJAX' );
+		assert.deepStrictEqual( [ meta( productId, '_regular_price' ), meta( productId, '_price' ) ], [ retailBefore[ 0 ], retailBefore[ 2 ] ] );
+		assert.strictEqual( meta( productId, '_supermall_cost' ), '700.00' );
+	} );
+
+	await check( 'another supplier\'s product: form save with a price and cost is refused', async () => {
+		const other = wpEval( 'echo get_posts(["post_type"=>"product","author"=>get_user_by("login","test-supplier-beta")->ID,"post_status"=>"any","numberposts"=>1,"fields"=>"ids"])[0];' );
+		const before = [ meta( other, '_regular_price' ), meta( other, '_supermall_cost_pending' ), wpEval( `echo get_the_title(${ other });` ) ];
+		await openEdit( sup, productId );
+		await sup.evaluate( async ( id ) => {
+			const f = new FormData( document.querySelector( 'form.dokan-product-edit-form, form#post, form[method="post"]' ) );
+			f.set( 'dokan_product_id', id );
+			f.set( 'post_title', 'e2e hijack' );
+			f.set( '_regular_price', '1' );
+			f.set( 'supermall_cost', '1' );
+			f.set( 'dokan_update_product', '1' );
+			await fetch( location.href, { method: 'POST', body: f } );
+		}, other );
+		assert.deepStrictEqual( [ meta( other, '_regular_price' ), meta( other, '_supermall_cost_pending' ), wpEval( `echo get_the_title(${ other });` ) ], before );
+	} );
+
+	await check( 'new product from a supplier waits for review, has no price and cannot be bought', async () => {
+		await sup.goto( BASE + '/dashboard/products/' );
+		const addHref = await sup.$eval( 'a.dokan-btn-theme[href*="new-product"], a.dokan-btn-theme[href*="product_id=0"], a.dokan-add-new-product', ( a ) => a.href );
+		await sup.goto( addHref );
+		await sup.waitForSelector( 'input[name="dokan_update_product"]', { state: 'attached', timeout: 30000 } );
+		const cat = wpEval( 'echo get_option("default_product_cat");' );
+		const title = 'E2E Proposal ' + Date.now();
+		await sup.fill( 'input[name="post_title"]', title );
+		await sup.evaluate( ( c ) => {
+			document.querySelectorAll( '[name="_regular_price"]' ).forEach( ( x ) => { x.readOnly = false; x.value = '999'; } );
+			const form = document.querySelector( 'input[name="dokan_update_product"]' ).form;
+			for ( const [ n, v ] of [ [ 'chosen_product_cat[]', c ], [ 'post_status', 'publish' ] ] ) {
+				const i = document.createElement( 'input' );
+				i.type = 'hidden';
+				i.name = n;
+				i.value = v;
+				form.appendChild( i );
+			}
+		}, cat );
+		await sup.fill( '#supermall_cost', '300' );
+		await saveForm( sup );
+		const id = wpEval( `echo get_posts(["post_type"=>"product","title"=>"${ title }","post_status"=>"any","numberposts"=>1,"fields"=>"ids"])[0] ?? "";` );
+		assert( id, 'proposal not saved: ' + ( await sup.innerText( '.dokan-alert-danger, .dokan-error' ).catch( () => 'no error shown' ) ) );
+		try {
+			assert.strictEqual( wpEval( `echo get_post_status(${ id });` ), 'pending' );
+			assert.deepStrictEqual( [ meta( id, '_regular_price' ), meta( id, '_price' ) ], [ '', '' ] );
+			assert.strictEqual( meta( id, '_supermall_cost_pending' ), '300.00' );
+			assert.strictEqual( wpEval( `$p = wc_get_product(${ id }); echo $p->is_purchasable() ? "buyable" : "no", $p->is_visible() ? " visible" : " hidden";` ), 'no hidden' );
+			const anon = await ( await b.newContext() ).newPage();
+			const r = await anon.goto( BASE + '/?p=' + id );
+			assert.strictEqual( r.status(), 404, 'proposal page open to visitors' );
+			await anon.goto( BASE + '/?add-to-cart=' + id );
+			const cart = await anon.evaluate( async () => ( await ( await fetch( '/wp-json/wc/store/v1/cart' ) ).json() ).items_count );
+			assert.strictEqual( cart, 0, 'proposal added to a cart' );
+			await anon.context().close();
+		} finally {
+			wp( `post delete ${ id } --force` );
+		}
+	} );
+
+	await check( 'admin sees cost and margin, approves the waiting cost; only then it applies; reject drops a waiting size cost', async () => {
+		const admin = await adminPage();
+		await admin.goto( BASE + '/wp-admin/edit.php?post_type=product' );
+		assert( await admin.$( 'th#supermall_cost' ), 'no Cost column in products list' );
+		await admin.goto( BASE + `/wp-admin/post.php?post=${ productId }&action=edit` );
+		assert( /Margin −?₱/.test( await admin.innerText( '.supermall-admin-cost' ) ), 'no margin shown' );
+		await admin.selectOption( `#supermall_cost_${ productId }_act`, 'approve' );
+		await Promise.all( [ admin.waitForNavigation( { timeout: 60000 } ), admin.click( '#publish' ) ] );
+		assert.strictEqual( meta( productId, '_supermall_cost' ), '777.50' );
+		assert.strictEqual( meta( productId, '_supermall_cost_pending' ), '' );
+		assert.strictEqual( auditSince( auditStart, productId, 'cost_approved' ), 1 );
+		assert.deepStrictEqual( [ meta( productId, '_regular_price' ), meta( productId, '_sale_price' ), meta( productId, '_price' ) ], retailBefore, 'admin save changed retail price' );
+		wpEval( `Supermall\\Admin\\ProductCost::apply(${ SIZED.variations[ 0 ] }, "reject", "");` );
+		assert.strictEqual( meta( SIZED.variations[ 0 ], '_supermall_cost_pending' ), '' );
+		assert.strictEqual( meta( SIZED.variations[ 0 ], '_supermall_cost' ), '' );
+		assert.strictEqual( auditSince( auditStart, Number( SIZED.variations[ 0 ] ), 'cost_rejected' ), 1 );
+		await admin.context().close();
+	} );
+
+	await check( 'product form on a phone: no sideways scrolling', async () => {
+		const ctx = await b.newContext( { ...devices[ 'Pixel 7' ], storageState: await sup.context().storageState() } );
+		const p = await ctx.newPage();
+		for ( const id of [ productId, SIZED.variable ] ) {
+			await openEdit( p, id );
+			await p.waitForTimeout( 1000 );
+			assert( ( await p.evaluate( () => document.documentElement.scrollWidth - document.documentElement.clientWidth ) ) <= 1, 'sideways scroll on product ' + id );
+		}
 		await ctx.close();
 	} );
 

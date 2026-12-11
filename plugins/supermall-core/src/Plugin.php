@@ -28,6 +28,10 @@ use Supermall\Migrations\M0011ProductWishlist;
 use Supermall\Migrations\M0012EmailBranding;
 use Supermall\Migrations\M0013ShippingRegions;
 use Supermall\Migrations\M0014UnpublishStoreList;
+use Supermall\Migrations\M0015AuditLogTable;
+use Supermall\Audit\AuditLog;
+use Supermall\Admin\ProductCost;
+use Supermall\Suppliers\SupplierProducts;
 use Supermall\Content\WpPageStore;
 use Supermall\Storefront\SupplierPrivacy;
 use Supermall\Suppliers\SupplierAccess;
@@ -73,6 +77,7 @@ final class Plugin {
 			new M0012EmailBranding(),
 			new M0013ShippingRegions( new WpZoneStore() ),
 			new M0014UnpublishStoreList( new WpPageStore() ),
+			new M0015AuditLogTable( array( AuditLog::class, 'install' ) ),
 		);
 	}
 
@@ -121,6 +126,7 @@ final class Plugin {
 		( new SupplierPrivacy() )->register();
 		( new SupplierAccess() )->register();
 		( new SupplierDashboard() )->register();
+		( new SupplierProducts() )->register();
 		( new FilterAttributes() )->register();
 		( new Suggestions() )->register();
 		( new RecentlyViewed() )->register();
@@ -134,6 +140,7 @@ final class Plugin {
 		if ( is_admin() ) {
 			( new StatusPage() )->register();
 			( new ImportBatchFilter() )->register();
+			( new ProductCost() )->register();
 		}
 	}
 

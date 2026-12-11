@@ -48,6 +48,9 @@ Note: the `[supermall-core]` status line has only been logged during activation 
 WooCommerce → Supermall Status to confirm a version.
 Network hosts this needs (allowlisted 2026-12-09): public-api.wordpress.com, downloads.wordpress.org, api.wordpress.org.
 
+**Database tables:** migration 0015 (core 0.18.0) adds `{prefix}supermall_audit`. Re-installing an older ZIP
+leaves the table in place (harmless; nothing reads it). The table is never dropped by the plugin.
+
 ## Product imports on live (from Phase 4 step 6)
 Follow `docs/import/README.md`. Rules: every file passes `scripts/check-import.php` first; new products
 arrive as drafts with one batch tag per file; before the first large import, confirm a recent site backup

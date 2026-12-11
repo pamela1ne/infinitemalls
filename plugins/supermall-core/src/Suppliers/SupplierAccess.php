@@ -72,6 +72,11 @@ final class SupplierAccess {
 		'dokan_view_store_shipping_menu',
 		'dokan_view_store_social_menu',
 		'dokan_view_store_seo_menu',
+		// Step 3: only the store publishes products; bulk import/export/duplicate bypass the review flow.
+		'publish_products',
+		'dokan_import_product',
+		'dokan_export_product',
+		'dokan_duplicate_product',
 	);
 
 	/**

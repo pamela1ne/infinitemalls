@@ -2,6 +2,25 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-11: Phase 6 step 3 (supplier products), core 0.18.0 (local; not on live yet)
+### Added
+- `Suppliers\SupplierProducts` + `Suppliers\ProductRules`: suppliers cannot change retail price, sale price, sale
+  dates or product type, or publish, by any route (Dokan form, Dokan REST/AJAX, WooCommerce REST, WordPress REST,
+  product objects, post meta); attempts are restored and logged. "Your cost price" field (per size for products with
+  sizes); changes wait for admin approval, the approved cost applies until then. Supplier product list includes
+  products with sizes.
+- `Admin\ProductCost`: supplier cost, waiting cost with Approve/Reject and margin on the product screen and per size;
+  Cost column in the products list.
+- `Audit\AuditLog` and migration 0015: table `{prefix}supermall_audit` (append-only).
+- `assets/js/supplier-products.js`; product-form styles in `supplier-dashboard.css`.
+- `docker/seed/phase6-test-setup.php` (local test product with sizes); 7 new Phase 6 e2e checks.
+### Changed
+- Suppliers lose `publish_products`, `dokan_import_product`, `dokan_export_product`, `dokan_duplicate_product`.
+### Fixed
+- A supplier save could turn a product with sizes into a simple product and delete its sizes (Dokan Lite).
+- Suppliers could change retail prices and hidden product fields through the WooCommerce REST API.
+- Product RSS feed named the supplier as author (step 0 gap); now the store name.
+
 ## 2026-12-11: Phase 6 step 2 (dashboard shell), core 0.17.0 (live 2026-12-11)
 ### Added
 - `Suppliers\SupplierDashboard`: supplier menu Overview / Products / Orders on Dokan's classic pages; Overview

@@ -45,6 +45,7 @@ final class SupplierPrivacy {
 		add_filter( 'request', array( self::class, 'guard_request' ), 1 );
 		add_action( 'template_redirect', array( self::class, 'guard_store_list_page' ), 0 );
 		add_filter( 'oembed_response_data', array( self::class, 'oembed_author' ), 10 );
+		add_filter( 'the_author', array( self::class, 'feed_author' ), 99 );
 		add_filter( 'wp_sitemaps_add_provider', array( self::class, 'no_users_sitemap' ), 10, 2 );
 		add_action( 'admin_init', array( self::class, 'guard_ajax' ), 0 );
 	}
@@ -184,6 +185,32 @@ final class SupplierPrivacy {
 			$data['author_url']  = home_url( '/' );
 		}
 		return $data;
+	}
+
+	/**
+	 * Author name shown for a post: in feeds, products carry the store name (the post author is their supplier).
+	 * Found in Phase 6 step 3 testing: /feed/?post_type=product listed a supplier's login as dc:creator.
+	 *
+	 * @param bool   $is_feed   Whether a feed is being built.
+	 * @param string $post_type Current post type.
+	 * @param string $author    Author name WordPress would show.
+	 * @param string $store     Store name.
+	 */
+	public static function feed_author_name( bool $is_feed, string $post_type, string $author, string $store ): string {
+		return $is_feed && in_array( $post_type, array( 'product', 'product_variation' ), true ) ? $store : $author;
+	}
+
+	/**
+	 * Applies feed_author_name to the_author.
+	 *
+	 * @param mixed $author Author display name.
+	 * @return mixed
+	 */
+	public static function feed_author( $author ) {
+		if ( ! is_feed() ) {
+			return $author;
+		}
+		return self::feed_author_name( true, (string) get_post_type(), is_string( $author ) ? $author : '', wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ) );
 	}
 
 	/**
