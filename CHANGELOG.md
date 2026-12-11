@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-11: Phase 5 step 2 (cart page), theme 0.7.0
+## 2026-12-11: Phase 5 step 2 (cart page), theme 0.7.0 (live 2026-12-11)
 ### Added
 - `themes/supermall/assets/css/commerce.css` (+ minified build), loaded only on cart and checkout: white rounded
   panels, brand-gradient checkout buttons, product blurb hidden in cart rows and the checkout summary, totals stay
@@ -10,7 +10,7 @@ All notable changes to the Supermall project. Format: date, phase, change.
 ### Fixed
 - Mobile: WooCommerce's sticky "Proceed to Checkout" bar overlapped the theme's bottom navigation.
 
-## 2026-12-11: Phase 5 step 1 (supplier leaks in orders), core 0.9.0
+## 2026-12-11: Phase 5 step 1 (supplier leaks in orders), core 0.9.0 (live 2026-12-11)
 ### Changed
 - `Storefront\UnifiedStore` also removes Dokan's customer "Sub Orders" table, per-supplier shipping packages and
   their "Shipping: <shop>" labels, supplier Reply-To on customer-note emails, and the My Account "Become a Vendor"
