@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-11: Phase 5 step 3 (delivery regions) + 5a (COD limit), core 0.13.0
+## 2026-12-11: Phase 5 step 3 (delivery regions) + 5a (COD limit), core 0.13.0 (live 2026-12-11)
 ### Added
 - Migration 0013: shipping zones NCR / Luzon / Visayas / Mindanao; Free delivery from ₱1,500 (on); Standard
   delivery flat rate (off, no fee: owner enters fees).

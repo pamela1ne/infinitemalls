@@ -152,4 +152,5 @@ No application code exists yet, so there are no functional tests.
 | Checkout after setting fees locally (NCR ₱100, Visayas ₱200): ₱199 NCR → ₱100; ₱199 Cebu → ₱200; ₱199 Davao (Mindanao still off) → no options; ₱1,592 → Free only; ₱1,592 with 10% coupon (₱1,432.80) → ₱100 and cart note "Add ₱67.20 more" | local, Playwright | ✅ |
 | COD: ₱4,730 → offered; ₱5,203 → not offered, note shown; direct Store API checkout with cod at ₱5,203 → 400 `payment_method_disabled` | local, Playwright | ✅ |
 | Two-supplier order ₱1,742: one "Free delivery" line, 2 sub-orders, no supplier text; smoke PASS | local | ✅ |
+| Live after core 0.13.0 (owner "go" 2026-12-11): installed and active; no PHP errors, no 404/429/5xx (15-min window). Zones not viewable by Claude (owner: WooCommerce → Settings → Shipping) | live logs | ✅ / owner to check |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |
