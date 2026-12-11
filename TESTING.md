@@ -158,4 +158,5 @@ No application code exists yet, so there are no functional tests.
 | Signed test webhooks (made-up secret): wrong signature → 401, unchanged; underpaid → On hold; correct → Processing + one customer email + supplier emails; replay → no change; event naming a COD order → ignored | local, script + WP-CLI | ✅ |
 | Phase 5 e2e suite `tests/e2e/run.sh` | local, Playwright | ✅ 10/10 |
 | PHPUnit after step 5 connector | 84 tests, 631 assertions | ✅ |
+| Live after core 0.14.0 (owner "go" 2026-12-11): installed and active; no PHP errors, no 404/429/5xx (15-min window). PayMongo not switched on, so nothing visible changes | live logs | ✅ |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |

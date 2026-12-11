@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-11: Phase 5 step 5 (PayMongo on the block checkout), core 0.14.0
+## 2026-12-11: Phase 5 step 5 (PayMongo on the block checkout), core 0.14.0 (live 2026-12-11)
 ### Added
 - `Payments\PayMongoBlocks`: registers PayMongo Hosted Checkout 1.3.2 with the WooCommerce Checkout block (the
   plugin has no block support); payment still runs the plugin's own code.
