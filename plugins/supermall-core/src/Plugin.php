@@ -21,6 +21,7 @@ use Supermall\Migrations\M0004DokanHideSuppliersOnStorefront;
 use Supermall\Migrations\M0005PoultryCategories;
 use Supermall\Migrations\M0006PoultryAttributes;
 use Supermall\Migrations\M0007BagSizeNumericOrder;
+use Supermall\Migrations\M0008DokanCustomerOnlyRegistration;
 use Supermall\Catalogue\WpAttributeStore;
 use Supermall\Catalogue\WpTermStore;
 use Supermall\Search\Suggestions;
@@ -48,6 +49,7 @@ final class Plugin {
 			new M0005PoultryCategories( new WpTermStore() ),
 			new M0006PoultryAttributes( new WpAttributeStore() ),
 			new M0007BagSizeNumericOrder( new WpAttributeStore() ),
+			new M0008DokanCustomerOnlyRegistration(),
 		);
 	}
 

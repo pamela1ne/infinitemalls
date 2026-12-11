@@ -116,4 +116,8 @@ No application code exists yet, so there are no functional tests.
 | Photo link: unreachable link → that product skipped with reason, others imported; Media Library link → existing photo reused (no copy) | local | ✅ (download from external websites not testable locally) |
 | Imported variable product published: page 200, sizes in order, brand + categories, no supplier text, search suggestion finds it, no JS errors | local, Playwright | ✅ |
 | Live after core 0.8.0: no PHP errors, no 404/429/5xx (15-min window). Migration 0007 result and batch filter not viewable by Claude (owner: WooCommerce → Supermall Status; Products list) | live logs | ✅ / owner to check |
+| Phase 5 step 1 unit tests: method matching on hook callbacks, Dokan class targets, customer-only role, migration 0008 | PHPUnit (48 tests, 506 assertions) | ✅ |
+| Two-supplier guest checkout (COD), before vs after fix: before = checkout "Shipping: Alpha/Beta Test Supplier Store", ₱100 ×2, thank-you "Sub Orders … vendor"; after = cart/checkout/thank-you clean, one ₱100 line, total ₱772; Dokan sub-orders still created (items only) | local, Playwright + WP-CLI | ✅ |
+| Accounts: no "I am a vendor" on sign-up; tampered role=seller sign-up refused, no user created; normal sign-up = customer; My Account dashboard/orders (parent only)/view order/account-migration clean, no migration form | local, Playwright | ✅ |
+| Customer-note email: before fix Reply-To had both supplier emails; after only the shop address; body has no supplier | local, captured via pre_wp_mail | ✅ |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |

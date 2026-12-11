@@ -11,7 +11,7 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 - **Phase 3** Design system & storefront: `DONE`, approved 2026-12-09 ("change it then proceed to building", with redesign)
 - **Phase 4** Catalogue & search: `DONE`, owner moved on 2026-12-11 ("go to phase 5"). Carried over (owner): real product
   data, Integra bag sizes/prices/stage/form/photos (conversion file for IDs 29–33)
-- **Phase 5** Cart, checkout, payments, accounts: `PROPOSED` 2026-12-11 (plan below, awaiting approval)
+- **Phase 5** Cart, checkout, payments, accounts: `IN PROGRESS`, plan approved 2026-12-11 ("go")
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
 - **Theme:** Supermall 0.6.3 (custom block theme) · **Plugin:** supermall-core 0.8.0 (migrations 0001–0007)
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
@@ -36,7 +36,7 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 | 2 | Foundation: Atomic, Git repo, local Docker stack, WooCommerce + HPOS, Dokan Lite, base config, `supermall-core` skeleton + CI | DONE (approved) |
 | 3 | Design system, homepage, navigation, responsive storefront | DONE (approved) |
 | 4 | Catalogue, search, filtering, product pages, import of 500+ products | DONE (2026-12-11; owner product data carried over) |
-| 5 | Cart, checkout, payments (PayMongo sandbox), customer accounts, social login | PROPOSED |
+| 5 | Cart, checkout, payments (PayMongo sandbox), customer accounts, social login | IN PROGRESS |
 | 6 | Supplier dashboards, permissions, isolation, product management, central pricing | NOT STARTED |
 | 7 | Order routing, fulfilment, shipping & logistics, returns, settlements | NOT STARTED |
 | 8 | Marketing automation, AI support, SEO, analytics | NOT STARTED |
@@ -49,7 +49,7 @@ Phase 7 API work · lawyer/accountant review before Phase 10.
 
 ---
 
-## Phase 5 plan: Cart, checkout, payments, accounts (proposed 2026-12-11)
+## Phase 5 plan: Cart, checkout, payments, accounts (approved 2026-12-11)
 **Scope (in order):**
 1. **Supplier-leak close-out for orders:** remove Dokan's customer-facing "Sub Orders" section (verified in Dokan Lite
    5.3.8 `wc-template.php`: hooked on `woocommerce_order_details_after_order_table`, text "products from multiple
@@ -85,6 +85,12 @@ checkout, order page, My Account, emails), covered by automated tests; PH addres
 hidden above the cap; PayMongo sandbox on live: successful card and GCash test payments → order Processing, failed or
 cancelled → not paid and retryable, repeated webhook doesn't double-process; no card data on our servers; My Account
 usable on mobile and by keyboard; PHPCS/PHPUnit/Playwright pass; no live PHP errors.
+
+### Phase 5 progress
+| Step | Status | Notes |
+|---|---|---|
+| 1. Supplier-leak close-out for orders | ✅ Built and tested locally (core 0.9.0). Not on live yet | Removed (Dokan Lite 5.3.8): customer "Sub Orders" section; per-supplier shipping split ("Shipping: <shop name>", one fee per supplier) so the cart has one shipping package; supplier emails as Reply-To on customer-note emails; "Become a Vendor" section/page/handler in My Account. Registration: Dokan setting `show_register_as_vendor` off (migration 0008) + code allows only "customer" until Phase 6. Dokan still splits orders into per-supplier sub-orders (items only; shipping stays with the parent order, fits D3 recommendation). Local test with 2 suppliers: before fix checkout showed both shop names and charged ₱100 twice; after: one ₱100 line, no supplier anywhere (cart, checkout, thank-you, My Account, orders list shows parent only, view order, note email). Tampered "seller" sign-up refused |
+| 2. Cart page | In progress | |
 
 ## Phase 2 plan: Foundation (approved 2026-12-09)
 **Scope**
