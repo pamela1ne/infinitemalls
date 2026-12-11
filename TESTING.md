@@ -96,6 +96,8 @@ No application code exists yet, so there are no functional tests.
 | Filters: Brand/Bird stage/Feed form hidden on Electronics, shown on Poultry; stages in order Chick → Adult; "Grower" → 1 result (Integra 2000) | local, Playwright | ✅ (fixed: Feed form showed Bird stage options because WooCommerce re-renders filters from raw block data) |
 | Variable product: keyboard selects 25 kg → price ₱1,950, Add to cart → cart line "Bag Size=25 kg", no vendor data | local, Playwright | ✅ |
 | Regression after step 3: listing filter test, product page add-to-cart, page status codes, PHPCS, PHPUnit 24/246 | local | ✅ |
+| Re-run on WooCommerce 11.3.2 (local updated to match live): Phase 5 10/10, privacy PASS, Phase 6 17/17, smoke PASS, PHPUnit 152/839 | local | ✅ |
+| Live after core 0.18.0 (owner "go" 2026-12-11): installed and active; no PHP errors, no 404/429/5xx (15-min window). Migration 0015 runs on the next site request (not readable via the connector). No supplier accounts on live, so supplier screens are not exercised there yet | live, logs | ✅ |
 | Live after core 0.5.0 + theme 0.6.0: Poultry & Farm Supplies + 5 subcategories and brand B-MEG present (REST); no PHP errors, no 404/5xx | live REST + logs | ✅ (attribute terms not exposed to the connector; owner can see them in Products → Attributes) |
 | No-price product (local): page 200, no buy button, "Price coming soon"; card shows "Read more"; priced variable product unaffected. Live after theme 0.6.1 + publishing 5 products: no PHP errors, no 404/5xx | local + live logs | ✅ |
 | Suggest endpoint: "integra" → 5 products, "INTEGRA 2" → 2, "phone" → 2 products + Smartphones, "poultry" → category; 1 letter, script tags, nonsense → empty; 0.11–0.17 s local; Cache-Control public 60 s | local curl | ✅ |

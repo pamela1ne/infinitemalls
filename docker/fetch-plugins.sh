@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p plugins-cache
-for p in woocommerce:11.3.1 dokan-lite:5.3.8 two-factor:0.17.0; do
+for p in woocommerce:11.3.2 dokan-lite:5.3.8 two-factor:0.17.0; do
   slug=${p%%:*}; ver=${p##*:}
   [ -d "plugins-cache/$slug" ] && continue
   curl -fsS -o "plugins-cache/$slug.zip" "https://downloads.wordpress.org/plugin/$slug.$ver.zip"

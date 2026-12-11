@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-11: Phase 6 step 3 (supplier products), core 0.18.0 (local; not on live yet)
+## 2026-12-11: Phase 6 step 3 (supplier products), core 0.18.0 (live 2026-12-11)
 ### Added
 - `Suppliers\SupplierProducts` + `Suppliers\ProductRules`: suppliers cannot change retail price, sale price, sale
   dates or product type, or publish, by any route (Dokan form, Dokan REST/AJAX, WooCommerce REST, WordPress REST,
@@ -14,6 +14,7 @@ All notable changes to the Supermall project. Format: date, phase, change.
 - `Audit\AuditLog` and migration 0015: table `{prefix}supermall_audit` (append-only).
 - `assets/js/supplier-products.js`; product-form styles in `supplier-dashboard.css`.
 - `docker/seed/phase6-test-setup.php` (local test product with sizes); 7 new Phase 6 e2e checks.
+- Local stack: WooCommerce 11.3.1 → 11.3.2 (matches live); all tests re-run and passing.
 ### Changed
 - Suppliers lose `publish_products`, `dokan_import_product`, `dokan_export_product`, `dokan_duplicate_product`.
 ### Fixed
