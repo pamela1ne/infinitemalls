@@ -136,5 +136,6 @@ No application code exists yet, so there are no functional tests.
 | Edit address: landline refused; empty barangay refused; "+63 998 765 4321" saved as 09987654321 with barangay | local, Playwright + WP-CLI | ✅ |
 | Customer opens another customer's order → "Invalid order"; own order opens | local, Playwright | ✅ |
 | Wishlist (experimental WooCommerce feature, switched on locally only): guest sees no button; signed-in add → "Saved to wishlist", listed in My Account → Wishlist with Add to cart and remove | local, Playwright | ✅ (feature off again locally) |
+| Migration 0011 on local: wishlist option yes, rewrite flush ran, /my-account/wishlist/ resolves, add/remove works, menu shows Wishlist | local, Playwright + WP-CLI | ✅ |
 | Regression after step 6: two-supplier COD order clean, cart desktop/mobile unchanged, smoke PASS | local | ✅ |
 | Live: core 0.3.0 → 127 product categories (17 departments + 109 subs + Uncategorized), parents verified; theme 0.4.0 active; no PHP errors, no 404/5xx | live REST + logs | ✅ |

@@ -4,7 +4,8 @@ All notable changes to the Supermall project. Format: date, phase, change.
 
 ## 2026-12-11: Phase 5 step 6 (customer accounts), core 0.11.0 + theme 0.8.0
 ### Added
-- `Account\AccountMenu` (no "Downloads"); migration 0010 (avatars off: no Gravatar requests).
+- `Account\AccountMenu` (no "Downloads"); migration 0010 (avatars off: no Gravatar requests); migration 0011
+  (WooCommerce wishlist on, experimental feature, signed-in customers).
 - Theme: My Account styles in `commerce.css` (loaded on account pages too).
 ### Changed
 - `Checkout\PhAddress`: My Account address form puts Barangay after the street lines and checks/normalises the

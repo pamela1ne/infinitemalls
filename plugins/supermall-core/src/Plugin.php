@@ -24,6 +24,7 @@ use Supermall\Migrations\M0007BagSizeNumericOrder;
 use Supermall\Migrations\M0008DokanCustomerOnlyRegistration;
 use Supermall\Migrations\M0009CheckoutPhoneRequired;
 use Supermall\Migrations\M0010NoGravatar;
+use Supermall\Migrations\M0011ProductWishlist;
 use Supermall\Catalogue\WpAttributeStore;
 use Supermall\Catalogue\WpTermStore;
 use Supermall\Search\Suggestions;
@@ -56,6 +57,7 @@ final class Plugin {
 			new M0008DokanCustomerOnlyRegistration(),
 			new M0009CheckoutPhoneRequired(),
 			new M0010NoGravatar(),
+			new M0011ProductWishlist(),
 		);
 	}
 
