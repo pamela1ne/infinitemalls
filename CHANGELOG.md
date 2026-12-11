@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-11: Phase 6 step 0 (close public supplier leaks), core 0.15.0 (local only, not deployed)
+## 2026-12-11: Phase 6 step 0 (close public supplier leaks), core 0.15.0 (live 2026-12-11)
 ### Added
 - `Storefront\SupplierPrivacy`: Dokan REST routes and `/wp/v2/users` closed to the public (suppliers: own store
   record only); author archives, `/store/<name>/` and the Store List page → 404 for non-admins; no user sitemap;
