@@ -86,6 +86,53 @@ hidden above the cap; PayMongo sandbox on live: successful card and GCash test p
 cancelled → not paid and retryable, repeated webhook doesn't double-process; no card data on our servers; My Account
 usable on mobile and by keyboard; PHPCS/PHPUnit/Playwright pass; no live PHP errors.
 
+## Phase 6 plan: Supplier dashboards (PROPOSED 2026-12-11, awaiting owner approval)
+**Why now:** owner asked (2026-12-11) to plan Phase 6 while Phase 5's remaining items wait on owner input
+(delivery fees, PayMongo account, customer-service email, legal pages). Phase 5 stays open for those.
+
+**Facts checked (Dokan Lite 5.3.8, local):** supplier product form edits the **retail price** (conflicts with
+central pricing); supplier order page shows the **customer's email**; no tracking numbers or packing slips (Dokan
+Pro modules); public **supplier leaks**: `/wp-json/dokan/v1/stores` (store names + products per supplier),
+`/wp-json/wp/v2/users` (user logins, also the admin's), `/author/<login>/` and `/store/<login>/` pages. Live has no
+supplier accounts yet, so nothing has leaked there.
+
+**Steps (one at a time, each tested, deployed only with owner OK):**
+0. **Close public supplier leaks** before any real supplier exists: Dokan public store endpoints, user listing,
+   author archives, store pages and the "More Products" tab → 404 / removed for the public; "Store List" page
+   unpublished (deletion needs approval).
+1. **Supplier accounts:** created by admin only (public sign-up stays off); supplier role trimmed to what the
+   dashboard needs; Two Factor required for suppliers; admin "Suppliers" list (contact, status).
+2. **Dashboard shell:** Dokan dashboard in our design; menu = Overview, Products, Orders, Earnings; Dokan store
+   settings, store page, branding, reviews, followers and withdraw screens removed or hidden.
+3. **Products:** suppliers see and edit only their own products; allowed: description, photos, stock, SKU,
+   weight/size; **retail price read-only** (admin sets it); **cost price** field (D2), changes go to admin review
+   (D6); new products from suppliers stay "pending review"; admin assigns a supplier (also via import column).
+   Every rule enforced on the server (forms, AJAX, REST), price/cost changes audit-logged.
+4. **Orders (view, accept):** supplier sees only their sub-orders; shows customer name, mobile number, delivery
+   address, items, quantities and their cost amounts; **no customer email, retail prices or payment details**; only
+   paid ("Processing") orders are actionable; supplier emails trimmed the same way (step 7 finding). Shipping,
+   tracking and packing slips are Phase 7.
+5. **Earnings (read-only):** cost × quantity per sub-order and running totals (D2). Payouts/settlements = Phase 7.
+6. **Admin tools:** product approval queue, cost vs retail margin per product, cost-change approvals, audit log.
+7. **Isolation test suite** (automated, two test suppliers): ISO-1 other supplier's product/order/earnings by ID via
+   pages, AJAX and REST → 403/404; ISO-2 retail price change by form tampering or REST → refused and logged;
+   ISO-3 order view shows only name, mobile, address.
+
+**Owner decisions needed (before the step that uses them):** D2 supplier pay = cost × qty (confirm) · D6 cost
+changes need admin approval (confirm) · may suppliers add new products, or only admins? (recommend: suppliers
+propose, admin prices and publishes) · real supplier list (names, contacts) when ready to onboard · Dokan Lite +
+custom (recommended, free) vs Dokan Pro (paid; tracking, staff accounts, verification).
+
+**Risks:** Dokan Lite has many supplier endpoints (pages, AJAX, REST): each must be locked and tested · Dokan
+updates can change templates we restyle (pin versions; re-run isolation tests on every update) · cost-price
+earnings differ from Dokan's commission model: needs a careful, tested mapping (step 3/5) · no staging site yet:
+supplier testing is local; live gets code only after tests pass.
+
+**Acceptance criteria:** no public route reveals a supplier; a supplier can only see and change their own products,
+orders and earnings (ISO-1–3 automated, passing); retail prices can only be changed by admins; customer email and
+payment details never reach suppliers; supplier dashboard usable on phone and desktop; Two Factor enforced for
+suppliers; PHPCS, PHPUnit, e2e and isolation tests pass; no live PHP errors after each deploy.
+
 ### Phase 5 progress
 | Step | Status | Notes |
 |---|---|---|
