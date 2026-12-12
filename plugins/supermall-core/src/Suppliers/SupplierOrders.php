@@ -354,7 +354,7 @@ final class SupplierOrders {
 	private static function render_list(): void {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only list filters.
 		$tab  = OrderRules::tab( isset( $_GET['order_status'] ) ? sanitize_key( wp_unslash( $_GET['order_status'] ) ) : '' );
-		$page = isset( $_GET['pagenum'] ) ? max( 1, absint( $_GET['pagenum'] ) ) : 1;
+		$page = isset( $_GET['pagenum'] ) ? max( 1, (int) sanitize_text_field( wp_unslash( $_GET['pagenum'] ) ) ) : 1;
 		// phpcs:enable
 		$base = dokan_get_navigation_url( 'orders' );
 		$args = array(

@@ -32,6 +32,8 @@ use Supermall\Migrations\M0015AuditLogTable;
 use Supermall\Migrations\M0016DokanEarningsPage;
 use Supermall\Audit\AuditLog;
 use Supermall\Admin\ProductCost;
+use Supermall\Admin\SupplierImport;
+use Supermall\Admin\SupplierReview;
 use Supermall\Suppliers\SupplierProducts;
 use Supermall\Suppliers\SupplierOrders;
 use Supermall\Suppliers\SupplierEarnings;
@@ -135,6 +137,7 @@ final class Plugin {
 		( new SupplierOrders() )->register();
 		( new SupplierEarnings() )->register();
 		( new CostSnapshot() )->register();
+		( new SupplierImport() )->register();
 		( new FilterAttributes() )->register();
 		( new Suggestions() )->register();
 		( new RecentlyViewed() )->register();
@@ -149,6 +152,7 @@ final class Plugin {
 			( new StatusPage() )->register();
 			( new ImportBatchFilter() )->register();
 			( new ProductCost() )->register();
+			( new SupplierReview() )->register();
 		}
 	}
 

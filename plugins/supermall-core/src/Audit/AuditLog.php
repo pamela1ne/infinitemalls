@@ -118,4 +118,43 @@ final class AuditLog {
 		);
 		return is_array( $rows ) ? array_values( $rows ) : array();
 	}
+
+	/**
+	 * A page of the log, newest first, optionally for one action and/or one object.
+	 *
+	 * @param int    $limit     Rows (1–100).
+	 * @param int    $offset    Rows to skip.
+	 * @param string $action    Action, or '' for all.
+	 * @param int    $object_id Object ID, or 0 for all.
+	 * @return array{rows: list<array<string, string>>, total: int}
+	 */
+	public static function page( int $limit, int $offset, string $action = '', int $object_id = 0 ): array {
+		global $wpdb;
+		$limit  = max( 1, min( 100, $limit ) );
+		$offset = max( 0, $offset );
+		$where  = '1=1';
+		$args   = array( self::table() );
+		if ( '' !== $action ) {
+			$where .= ' AND action = %s';
+			$args[] = $action;
+		}
+		if ( $object_id > 0 ) {
+			$where .= ' AND object_id = %d';
+			$args[] = $object_id;
+		}
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- admin screen; $where holds placeholders only, values are prepared.
+		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$where}", $args ) );
+		$rows  = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT id, created_at, user_id, object_type, object_id, action, old_value, new_value, note FROM %i WHERE {$where} ORDER BY id DESC LIMIT %d OFFSET %d",
+				array_merge( $args, array( $limit, $offset ) )
+			),
+			ARRAY_A
+		);
+		// phpcs:enable
+		return array(
+			'rows'  => is_array( $rows ) ? array_values( $rows ) : array(),
+			'total' => $total,
+		);
+	}
 }

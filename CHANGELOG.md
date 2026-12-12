@@ -2,6 +2,19 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-12: Phase 6 step 6 (admin tools), core 0.21.0 (local, not on live)
+### Added
+- WooCommerce → Supplier review (`Admin\SupplierReview`, `Admin\ReviewRules`): new products waiting for review;
+  cost changes with Approve / Reject and margin; margins list (missing cost first, lowest margin, filters); change
+  log viewer. Menu count of waiting items.
+- `Admin\SupplierImport`: "Supplier" and "Supplier cost" columns for WooCommerce's product import and export;
+  supplier changes logged whatever makes them.
+- Import checker: the two columns; hidden price/cost/supplier `Meta:` columns refused. Template and guide updated.
+- 3 Phase 6 e2e checks, `docker/seed/import-test.php` (local only); 25 PHPUnit tests.
+### Fixed
+- Negative page numbers opened a later page instead of the first (supplier Orders, Earnings).
+- Negative margin percentage used a hyphen instead of the minus sign.
+
 ## 2026-12-12: Phase 6 step 5 (supplier earnings), core 0.20.0 (live 2026-12-12)
 ### Added
 - `Suppliers\SupplierEarnings` + `Suppliers\EarningsRules`: supplier Earnings page (menu after Orders): being

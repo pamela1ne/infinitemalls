@@ -455,6 +455,49 @@ final class ImportCheckerTest extends TestCase {
 		$this->assertIssue( $issues, Issue::ERROR, 1, 'ID', 'must not have an ID column' );
 	}
 
+	public function test_supplier_columns(): void {
+		$rows = $this->valid_rows();
+		foreach ( $rows as $n => $row ) {
+			$rows[ $n ] += array(
+				'Supplier'      => '',
+				'Supplier cost' => '',
+			);
+		}
+		$rows[0]['Supplier']      = 'test-supplier-alpha';
+		$rows[0]['Supplier cost'] = '120.50';
+		$rows[1]['Supplier']      = 'test-supplier-beta';
+		$rows[2]['Supplier cost'] = '80';
+		$this->assertSame( array(), $this->summary( $this->check( $this->csv( $rows ) ) ), 'valid supplier columns' );
+
+		$bad                     = $rows;
+		$bad[0]['Supplier']      = 'alpha<script>';
+		$bad[0]['Supplier cost'] = '1,200';
+		$bad[1]['Supplier cost'] = '500';
+		$bad[2]['Supplier']      = 'test-supplier-alpha';
+		$bad[3]['Supplier cost'] = '0';
+		$issues                  = $this->check( $this->csv( $bad ) );
+		$this->assertIssue( $issues, Issue::ERROR, 2, 'Supplier', 'username' );
+		$this->assertIssue( $issues, Issue::ERROR, 3, 'Supplier cost', 'each variation row' );
+		$this->assertIssue( $issues, Issue::ERROR, 4, 'Supplier', 'main product row' );
+		$this->assertIssue( $issues, Issue::ERROR, 5, 'Supplier cost', 'is 0' );
+
+		$money                     = $rows;
+		$money[0]['Supplier cost'] = '1,200';
+		$this->assertIssue( $this->check( $this->csv( $money ) ), Issue::ERROR, 2, 'Supplier cost', 'not a plain amount' );
+	}
+
+	public function test_hidden_price_cost_and_supplier_fields_are_refused(): void {
+		foreach ( array( 'Meta: _supermall_cost', 'Meta: _supermall_cost_pending', 'Meta: _price', 'Meta: _regular_price', 'Meta: _sale_price', 'Meta: _dokan_vendor_id', 'Meta: _sm_supplier_cost' ) as $header ) {
+			$rows = $this->valid_rows();
+			foreach ( $rows as $n => $row ) {
+				$rows[ $n ][ $header ] = '';
+			}
+			$this->assertIssue( $this->check( $this->csv( $rows ) ), Issue::ERROR, 1, $header, 'must not be imported directly' );
+		}
+		// The batch tag stays allowed.
+		$this->assertSame( array(), $this->summary( $this->check( $this->csv( $this->valid_rows() ) ) ) );
+	}
+
 	public function test_file_reading(): void {
 		$this->assertIssue( $this->check( '' ), Issue::ERROR, 0, '', 'empty' );
 		$this->assertIssue( $this->check( "SKU,Name\n" ), Issue::ERROR, 0, '', 'no product rows' );

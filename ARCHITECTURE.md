@@ -143,7 +143,7 @@ npm: `@wordpress/scripts`, `@playwright/test`.
 | `sm_notifications` | On-site notifications | (user_id, read_at, created_at) |
 | `sm_wishlist_items` | Wishlist | (user_id, product_id) unique |
 | `sm_addresses` | Address book | (user_id) |
-| `supermall_audit` (built Phase 6 step 3, migration 0015; planned as `sm_audit_log`) | Append-only business audit trail (who, when, object, action, old/new value, note). No IP address or customer data (data minimisation) | (object_type, object_id), (action, created_at) |
+| `supermall_audit` (built Phase 6 step 3, migration 0015; planned as `sm_audit_log`) | Append-only business audit trail (who, when, object, action, old/new value, note); read in WooCommerce → Supplier review → Change log (core 0.21.0); also records supplier changes (`supplier_set`, user IDs). No IP address or customer data (data minimisation) | (object_type, object_id), (action, created_at) |
 | `sm_price_history` | Retail and cost price changes | (product_id, changed_at) |
 
 ### Access matrix

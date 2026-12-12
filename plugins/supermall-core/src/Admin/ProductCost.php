@@ -61,9 +61,10 @@ final class ProductCost {
 	 * @param int    $object_id Post ID.
 	 * @param string $action    'approve', 'reject' or ''.
 	 * @param string $raw       Value typed in the approved-cost field.
+	 * @param string $note      Change-log note for a cost set directly.
 	 * @return bool False when the typed cost was invalid (nothing changed for it).
 	 */
-	public static function apply( int $object_id, string $action, string $raw ): bool {
+	public static function apply( int $object_id, string $action, string $raw, string $note = 'set by admin' ): bool {
 		$type     = 'product_variation' === get_post_type( $object_id ) ? 'variation' : 'product';
 		$approved = (string) get_post_meta( $object_id, ProductRules::COST_META, true );
 		$pending  = (string) get_post_meta( $object_id, ProductRules::PENDING_META, true );
@@ -90,7 +91,7 @@ final class ProductCost {
 			return true; // Clearing an approved cost is not offered: earnings history depends on it.
 		}
 		update_post_meta( $object_id, ProductRules::COST_META, $parsed );
-		AuditLog::record( $type, $object_id, 'cost_set', $approved, $parsed, 'set by admin' );
+		AuditLog::record( $type, $object_id, 'cost_set', $approved, $parsed, $note );
 		if ( '' !== $pending && ProductRules::same_value( $parsed, $pending ) ) {
 			delete_post_meta( $object_id, ProductRules::PENDING_META );
 			delete_post_meta( $object_id, ProductRules::PENDING_AT_META );
@@ -110,7 +111,7 @@ final class ProductCost {
 			return '' === $cost ? __( 'Cost missing', 'supermall-core' ) : __( 'No retail price yet', 'supermall-core' );
 		}
 		/* translators: 1: margin in pesos, 2: margin as a percentage of retail */
-		return sprintf( __( 'Margin %1$s (%2$s%%)', 'supermall-core' ), ( $margin['amount'] < 0 ? '−₱' : '₱' ) . number_format( abs( $margin['amount'] ), 2 ), number_format( $margin['percent'], 1 ) );
+		return sprintf( __( 'Margin %1$s (%2$s%%)', 'supermall-core' ), ( $margin['amount'] < 0 ? '−₱' : '₱' ) . number_format( abs( $margin['amount'] ), 2 ), ( $margin['percent'] < 0 ? '−' : '' ) . number_format( abs( $margin['percent'] ), 1 ) );
 	}
 
 	/**

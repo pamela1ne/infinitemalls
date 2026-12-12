@@ -554,6 +554,109 @@ async function restAs( p, method, path, body ) {
 		await ctx.close();
 	} );
 
+	// ---- Step 6: admin tools ----
+	const REVIEW = BASE + '/wp-admin/admin.php?page=supermall-supplier-review';
+	const setPending = ( id, value ) => wpEval( `update_post_meta(${ id }, "_supermall_cost_pending", "${ value }"); update_post_meta(${ id }, "_supermall_cost_pending_at", (string) time());` );
+
+	await check( 'supplier review: approve and reject a waiting cost from the list; suppliers and forged requests refused; change log shows it', async () => {
+		const admin = await adminPage();
+		try {
+			// Refused: a supplier posting the decision, and an admin post without a valid nonce.
+			setPending( productId, '650.00' );
+			await sup.evaluate( async ( id ) => ( await fetch( '/wp-admin/admin-post.php', { method: 'POST', body: new URLSearchParams( { action: 'supermall_cost_review', object_id: String( id ), decision: 'approve', _wpnonce: 'x' } ) } ) ).status, productId );
+			assert.strictEqual( meta( productId, '_supermall_cost' ), '700.00', 'supplier approved their own cost' );
+			await admin.goto( REVIEW );
+			const forged = await admin.evaluate( async ( id ) => ( await fetch( '/wp-admin/admin-post.php', { method: 'POST', body: new URLSearchParams( { action: 'supermall_cost_review', object_id: String( id ), decision: 'approve', _wpnonce: 'x' } ) } ) ).status, productId );
+			assert.strictEqual( forged, 403, 'request without a valid nonce not refused' );
+			assert.strictEqual( meta( productId, '_supermall_cost' ), '700.00', 'forged request approved the cost' );
+			const supView = await sup.goto( REVIEW );
+			assert( ! /Supplier review/.test( await sup.content() ) || supView.status() >= 400, 'supplier opened the review page' );
+
+			// Approve from the list.
+			await admin.goto( REVIEW );
+			const row = admin.locator( 'tr', { has: admin.locator( `form input[name="object_id"][value="${ productId }"]` ) } );
+			assert( /₱650\.00/.test( await row.innerText() ) && /₱700\.00/.test( await row.innerText() ), 'waiting cost row missing' );
+			await row.locator( 'button', { hasText: 'Approve' } ).click();
+			await admin.waitForLoadState();
+			assert( await admin.locator( '.sm-review .notice', { hasText: 'Cost approved' } ).count(), 'no confirmation' );
+			assert.strictEqual( meta( productId, '_supermall_cost' ), '650.00', 'cost not approved' );
+			assert.strictEqual( meta( productId, '_supermall_cost_pending' ), '', 'waiting cost left behind' );
+
+			// Reject from the list.
+			setPending( productId, '600.00' );
+			await admin.goto( REVIEW );
+			await admin.locator( 'tr', { has: admin.locator( `form input[name="object_id"][value="${ productId }"]` ) } ).locator( 'button', { hasText: 'Reject' } ).click();
+			await admin.waitForLoadState();
+			assert.strictEqual( meta( productId, '_supermall_cost' ), '650.00', 'reject changed the approved cost' );
+			assert.strictEqual( meta( productId, '_supermall_cost_pending' ), '', 'rejected cost still waiting' );
+
+			// Change log lists both, newest first, with who did it.
+			await admin.goto( REVIEW + '&tab=log&item=' + productId );
+			const log = await admin.innerText( '.sm-review table' );
+			const lines = log.split( '\n' ).filter( ( l ) => /Cost (approved|rejected)/.test( l ) );
+			assert( /Cost rejected/.test( lines[ 0 ] ) && /600\.00/.test( lines[ 0 ] ), 'reject not logged first: ' + lines[ 0 ] );
+			assert( lines.some( ( l ) => /Cost approved/.test( l ) && /700\.00/.test( l ) && /650\.00/.test( l ) ), 'approval not logged' );
+			assert( /admin/i.test( lines[ 0 ] ), 'who is missing' );
+		} finally {
+			wpEval( `update_post_meta(${ productId }, "_supermall_cost", "700.00"); delete_post_meta(${ productId }, "_supermall_cost_pending"); delete_post_meta(${ productId }, "_supermall_cost_pending_at");` );
+			await admin.context().close();
+		}
+	} );
+
+	await check( 'supplier review: margins list (missing cost first), "selling below cost" and supplier filters', async () => {
+		const admin = await adminPage();
+		const price = meta( productId, '_price' );
+		try {
+			await admin.goto( REVIEW + '&tab=margins' );
+			const rows = await admin.$$eval( '.sm-review table tbody tr', ( trs ) => trs.map( ( tr ) => tr.innerText ) );
+			assert( rows.length > 0, 'no rows' );
+			const firstWithCost = rows.findIndex( ( r ) => ! /Cost missing/.test( r ) );
+			assert( rows.slice( firstWithCost ).every( ( r ) => ! /Cost missing/.test( r ) ), 'missing costs not listed first' );
+			// A cost above the retail price shows under "Selling below cost".
+			wpEval( `update_post_meta(${ productId }, "_supermall_cost", "${ Number( price ) + 50 }.00");` );
+			await admin.goto( REVIEW + '&tab=margins&show=negative' );
+			const neg = await admin.innerText( '.sm-review table' );
+			assert( /Margin −₱50\.00/.test( neg ), 'below-cost product not flagged: ' + neg.slice( 0, 300 ) );
+			// Supplier filter: only that supplier's products.
+			await admin.goto( REVIEW + '&tab=margins&supplier=' + betaId );
+			const beta = await admin.$$eval( '.sm-review table tbody tr td:nth-child(2)', ( tds ) => tds.map( ( td ) => td.innerText.trim() ) );
+			assert( beta.length > 0 && beta.every( ( n ) => n === beta[ 0 ] ), 'supplier filter mixed suppliers' );
+			assert( ! ( await admin.$( `a[href*="post=${ productId }&"]` ) ), 'other supplier\'s product in filtered list' );
+			// Unknown values fall back safely.
+			const r = await admin.goto( REVIEW + '&tab=margins&show=%3Cb%3Esmxss%3C/b%3E&supplier=999999&paged=-3' );
+			assert.strictEqual( r.status(), 200 );
+			assert( ! /<b>smxss/i.test( await admin.content() ) && ! ( await admin.innerText( '.sm-review' ) ).includes( 'smxss' ), 'filter echoed' );
+			assert( await admin.$( '.sm-review table' ), 'list not shown for unknown filter values' );
+		} finally {
+			wpEval( `update_post_meta(${ productId }, "_supermall_cost", "700.00");` );
+			await admin.context().close();
+		}
+	} );
+
+	await check( 'import: Supplier and Supplier cost columns assign the supplier (sizes follow) and set costs, logged; unknown supplier and bad cost refused; export has both', async () => {
+		try {
+			const r = JSON.parse( wp( '--user=1 eval-file /seed/import-test.php run' ).split( '\n' ).pop() );
+			assert.strictEqual( r.info.S.author, r.alpha, 'simple product not assigned to alpha' );
+			assert.strictEqual( r.info.S.cost, '120.00' );
+			assert.strictEqual( r.info.V.author, r.beta, 'sized product not assigned to beta' );
+			assert( r.info.V1.author === r.beta && r.info.V2.author === r.beta, 'sizes did not follow their product' );
+			assert.strictEqual( r.info.V1.cost, '150.00' );
+			assert.strictEqual( r.info.V2.cost, '' );
+			assert.strictEqual( r.info.BAD.id, 0, 'row with unknown supplier imported' );
+			assert.strictEqual( r.info.BADCOST.id, 0, 'row with bad cost imported' );
+			assert.strictEqual( r.failed.length, 2 );
+			assert( /No supplier has the username/.test( r.failed[ 0 ] ) && /not a plain amount/.test( r.failed[ 1 ] ), 'unclear messages: ' + r.failed );
+			const actions = r.audit.map( ( a ) => `${ a.object_id }:${ a.action }:${ a.new_value }:${ a.note }` );
+			for ( const want of [ `${ r.info.S.id }:supplier_set:${ r.alpha }`, `${ r.info.S.id }:cost_set:120.00:import`, `${ r.info.V.id }:supplier_set:${ r.beta }`, `${ r.info.V1.id }:cost_set:150.00:import` ] ) {
+				assert( actions.some( ( a ) => a.startsWith( want ) ), 'not logged: ' + want );
+			}
+			assert.deepStrictEqual( [ r.info.S.export_s, r.info.S.export_c, r.info.V.export_s, r.info.V1.export_s, r.info.V1.export_c ], [ 'test-supplier-alpha', '120.00', 'test-supplier-beta', '', '150.00' ] );
+			assert.deepStrictEqual( r.columns, [ 'supermall_supplier', 'supermall_cost' ] );
+		} finally {
+			wp( '--user=1 eval-file /seed/import-test.php cleanup' );
+		}
+	} );
+
 	await check( 'customer signs in without a code', async () => {
 		const p = await ( await b.newContext() ).newPage();
 		await signIn( p, CUS );

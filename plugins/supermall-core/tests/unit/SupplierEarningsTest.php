@@ -33,16 +33,48 @@ final class SupplierEarningsTest extends TestCase {
 
 	public function test_completed_counts_in_its_month_and_all_time(): void {
 		$s = EarningsRules::add( EarningsRules::empty_summary(), self::order() );
-		$s = EarningsRules::add( $s, self::order( array( 'id' => 2, 'ts' => 200, 'items' => 1, 'total' => 49.5 ) ) );
-		$this->assertSame( array( 'orders' => 2, 'items' => 3, 'total' => 200.0, 'missing' => 0 ), $s['delivered'] );
+		$s = EarningsRules::add(
+			$s,
+			self::order(
+				array(
+					'id'    => 2,
+					'ts'    => 200,
+					'items' => 1,
+					'total' => 49.5,
+				)
+			)
+		);
+		$this->assertSame(
+			array(
+				'orders'  => 2,
+				'items'   => 3,
+				'total'   => 200.0,
+				'missing' => 0,
+			),
+			$s['delivered']
+		);
 		$this->assertSame( 2, $s['months']['2026-12']['orders'] );
 		$this->assertSame( 200.0, $s['months']['2026-12']['total'] );
-		$this->assertSame( array( 1 => 100, 2 => 200 ), $s['months']['2026-12']['ids'] );
+		$this->assertSame(
+			array(
+				1 => 100,
+				2 => 200,
+			),
+			$s['months']['2026-12']['ids']
+		);
 		$this->assertSame( 0, $s['preparing']['orders'] );
 	}
 
 	public function test_processing_is_being_prepared_not_earned(): void {
-		$s = EarningsRules::add( EarningsRules::empty_summary(), self::order( array( 'status' => 'processing', 'month' => '' ) ) );
+		$s = EarningsRules::add(
+			EarningsRules::empty_summary(),
+			self::order(
+				array(
+					'status' => 'processing',
+					'month'  => '',
+				)
+			)
+		);
 		$this->assertSame( 1, $s['preparing']['orders'] );
 		$this->assertSame( 150.5, $s['preparing']['total'] );
 		$this->assertSame( 0, $s['delivered']['orders'] );
@@ -78,15 +110,39 @@ final class SupplierEarningsTest extends TestCase {
 	}
 
 	public function test_missing_costs_and_negative_values(): void {
-		$s = EarningsRules::add( EarningsRules::empty_summary(), self::order( array( 'missing' => 2, 'items' => -5 ) ) );
+		$s = EarningsRules::add(
+			EarningsRules::empty_summary(),
+			self::order(
+				array(
+					'missing' => 2,
+					'items'   => -5,
+				)
+			)
+		);
 		$this->assertSame( 2, $s['delivered']['missing'] );
 		$this->assertSame( 0, $s['delivered']['items'] );
 	}
 
 	public function test_months_are_newest_first(): void {
 		$s = EarningsRules::add( EarningsRules::empty_summary(), self::order( array( 'month' => '2026-10' ) ) );
-		$s = EarningsRules::add( $s, self::order( array( 'id' => 2, 'month' => '2026-12' ) ) );
-		$s = EarningsRules::add( $s, self::order( array( 'id' => 3, 'month' => '2026-11' ) ) );
+		$s = EarningsRules::add(
+			$s,
+			self::order(
+				array(
+					'id'    => 2,
+					'month' => '2026-12',
+				)
+			)
+		);
+		$s = EarningsRules::add(
+			$s,
+			self::order(
+				array(
+					'id'    => 3,
+					'month' => '2026-11',
+				)
+			)
+		);
 		$this->assertSame( array( '2026-12', '2026-11', '2026-10' ), array_keys( $s['months'] ) );
 	}
 
@@ -102,16 +158,16 @@ final class SupplierEarningsTest extends TestCase {
 	 */
 	public static function months(): array {
 		return array(
-			'valid'        => array( '2026-12', '2026-12' ),
-			'january'      => array( '2027-01', '2027-01' ),
-			'month 13'     => array( '2026-13', '' ),
-			'month 00'     => array( '2026-00', '' ),
-			'no padding'   => array( '2026-1', '' ),
-			'date'         => array( '2026-12-01', '' ),
-			'script'       => array( '<script>', '' ),
-			'empty'        => array( '', '' ),
-			'too old'      => array( '1999-12', '' ),
-			'sql'          => array( "2026-12' OR 1=1", '' ),
+			'valid'      => array( '2026-12', '2026-12' ),
+			'january'    => array( '2027-01', '2027-01' ),
+			'month 13'   => array( '2026-13', '' ),
+			'month 00'   => array( '2026-00', '' ),
+			'no padding' => array( '2026-1', '' ),
+			'date'       => array( '2026-12-01', '' ),
+			'script'     => array( '<script>', '' ),
+			'empty'      => array( '', '' ),
+			'too old'    => array( '1999-12', '' ),
+			'sql'        => array( "2026-12' OR 1=1", '' ),
 		);
 	}
 

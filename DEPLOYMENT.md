@@ -59,6 +59,9 @@ includes it. 0.19.0 adds no tables; it stores order-line meta `_supermall_unit_c
 dashboard addresses on the next page view and sets it back to "no". If `/dashboard/earnings/` shows "page not found"
 after an install, visiting Settings → Permalinks and saving (no change) rebuilds them too.
 
+**Since core 0.21.0** no new tables or migrations. New admin page WooCommerce → Supplier review; product imports
+accept the "Supplier" and "Supplier cost" columns (see `docs/import/README.md`).
+
 ## Product imports on live (from Phase 4 step 6)
 Follow `docs/import/README.md`. Rules: every file passes `scripts/check-import.php` first; new products
 arrive as drafts with one batch tag per file; before the first large import, confirm a recent site backup

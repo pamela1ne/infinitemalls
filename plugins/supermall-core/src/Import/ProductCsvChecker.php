@@ -16,6 +16,8 @@ declare( strict_types=1 );
 
 namespace Supermall\Import;
 
+use Supermall\Admin\ReviewRules;
+
 /**
  * Pure validation: no WordPress calls, so it runs in tests and from the command line.
  */
@@ -63,8 +65,16 @@ final class ProductCsvChecker {
 		'Parent',
 		'Position',
 		'Brands',
+		'Supplier',
+		'Supplier cost',
 		self::BATCH_COLUMN,
 	);
+
+	/**
+	 * Hidden fields an import must never write directly: prices and costs go through their own columns (costs are
+	 * logged), supplier links through the Supplier column.
+	 */
+	private const PROTECTED_META = '/^Meta: _(supermall_|sm_supplier|price$|regular_price$|sale_price$|dokan)/i';
 
 	private const MONEY = '/^\d+(\.\d{1,2})?$/';
 
@@ -121,6 +131,7 @@ final class ProductCsvChecker {
 			$this->check_prices( $line, $row, $type, $mode );
 			$this->check_stock_and_size( $line, $row );
 			$this->check_images( $line, $row, $type );
+			$this->check_supplier( $line, $row, $type );
 			$values = $this->check_attributes( $line, $row, $type, $attributes );
 
 			if ( self::MODE_NEW === $mode ) {
@@ -228,6 +239,10 @@ final class ProductCsvChecker {
 	private function check_headers( array $headers, array $attributes, string $mode ): void {
 		foreach ( $headers as $header ) {
 			if ( '' === $header || in_array( $header, self::KNOWN_COLUMNS, true ) || preg_match( '/^Attribute \d+ /', $header ) ) {
+				continue;
+			}
+			if ( 1 === preg_match( self::PROTECTED_META, $header ) ) {
+				$this->add( Issue::ERROR, 1, $header, 'This hidden field must not be imported directly. Use the Regular price, Sale price, Supplier and Supplier cost columns instead, so changes are checked and logged.' );
 				continue;
 			}
 			if ( str_starts_with( $header, 'Meta: ' ) ) {
@@ -470,6 +485,22 @@ final class ProductCsvChecker {
 
 		if ( '' !== $sale && preg_match( self::MONEY, $sale ) && preg_match( self::MONEY, $regular ) && (float) $sale >= (float) $regular ) {
 			$this->add( Issue::ERROR, $line, 'Sale price', 'Sale price must be lower than the regular price.' );
+		}
+	}
+
+	/**
+	 * Supplier and supplier cost.
+	 *
+	 * @param int                   $line Row.
+	 * @param array<string, string> $row  Values.
+	 * @param string                $type Type.
+	 */
+	private function check_supplier( int $line, array $row, string $type ): void {
+		$supplier = $row['Supplier'] ?? '';
+		$cost     = $row['Supplier cost'] ?? '';
+		$problem  = ReviewRules::row_problem( $type, $supplier, $cost );
+		if ( '' !== $problem['message'] ) {
+			$this->add( Issue::ERROR, $line, $problem['column'], $problem['message'] );
 		}
 	}
 

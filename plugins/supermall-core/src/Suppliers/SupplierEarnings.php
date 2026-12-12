@@ -249,7 +249,7 @@ final class SupplierEarnings {
 		$current  = EarningsRules::month_of( time(), wp_timezone() );
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view of the supplier's own data.
 		$month = EarningsRules::month( isset( $_GET['month'] ) ? sanitize_text_field( wp_unslash( $_GET['month'] ) ) : '' );
-		$page  = isset( $_GET['pagenum'] ) ? max( 1, absint( $_GET['pagenum'] ) ) : 1;
+		$page  = isset( $_GET['pagenum'] ) ? max( 1, (int) sanitize_text_field( wp_unslash( $_GET['pagenum'] ) ) ) : 1;
 		// phpcs:enable
 		$this_month  = $summary['months'][ $current ] ?? EarningsRules::empty_total();
 		$any_missing = (int) $summary['preparing']['missing'] + (int) $summary['delivered']['missing'] > 0;

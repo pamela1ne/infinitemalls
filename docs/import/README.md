@@ -52,7 +52,13 @@ select all → **Bulk actions: Move to Trash** → Apply. Their sizes go to the 
 | Images | Photo links, separated by commas; the first is the main photo. See "Photos". | |
 | Parent | Only on `variation` rows: the SKU of the main product. | `BMEG-INT2000` |
 | Attribute 1–3 name / value(s) / visible / global | Product details used by the shop filters. See "Sizes" and `allowed-values.md`. Set **global** to `1` and **visible** to `1`. | `Bird Stage` / `Grower` / `1` / `1` |
+| Supplier | The supplier's **username** (Dokan → Vendors), on simple and main (`variable`) rows only; sizes follow their main product. Leave empty to keep the product with the store. A username that is not a supplier stops that row with a message. Every change is in WooCommerce → Supplier review → Change log. | `test-supplier-alpha` |
+| Supplier cost | What the supplier is paid per item, pesos as a number only. On simple and **size** (`variation`) rows, not on main rows of products with sizes. Optional. It replaces the approved cost and is logged as "Cost set by admin" (note "import"); it applies to new orders only. | `700` or `700.50` |
 | Meta: _sm_import_batch | The same tag on every row of a file: lower-case letters, numbers and dashes. It lets you find or undo this import later. | `2026-12-feeds-1` |
+
+Hidden fields for prices, costs or suppliers (for example `Meta: _price`, `Meta: _supermall_cost`,
+`Meta: _dokan_vendor_id`) are refused by the checker: use the columns above, so changes are checked and logged.
+The same two columns appear in **Products → Export**, so an exported file can be edited and imported back.
 
 ### Sizes (bag sizes, and later colours etc.)
 
