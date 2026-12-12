@@ -187,6 +187,16 @@ Notified ─► Accept (or reject with reason ─► admin reassigns/cancels lin
 Failed delivery ─► re-attempt or return-to-sender ─► restock or write-off ─► customer refund
 ```
 
+### Customer tracking (built Phase 7 step 2, core 0.24.0)
+The customer sees one "Delivery" section on their order page (`Orders\CustomerTracking`, rules in
+`Orders\TrackingRules`): overall progress (Being prepared / Partly shipped / Shipped / Delivered) and every parcel of
+every supplier part as one list, numbered in sending order ("Parcel 1 of 3" once nothing is still being prepared), with
+courier, tracking number and On the way / Delivered. No supplier, sub-order number or which-supplier-sent-what.
+Each new parcel fires `supermall_parcel_added` (sub-order ID, tracking) → customer email "A parcel from your order is on
+its way" (`Orders\ParcelShippedEmail`, a WooCommerce email the owner can switch off or reword). WooCommerce's
+completed email says "delivered" unless the owner saved their own subject/heading. Tracking links: only for courier
+pages the owner confirms (`TrackingRules::TRACKING_URLS`, empty for now).
+
 ### Status sync
 Parent order status is derived from its shipments: all shipped → "shipped"; some →
 "partially shipped" (custom status); all delivered → "completed". Each change goes to the

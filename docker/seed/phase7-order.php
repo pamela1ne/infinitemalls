@@ -33,7 +33,7 @@ $supermall_address = array(
 	'address_1'  => '12 Sampaguita St',
 	'address_2'  => 'Brgy. San Antonio',
 	'city'       => 'Makati',
-	'state'      => 'MNL',
+	'state'      => '00',
 	'postcode'   => '1203',
 	'country'    => 'PH',
 );

@@ -71,6 +71,10 @@ isolation suite (`tests/e2e/isolation.js`).
 order meta `_supermall_parcels` on supplier sub-orders. If the plugin is ever deactivated, orders in "Shipped" keep
 that status but WooCommerce no longer lists it: move them to Processing or Completed first.
 
+**Since core 0.24.0** no new tables or migrations. New customer email "Parcel on its way" (WooCommerce → Settings →
+Emails, on by default). The completed email's default subject and heading now say "delivered"; text the owner saves
+there is kept. After deploy, check WooCommerce → Settings → Emails lists "Parcel on its way".
+
 ## Product imports on live (from Phase 4 step 6)
 Follow `docs/import/README.md`. Rules: every file passes `scripts/check-import.php` first; new products
 arrive as drafts with one batch tag per file; before the first large import, confirm a recent site backup

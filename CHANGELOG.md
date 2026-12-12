@@ -2,6 +2,20 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-12: Phase 7 step 2 (customer tracking), core 0.24.0 (not live yet)
+### Added
+- Customer order page (My Account → order, order received): "Delivery" section with progress and every parcel
+  ("Parcel 1 of 3", courier, tracking number, On the way / Delivered); never a supplier or sub-order
+  (`Orders\CustomerTracking`, `Orders\TrackingRules`, `assets/css/customer-tracking.css`).
+- Customer email "Parcel on its way" (`Orders\ParcelShippedEmail`, templates `emails/customer-parcel-shipped.php`
+  + plain), one per parcel, listed in WooCommerce → Settings → Emails. New action `supermall_parcel_added`.
+- 5 PHPUnit tests; `phase7.js` 14 → 21 checks (19 without screenshots).
+### Changed
+- WooCommerce completed email: subject "Your {site_title} order #{order_number} has been delivered", heading "Your
+  order has been delivered", body "Your order has been delivered. We hope you enjoy it." Owner-saved subject or
+  heading wins.
+- Test seed `phase7-order.php` uses province code `00` (Metro Manila) instead of the invalid `MNL`.
+
 ## 2026-12-12: Phase 7 step 1 (shipping), core 0.23.0 (live 2026-12-12)
 ### Added
 - Order status "Shipped" (`Orders\ShippedStatus`): after Processing, counts as paid; kept out of Dokan's

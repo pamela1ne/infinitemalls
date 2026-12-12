@@ -1,0 +1,12 @@
+/* Customer order page: "Delivery" section (Phase 7 step 2). */
+.supermall-tracking { margin: 0 0 2em; }
+.supermall-tracking__progress { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; }
+.supermall-tracking__badge { display: inline-block; padding: .15em .7em; border-radius: 999px; font-size: .9em; background: #fff4d6; color: #6b4e00; }
+.supermall-tracking__badge--partly_shipped,
+.supermall-tracking__badge--shipped { background: #e3efff; color: #0b3d91; }
+.supermall-tracking__badge--delivered { background: #e2f5e7; color: #14532d; }
+.supermall-tracking__parcels { list-style: none; margin: 1em 0; padding: 0; display: grid; gap: .75em; }
+.supermall-tracking__parcel { border: 1px solid rgba(0, 0, 0, .15); border-radius: 8px; padding: .75em 1em; overflow-wrap: anywhere; }
+.supermall-tracking__state { float: right; font-size: .9em; }
+.supermall-tracking__parcel code { font-size: 1em; background: none; padding: 0; }
+.supermall-tracking__help { font-size: .9em; }

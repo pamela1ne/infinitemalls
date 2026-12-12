@@ -5,6 +5,9 @@
  * corrects tracking until delivered, prints a packing slip without prices, then marks it delivered; a main-order
  * status change never overwrites a supplier's progress (step 0 finding F2); the other supplier and customers
  * cannot do any of it; the admin order screen shows the parcels; phone layout.
+ * Step 2 (customer tracking): the customer's order page shows one "Delivery" section for the whole order (progress,
+ * "Parcel 1 of 2", courier, tracking number) without suppliers or sub-orders; an email per parcel; the completed
+ * email says "delivered".
  */
 const { chromium, devices } = require( 'playwright' );
 const { execSync } = require( 'child_process' );
@@ -50,6 +53,12 @@ async function req( who, method, p, form ) {
 const status = ( id ) => wpEval( `echo wc_get_order(${ id })->get_status();` );
 const parcels = ( id ) => JSON.parse( wpEval( `echo wp_json_encode( wc_get_order(${ id })->get_meta("_supermall_parcels") ?: [] );` ) );
 const audits = ( id, action ) => Number( wpEval( `global $wpdb; echo (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}supermall_audit WHERE object_id = %d AND action = %s", ${ id }, "${ action }" ) );` ) );
+const sh = ( cmd ) => execSync( cmd, { encoding: 'utf8', stdio: [ 'pipe', 'pipe', 'ignore' ] } ).trim();
+const mailFiles = () => sh( "docker exec supermall-wordpress-1 sh -c 'ls wp-content/uploads/mail-capture 2>/dev/null | sort'" ).split( '\n' ).filter( Boolean );
+const readMail = ( f ) => JSON.parse( sh( `docker exec supermall-wordpress-1 cat wp-content/uploads/mail-capture/${ f }` ) );
+const newMail = ( before, to ) => mailFiles().filter( ( f ) => ! before.includes( f ) ).map( readMail ).filter( ( m ) => [].concat( m.to ).join( ',' ) === to );
+const CUSTOMER_EMAIL = 'ship-tester@example.test';
+const SUPPLIER_LEAKS = [ 'Alpha Test Supplier', 'Beta Test Supplier', 'test-supplier', 'Sold by', 'Ref.' ];
 const flag = ( loc, key ) => new URL( loc, BASE ).searchParams.get( key );
 
 ( async () => {
@@ -59,6 +68,23 @@ const flag = ( loc, key ) => new URL( loc, BASE ).searchParams.get( key );
 	const B = session( 3, [ 'supermall_parcel_' + O.alpha, 'supermall_parcel_' + O.beta ] );
 	const C = session( Number( wp( 'user get e2e-customer --field=ID' ) ) );
 	const ADMIN = session( 1 );
+	wpEval( `$o = wc_get_order(${ O.order }); $o->set_customer_id(${ Number( wp( 'user get e2e-customer --field=ID' ) ) }); $o->save();` );
+	const custView = `/my-account/view-order/${ O.order }/`;
+	const delivery = async () => {
+		const r = await req( C, 'GET', custView );
+		assert.strictEqual( r.status, 200, 'customer order page ' + r.status );
+		const m = /<section class="supermall-tracking"[\s\S]*?<\/section>/.exec( r.text );
+		assert( m, 'no Delivery section' );
+		for ( const leak of SUPPLIER_LEAKS.concat( [ `#${ O.alpha }`, `#${ O.beta }`, `view-order/${ O.alpha }`, `view-order/${ O.beta }` ] ) ) {
+			assert( ! r.text.includes( leak ), 'customer page shows ' + leak );
+		}
+		return m[ 0 ];
+	};
+	const noLeak = ( mail ) => {
+		for ( const leak of SUPPLIER_LEAKS.concat( [ `#${ O.alpha }`, `#${ O.beta }` ] ) ) {
+			assert( ! mail.message.includes( leak ), 'email shows ' + leak );
+		}
+	};
 	const view = `/dashboard/orders/?order_id=${ O.alpha }`;
 	const ship = ( who, nonceFor, fields ) => req( who, 'POST', view, {
 		supermall_parcel_order: String( O.alpha ), _supermall_parcel_nonce: who.nonces[ 'supermall_parcel_' + nonceFor ], supermall_parcel_index: '', ...fields,
@@ -95,6 +121,13 @@ const flag = ( loc, key ) => new URL( loc, BASE ).searchParams.get( key );
 		assert.strictEqual( status( O.alpha ), 'processing' );
 	} );
 
+	await check( 'customer, before anything is sent: "Being prepared", no parcels', async () => {
+		const d = await delivery();
+		assert( /Being prepared/.test( d ), 'progress' );
+		assert( ! /supermall-tracking__parcel/.test( d ), 'parcels listed' );
+	} );
+
+	let mailBefore = mailFiles();
 	await check( 'first parcel (more to follow): saved, logged, order still To prepare ("partly shipped")', async () => {
 		const logs = audits( O.alpha, 'parcel_added' );
 		const r = await ship( A, O.alpha, { courier: 'jnt', tracking: ' jt 1234 5678 ' } );
@@ -107,6 +140,26 @@ const flag = ( loc, key ) => new URL( loc, BASE ).searchParams.get( key );
 		assert( /Parcel 1 sent by the supplier: J&T Express, JT12345678/.test( wpEval( `echo implode("|", array_map(fn($n)=>$n->content, wc_get_order_notes(["order_id"=>${ O.alpha }])));` ) ), 'no order note' );
 		const dup = await ship( A, O.alpha, { courier: 'lbc', tracking: 'jt12345678' } );
 		assert.strictEqual( flag( dup.location, 'supermall_parcel_error' ), 'duplicate' );
+	} );
+
+	await check( 'customer gets one "parcel on its way" email: order number, courier, tracking, more to follow; no supplier', async () => {
+		const mails = newMail( mailBefore, CUSTOMER_EMAIL );
+		assert.strictEqual( mails.length, 1, mails.length + ' customer emails' );
+		const m = mails[ 0 ];
+		assert( m.subject.includes( `order #${ O.number } is on its way` ), 'subject: ' + m.subject );
+		for ( const want of [ 'J&amp;T Express', 'JT12345678', 'Parcel 1', 'more than one parcel', `#${ O.number }` ] ) {
+			assert( m.message.includes( want ), 'email missing ' + want );
+		}
+		assert( ! m.message.includes( 'Parcel 1 of' ), 'says "of" while more follow' );
+		noLeak( m );
+		const all = mailFiles().filter( ( f ) => ! mailBefore.includes( f ) ).map( readMail ).filter( ( x ) => /is on its way/.test( x.subject ) );
+		assert.strictEqual( all.length, 1, 'parcel email sent to others too' );
+	} );
+
+	await check( 'customer order page: "Partly shipped", Parcel 1 with courier and tracking; no supplier or sub-order', async () => {
+		const d = await delivery();
+		assert( /Partly shipped/.test( d ), 'progress' );
+		assert( /Parcel 1</.test( d ) && d.includes( 'J&amp;T Express' ) && d.includes( 'JT12345678' ) && /On the way/.test( d ), 'parcel 1' );
 	} );
 
 	await check( 'last parcel ("other" courier): order becomes Shipped; listed under Shipped, not To prepare', async () => {
@@ -215,6 +268,19 @@ const flag = ( loc, key ) => new URL( loc, BASE ).searchParams.get( key );
 		} );
 		await p.goto( BASE + view + '&supermall_slip=1' );
 		await p.screenshot( { path: path.join( SHOTS, 'packing-slip-phone.png' ), fullPage: true } );
+		const cctx = await b.newContext( { ...devices[ 'iPhone 13' ] } );
+		await cctx.addCookies( C.cookie.split( '; ' ).map( ( c ) => {
+			const [ n, v ] = c.split( /=(.*)/s );
+			return { name: n, value: v, url: BASE };
+		} ) );
+		const cp = await cctx.newPage();
+		await check( 'phone: customer order page with parcels has no sideways scrolling', async () => {
+			await cp.goto( BASE + custView );
+			await cp.locator( '.supermall-tracking' ).screenshot( { path: path.join( SHOTS, 'customer-tracking-phone.png' ) } );
+			await cp.screenshot( { path: path.join( SHOTS, 'customer-order-phone.png' ), fullPage: true } );
+			const wide = await cp.evaluate( () => document.documentElement.scrollWidth - window.innerWidth );
+			assert( wide <= 1, 'scrolls sideways by ' + wide );
+		} );
 		await b.close();
 	}
 
@@ -229,6 +295,51 @@ const flag = ( loc, key ) => new URL( loc, BASE ).searchParams.get( key );
 		assert.strictEqual( flag( fix.location, 'supermall_parcel_error' ), 'status', 'correction accepted after delivery' );
 		assert.strictEqual( parcels( O.alpha )[ 0 ].tracking, 'NVPH0001234' );
 		assert.strictEqual( status( O.order ), 'processing', 'main order completed while beta\'s part is not delivered' );
+	} );
+
+	await check( 'last part sent: email says "Parcel 3 of 3", last parcel; page "Shipped", all parcels numbered "of 3"', async () => {
+		const B2 = session( 3, [ 'supermall_parcel_' + O.beta ] );
+		mailBefore = mailFiles();
+		const r = await req( B2, 'POST', `/dashboard/orders/?order_id=${ O.beta }`, {
+			supermall_parcel_order: String( O.beta ), _supermall_parcel_nonce: B2.nonces[ 'supermall_parcel_' + O.beta ], supermall_parcel_index: '', courier: 'flash', tracking: 'TH0123456789', last_parcel: '1',
+		} );
+		assert.strictEqual( flag( r.location, 'supermall_done' ), 'shipped' );
+		const mails = newMail( mailBefore, CUSTOMER_EMAIL );
+		assert.strictEqual( mails.length, 1, mails.length + ' customer emails' );
+		for ( const want of [ 'Parcel 3 of 3', 'Flash Express', 'TH0123456789', 'last parcel' ] ) {
+			assert( mails[ 0 ].message.includes( want ), 'email missing ' + want );
+		}
+		noLeak( mails[ 0 ] );
+		const d = await delivery();
+		assert( /Shipped</.test( d ) && /Everything is on its way/.test( d ), 'progress' );
+		for ( const want of [ 'Parcel 1 of 3', 'Parcel 2 of 3', 'Parcel 3 of 3', 'NVPH0001234', 'LM-998877', 'Lalamove', 'TH0123456789' ] ) {
+			assert( d.includes( want ), 'page missing ' + want );
+		}
+		assert( /Delivered/.test( d ), 'delivered parcels not marked' );
+	} );
+
+	await check( 'everything delivered: order completed, "Delivered" on the page, completed email says delivered', async () => {
+		const page = await req( B, 'GET', `/dashboard/orders/?order_id=${ O.beta }` );
+		const nonce = ( /name="_supermall_nonce" value="([^"]+)"/.exec( page.text ) || [] )[ 1 ];
+		assert( nonce, 'no delivered form for beta' );
+		mailBefore = mailFiles();
+		const r = await req( B, 'POST', `/dashboard/orders/?order_id=${ O.beta }`, { supermall_complete_order: String( O.beta ), _supermall_nonce: nonce } );
+		assert.strictEqual( r.status, 302 );
+		assert.strictEqual( status( O.order ), 'completed', 'main order not completed' );
+		const d = await delivery();
+		assert( /Everything has been delivered/.test( d ), 'progress' );
+		const mails = newMail( mailBefore, CUSTOMER_EMAIL );
+		assert.strictEqual( mails.length, 1, mails.length + ' customer emails' );
+		const m = mails[ 0 ];
+		assert( m.subject.includes( `order #${ O.number } has been delivered` ), 'subject: ' + m.subject );
+		assert( m.message.includes( 'Your order has been delivered' ), 'heading/body' );
+		assert( ! /on its way|finished processing/i.test( m.subject + m.message ), 'old wording' );
+		noLeak( m );
+	} );
+
+	await check( 'completed email: the owner\'s own subject and heading (WooCommerce → Settings → Emails) are kept', async () => {
+		const out = wpEval( `update_option("woocommerce_customer_completed_order_settings", ["enabled"=>"yes","subject"=>"Owner subject {order_number}","heading"=>"Owner heading"]); $e = WC()->mailer()->get_emails()["WC_Email_Customer_Completed_Order"]; $e->init_settings(); $e->object = wc_get_order(${ O.order }); $e->placeholders["{order_number}"] = $e->object->get_order_number(); echo $e->get_subject() . "|" . $e->get_heading(); delete_option("woocommerce_customer_completed_order_settings");` );
+		assert.strictEqual( out, `Owner subject ${ O.number }|Owner heading` );
 	} );
 
 	const failed = results.filter( ( r ) => r[ 0 ] !== 'PASS' );

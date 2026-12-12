@@ -129,6 +129,13 @@ final class SupplierShipping {
 				$order->update_status( $next, __( 'Everything sent by the supplier.', 'supermall-core' ) );
 				$done = 'shipped';
 			}
+			/**
+			 * A supplier sent a new parcel (after the status change, so "more to follow" is current).
+			 *
+			 * @param int    $order_id Supplier part (sub-order) or unsplit order ID.
+			 * @param string $tracking Tracking number of the new parcel.
+			 */
+			do_action( 'supermall_parcel_added', $order_id, (string) $new['tracking'] );
 		}
 		self::back( $order_id, array( 'supermall_done' => $done ) );
 	}
