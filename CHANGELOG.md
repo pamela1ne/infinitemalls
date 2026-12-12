@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-12: Phase 6 step 5 (supplier earnings), core 0.20.0 (local, not on live)
+## 2026-12-12: Phase 6 step 5 (supplier earnings), core 0.20.0 (live 2026-12-12)
 ### Added
 - `Suppliers\SupplierEarnings` + `Suppliers\EarningsRules`: supplier Earnings page (menu after Orders): being
   prepared, delivered this month, delivered all time, delivered by month, and each month's orders; amounts are the
