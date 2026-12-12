@@ -13,7 +13,7 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
   data, Integra bag sizes/prices/stage/form/photos (conversion file for IDs 29–33)
 - **Phase 5** Cart, checkout, payments, accounts: `OPEN, waiting on owner` (delivery fees, PayMongo account, customer-service email, legal pages); everything else done and live
 - **Phase 6** Supplier dashboards: `DONE`, approved by owner 2026-12-12 ("yes"); steps 0–7 live (core 0.15.0–0.22.0)
-- **Phase 7** Orders, fulfilment, logistics, settlements: `PROPOSED` 2026-12-12, waiting for owner approval and decisions (below)
+- **Phase 7** Orders, fulfilment, logistics, settlements: `IN PROGRESS`, plan approved 2026-12-12 ("yes"); decisions D4, return window, who marks delivered, courier list still to answer (needed before steps 1/4/5)
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
 - **Theme:** Supermall 0.8.0 (custom block theme) · **Plugin:** supermall-core 0.22.0 (migrations 0001–0016), live 2026-12-12
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
@@ -88,7 +88,7 @@ hidden above the cap; PayMongo sandbox on live: successful card and GCash test p
 cancelled → not paid and retryable, repeated webhook doesn't double-process; no card data on our servers; My Account
 usable on mobile and by keyboard; PHPCS/PHPUnit/Playwright pass; no live PHP errors.
 
-## Phase 7 plan: Orders, fulfilment, logistics, settlements (proposed 2026-12-12)
+## Phase 7 plan: Orders, fulfilment, logistics, settlements (approved 2026-12-12, owner "yes")
 **Starting point:** customers place one order; Dokan splits it into one sub-order per supplier (hidden from customers).
 Suppliers see their paid sub-orders and can only "Mark as delivered". Customers see no shipping progress. Refunds are
 WooCommerce's own admin refund. Supplier earnings are shown but nothing is settled or paid. No courier API access
@@ -188,6 +188,11 @@ supplier testing is local; live gets code only after tests pass.
 orders and earnings (ISO-1–3 automated, passing); retail prices can only be changed by admins; customer email and
 payment details never reach suppliers; supplier dashboard usable on phone and desktop; Two Factor enforced for
 suppliers; PHPCS, PHPUnit, e2e and isolation tests pass; no live PHP errors after each deploy.
+
+### Phase 7 progress
+| Step | Status | Notes |
+|---|---|---|
+| 0. Check and close gaps | ✅ Done 2026-12-12 (code reading + local experiment; nothing changed, nothing deployed) | Dokan Lite 5.3.8 / WooCommerce 11.3.2, two-supplier COD test order 2498 (local). **F1 refunds (money, important):** a refund made on the customer's order (where an admin refunds) is **not** passed to the supplier sub-orders (Dokan skips "parent order" refunds; Pro would handle them). Order 2498: ₱199 refunded on the main order, alpha's sub-order still shows 0 refunded, so **supplier earnings would not drop** and a later settlement would overpay. No live orders yet, so nothing affected. Fix in step 4: an admin refund on the main order is copied to the right supplier sub-order (items and quantities), tested to the centavo. **F2 statuses:** Dokan copies a main-order status to every sub-order when it does not know the status (`is_status_change_allowed` lets unknown statuses through). A new "Shipped" status on the main order would mark every supplier's part shipped, and moving the main order back to "Processing" would undo a supplier's "Shipped". Fix in step 1: register the new status in Dokan's whitelist filter (`dokan_sub_order_status_update_whitelist`) so main-order changes never overwrite parcel progress. **F3 rollup:** the main order becomes Completed only when every sub-order is Completed (checked); an admin completing the main order completes every sub-order (counts as delivered for earnings; admin-only, logged by WooCommerce). **F4 emails:** customer gets one "received" email, a "partially refunded" email and, when everything is completed, WooCommerce's completed email, whose subject reads "…is on its way!", wrong once Completed means delivered → reword in step 2 ("delivered"); no email on any in-between status today. Suppliers get "new order" and "now complete" emails for their own sub-order only. **F5 tracking:** Dokan Lite's own tracking box only adds an order note (blocked for suppliers in Phase 6); no shipment data model in Lite → our own, stored on the sub-order. **F6 courier links:** couriers' public tracking addresses can't be checked from this environment; step 2 shows courier + number, links only for addresses the owner confirms. **F7 paid statuses:** the new status must count as paid for WooCommerce (paid statuses, reports) and for our order list, earnings and cost snapshot rules (they only know Processing/Completed); covered in step 1 with tests |
 
 ### Phase 6 progress
 | Step | Status | Notes |
@@ -403,6 +408,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 ## Decision log
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-12 | Phase 7 plan approved | Owner "yes"; the four Phase 7 decisions not yet answered |
 | 2026-12-12 | Phase 6 approved as complete | Owner "yes" after review summary; steps 0–7 live |
 | 2026-12-11 | D2: supplier pay = cost price × quantity (not Dokan's retail − commission) | Owner choice (recommended): suppliers never see retail prices; margin protected |
 | 2026-12-11 | D6: supplier cost changes need admin approval; old cost applies until approved | Owner choice (recommended): no surprise margin changes; every change logged |
