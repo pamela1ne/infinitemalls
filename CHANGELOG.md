@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-12: Phase 6 step 6 (admin tools), core 0.21.0 (local, not on live)
+## 2026-12-12: Phase 6 step 6 (admin tools), core 0.21.0 (live 2026-12-12)
 ### Added
 - WooCommerce → Supplier review (`Admin\SupplierReview`, `Admin\ReviewRules`): new products waiting for review;
   cost changes with Approve / Reject and margin; margins list (missing cost first, lowest margin, filters); change

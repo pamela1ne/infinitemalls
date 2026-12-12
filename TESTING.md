@@ -113,6 +113,7 @@ No application code exists yet, so there are no functional tests.
 | Negative run, step 6 nonce check removed: approval check fails ("request without a valid nonce not refused") | local, Playwright | ✅ (test proves the check) |
 | Found in testing (step 6): `pagenum=-3` opened page 3 (`absint`), also on supplier Orders and Earnings → page 1 now | local | ❌ → fixed |
 | Regression after step 6 (after the last fixes, run after a container restart): Phase 5 e2e 10/10, privacy probe PASS, Phase 6 27/27, smoke PASS, PHPCS clean | local | ✅ |
+| Live after core 0.21.0 (owner "go" 2026-12-12): ZIP sha256 85c63abf…, installed and active; no PHP errors, no 404/429/5xx (15-min window). WooCommerce → Supplier review not opened on live yet (connector can't view wp-admin) | live, logs | ✅ |
 | Re-run on WooCommerce 11.3.2 (local updated to match live): Phase 5 10/10, privacy PASS, Phase 6 17/17, smoke PASS, PHPUnit 152/839 | local | ✅ |
 | Live after core 0.18.0 (owner "go" 2026-12-11): installed and active; no PHP errors, no 404/429/5xx (15-min window). Migration 0015 runs on the next site request (not readable via the connector). No supplier accounts on live, so supplier screens are not exercised there yet | live, logs | ✅ |
 | Live after core 0.5.0 + theme 0.6.0: Poultry & Farm Supplies + 5 subcategories and brand B-MEG present (REST); no PHP errors, no 404/5xx | live REST + logs | ✅ (attribute terms not exposed to the connector; owner can see them in Products → Attributes) |
