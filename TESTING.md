@@ -127,6 +127,7 @@ No application code exists yet, so there are no functional tests.
 | Found in testing (step 1): `sanitize_text_field` turned `<script>1234567` into a valid-looking `1234567` and saved it → tracking and courier names are now checked as typed | local | ❌ → fixed |
 | Negative run, step 1 Dokan status fix off: F2 check fails ("main shipped copied to the part not yet sent") | local | ✅ (test proves the fix) |
 | Regression after Phase 7 step 1 (`tests/e2e/run.sh`): Phase 5 10/10, privacy PASS, Phase 6 27/27, isolation 29/29, Phase 7 13/13 (screenshots off), smoke PASS; PHPUnit 242/1105, PHPCS clean | local | ✅ |
+| Live after core 0.23.0 (owner "yes" 2026-12-12): ZIP sha256 8103ef94…, installed and active; no PHP errors, no 404/429/5xx (15-min window). No migrations | live, logs | ✅ |
 | Re-run on WooCommerce 11.3.2 (local updated to match live): Phase 5 10/10, privacy PASS, Phase 6 17/17, smoke PASS, PHPUnit 152/839 | local | ✅ |
 | Live after core 0.18.0 (owner "go" 2026-12-11): installed and active; no PHP errors, no 404/429/5xx (15-min window). Migration 0015 runs on the next site request (not readable via the connector). No supplier accounts on live, so supplier screens are not exercised there yet | live, logs | ✅ |
 | Live after core 0.5.0 + theme 0.6.0: Poultry & Farm Supplies + 5 subcategories and brand B-MEG present (REST); no PHP errors, no 404/5xx | live REST + logs | ✅ (attribute terms not exposed to the connector; owner can see them in Products → Attributes) |

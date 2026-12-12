@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-12: Phase 7 step 1 (shipping), core 0.23.0 (local, not live)
+## 2026-12-12: Phase 7 step 1 (shipping), core 0.23.0 (live 2026-12-12)
 ### Added
 - Order status "Shipped" (`Orders\ShippedStatus`): after Processing, counts as paid; kept out of Dokan's
   main-to-sub-order status copying.
