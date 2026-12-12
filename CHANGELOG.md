@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-12: Phase 6 step 7 (isolation tests), core 0.22.0 (local, not live)
+## 2026-12-12: Phase 6 step 7 (isolation tests), core 0.22.0 (live 2026-12-12)
 ### Added
 - `tests/e2e/isolation.js` (29 checks, run by `tests/e2e/run.sh`): two test suppliers try to reach each other's
   products, photos, sizes, orders, customers and earnings through pages, AJAX, REST and wp-admin with valid nonces;
