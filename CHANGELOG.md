@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-12: Phase 7 step 3 (status sync, fulfilment), core 0.25.0 (not live yet)
+## 2026-12-12: Phase 7 step 3 (status sync, fulfilment), core 0.25.0 (live 2026-12-12)
 ### Added
 - `Orders\StatusSync` + `Orders\FulfilmentRules`: the customer's order becomes Shipped when every active supplier
   part is sent and Completed when every active part is delivered (cancelled/refunded parts ignored); back to
