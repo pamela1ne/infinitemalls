@@ -5,14 +5,15 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 
 ---
 
-## Current status (2026-12-11)
+## Current status (2026-12-12)
 - **Phase 1** Environment, requirements, architecture: `DONE`, approved by owner 2026-12-09
 - **Phase 2** Foundation: `DONE`, approved 2026-12-09 (exceptions listed below)
 - **Phase 3** Design system & storefront: `DONE`, approved 2026-12-09 ("change it then proceed to building", with redesign)
 - **Phase 4** Catalogue & search: `DONE`, owner moved on 2026-12-11 ("go to phase 5"). Carried over (owner): real product
   data, Integra bag sizes/prices/stage/form/photos (conversion file for IDs 29–33)
 - **Phase 5** Cart, checkout, payments, accounts: `OPEN, waiting on owner` (delivery fees, PayMongo account, customer-service email, legal pages); everything else done and live
-- **Phase 6** Supplier dashboards: `IN PROGRESS`, all 8 steps (0–7) built, tested and live 2026-12-12; **waiting for owner review/approval**
+- **Phase 6** Supplier dashboards: `DONE`, approved by owner 2026-12-12 ("yes"); steps 0–7 live (core 0.15.0–0.22.0)
+- **Phase 7** Orders, fulfilment, logistics, settlements: `PROPOSED` 2026-12-12, waiting for owner approval and decisions (below)
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
 - **Theme:** Supermall 0.8.0 (custom block theme) · **Plugin:** supermall-core 0.22.0 (migrations 0001–0016), live 2026-12-12
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
@@ -86,6 +87,61 @@ checkout, order page, My Account, emails), covered by automated tests; PH addres
 hidden above the cap; PayMongo sandbox on live: successful card and GCash test payments → order Processing, failed or
 cancelled → not paid and retryable, repeated webhook doesn't double-process; no card data on our servers; My Account
 usable on mobile and by keyboard; PHPCS/PHPUnit/Playwright pass; no live PHP errors.
+
+## Phase 7 plan: Orders, fulfilment, logistics, settlements (proposed 2026-12-12)
+**Starting point:** customers place one order; Dokan splits it into one sub-order per supplier (hidden from customers).
+Suppliers see their paid sub-orders and can only "Mark as delivered". Customers see no shipping progress. Refunds are
+WooCommerce's own admin refund. Supplier earnings are shown but nothing is settled or paid. No courier API access
+(each courier needs a merchant contract; none assumed). Payouts stay manual (bank / GCash / Maya, done by the owner
+outside the site); the site records them. Dokan's commission/withdraw ledger stays unused.
+
+**Steps (one at a time, each tested, deployed only with owner OK):**
+0. **Check and close gaps:** confirm in Dokan Lite 5.3.8 / WooCommerce 11.3.2 code how sub-order statuses roll up to
+   the customer's order, what emails fire, and what Dokan's own tracking notes do (blocked for suppliers in Phase 6).
+   Report findings before building.
+1. **Shipping a sub-order (supplier):** "To pack" → "Shipped" needs courier (pick list: J&T Express, LBC, Ninja Van,
+   Flash Express, Other) and tracking number; several parcels per sub-order allowed; then "Delivered". New
+   "Shipped" order status. Tracking can be corrected by the supplier until delivered; every change logged. Printable
+   **packing slip**: store branding, order number, delivery contact, items and quantities, **no prices**.
+2. **Customer tracking:** My Account order page and a "shipped" email show each parcel (courier, tracking number,
+   status) as "Parcel 1 of 2", never the supplier. Tracking link only where the courier's public tracking address is
+   confirmed; otherwise courier name + number. Order shows "Partly shipped" / "Shipped" / "Delivered".
+3. **Order status sync and admin fulfilment view:** customer's order follows its parcels (delivered when every
+   parcel is delivered); admin list of orders waiting to ship (oldest first, days waiting), late shipments, failed
+   delivery / returned to sender (admin sets these, customer told in plain words).
+4. **Cancellations and returns:** customer "Request cancellation" (before shipping) and "Request return" (within the
+   return window, reason + photos) on the order page; admin queue to approve/refuse; approved items refunded through
+   WooCommerce (COD and manual refunds recorded; PayMongo refunds when keys exist); supplier sees the cancelled or
+   returned items and their earnings drop; customer and supplier emails. No money is moved automatically.
+5. **Settlements:** weekly statement per supplier (D4): delivered items whose return window has ended, at cost
+   recorded at checkout × quantity, less refunds/returns; admin reviews, exports (CSV) and records the payout
+   (date, method, reference); statement locks once paid; later refunds carry to the next statement as a deduction.
+   Supplier sees statements and paid status on Earnings. Withholding tax (RR 16-2023) as a field off by default
+   until your accountant confirms.
+6. **Isolation and regression tests:** extend the isolation suite (another supplier's parcels, slips, statements,
+   return requests → refused; customer sees no supplier); e2e for ship → track → deliver → settle → pay, partial
+   shipment, cancellation, return, refund after payout.
+
+**Owner decisions needed:**
+- **D4 settlement timing:** weekly (recommended) or every two weeks; pay for items delivered and past the return window.
+- **Return window:** 7 days after delivery (recommended; confirm with lawyer for RA 7394) or other.
+- **Who marks "Delivered":** supplier (recommended, admin can correct) or admin only.
+- **Couriers to list** (suppliers book with their own courier accounts; no API).
+
+**Dependencies:** owner decisions above · courier contracts only if API tracking is wanted later (not in this phase) ·
+accountant for withholding tax · PayMongo keys for card/e-wallet refunds (COD/manual refunds work without).
+
+**Risks:** Dokan's sub-order → parent status rollup may conflict with the new statuses (step 0 verifies) · money
+logic (statements, refunds after payout) must be exact: unit-tested with edge cases, every change logged, nothing
+deleted · manual courier data entry errors (format checks, supplier can correct until delivered) · no staging:
+local tests first, live only with your OK · customer-facing pages must not reveal suppliers (tested).
+
+**Acceptance criteria:** a supplier can ship their own paid sub-orders with courier + tracking and print a packing
+slip without prices; the customer sees parcels and statuses on one order with no supplier shown; order status
+follows parcels; cancellation/return requests reach the admin and approved refunds reduce supplier earnings;
+weekly statements match cost × quantity less refunds to the centavo, lock when paid and carry later refunds forward;
+suppliers see only their own parcels, slips and statements (isolation tests); PHPCS, PHPUnit, e2e and isolation pass;
+no live PHP errors after each deploy.
 
 ## Phase 6 plan: Supplier dashboards (approved 2026-12-11, owner "yes")
 **Why now:** owner asked (2026-12-11) to plan Phase 6 while Phase 5's remaining items wait on owner input
@@ -336,7 +392,7 @@ Documentation-only phase. Environment probes recorded above; see TESTING.md §Ph
 | D1 | When to upgrade to Business | Before Phase 5 payment testing beyond sandbox (staging + real-time backups) |
 | ~~D2~~ | Supplier pay model | **Decided 2026-12-11 (owner):** supplier earns **cost price × qty**; Supermall keeps retail − cost |
 | D3 | Customer shipping fee | One fee per order from a central zone × weight table; Supermall absorbs extra parcels (unified-store feel). Alternative: fee per supplier parcel (like Shopee) |
-| D4 | Settlement timing | Weekly, for items delivered and past a 7-day return window |
+| D4 | Settlement timing | Weekly, for items delivered and past a 7-day return window (asked again with Phase 7 plan, 2026-12-12) |
 | D5 | Business registration status (DTI/SEC, BIR) | Required for PayMongo, couriers, invoicing; tell me what exists |
 | ~~D6~~ | Can suppliers edit their cost price freely? | **Decided 2026-12-11 (owner):** changes go to admin approval; old cost applies until approved |
 Defaults I'll use unless told otherwise: one supplier per product; COD on with ₱5,000 cap;
@@ -347,6 +403,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 ## Decision log
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-12 | Phase 6 approved as complete | Owner "yes" after review summary; steps 0–7 live |
 | 2026-12-11 | D2: supplier pay = cost price × quantity (not Dokan's retail − commission) | Owner choice (recommended): suppliers never see retail prices; margin protected |
 | 2026-12-11 | D6: supplier cost changes need admin approval; old cost applies until approved | Owner choice (recommended): no surprise margin changes; every change logged |
 | 2026-12-11 | Suppliers may propose new products; they stay "waiting for review" until the admin sets the retail price and publishes | Owner choice (recommended) |
