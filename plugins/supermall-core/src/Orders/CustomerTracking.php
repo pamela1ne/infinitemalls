@@ -27,6 +27,11 @@ final class CustomerTracking {
 	public const EMAIL_KEY = 'Supermall_Parcel_Shipped';
 
 	/**
+	 * Key of the delivery-problem email (step 3).
+	 */
+	public const PROBLEM_EMAIL_KEY = 'Supermall_Parcel_Problem';
+
+	/**
 	 * Hooks.
 	 */
 	public function register(): void {
@@ -34,6 +39,7 @@ final class CustomerTracking {
 		add_action( 'wp_enqueue_scripts', array( self::class, 'styles' ) );
 		add_filter( 'woocommerce_email_classes', array( self::class, 'email_classes' ) );
 		add_action( 'supermall_parcel_added', array( self::class, 'send_email' ), 10, 2 );
+		add_action( 'supermall_parcel_problem', array( self::class, 'send_problem_email' ), 10, 3 );
 		add_filter( 'woocommerce_email_subject_customer_completed_order', array( self::class, 'completed_subject' ), 10, 3 );
 		add_filter( 'woocommerce_email_heading_customer_completed_order', array( self::class, 'completed_heading' ), 10, 3 );
 		add_filter( 'gettext_woocommerce', array( self::class, 'completed_text' ), 10, 2 );
@@ -89,6 +95,33 @@ final class CustomerTracking {
 	}
 
 	/**
+	 * Plain-words explanation and next step for a delivery problem (order page and email). Kept out of the email
+	 * classes: those need WooCommerce's WC_Email, which is not loaded on every page.
+	 *
+	 * @param string $problem Problem key.
+	 */
+	public static function problem_text( string $problem ): string {
+		return 'returned' === $problem
+			? __( 'The courier could not deliver this parcel and is returning it to us. We will contact you to arrange a new delivery or a refund. You do not need to do anything yet.', 'supermall-core' )
+			: __( 'The courier tried to deliver this parcel but could not. They usually try again within a few days, so please keep your phone on and someone at the address if you can. If it still cannot be delivered, we will contact you.', 'supermall-core' );
+	}
+
+	/**
+	 * A parcel's state for the customer.
+	 *
+	 * @param array<string, mixed> $parcel Parcel (TrackingRules::parcels()).
+	 */
+	public static function parcel_state( array $parcel ): string {
+		if ( 'returned' === $parcel['problem'] ) {
+			return __( 'Returned to sender', 'supermall-core' );
+		}
+		if ( 'failed_attempt' === $parcel['problem'] ) {
+			return __( 'Delivery attempt failed', 'supermall-core' );
+		}
+		return $parcel['delivered'] ? __( 'Delivered', 'supermall-core' ) : __( 'On the way', 'supermall-core' );
+	}
+
+	/**
 	 * "Delivery" section on the customer's order page.
 	 *
 	 * @param mixed $order Order shown.
@@ -129,7 +162,7 @@ final class CustomerTracking {
 				printf(
 					'<li class="supermall-tracking__parcel"><strong>%1$s</strong> <span class="supermall-tracking__state">%2$s</span><br>%3$s: %4$s<br>%5$s: <code>%6$s</code><br><small>%7$s</small></li>',
 					esc_html( $title ),
-					esc_html( $parcel['delivered'] ? __( 'Delivered', 'supermall-core' ) : __( 'On the way', 'supermall-core' ) ),
+					esc_html( self::parcel_state( $parcel ) ),
 					esc_html__( 'Courier', 'supermall-core' ),
 					esc_html( $parcel['courier'] ),
 					esc_html__( 'Tracking number', 'supermall-core' ),
@@ -139,6 +172,9 @@ final class CustomerTracking {
 				);
 			}
 			echo '</ol>';
+			foreach ( array_unique( array_filter( array_column( $parcels, 'problem' ) ) ) as $problem ) {
+				echo '<p class="supermall-tracking__problem" role="status">' . esc_html( self::problem_text( (string) $problem ) ) . '</p>';
+			}
 			echo '<p class="supermall-tracking__help">' . esc_html__( 'Use the tracking number on the courier\'s website or app to follow your parcel.', 'supermall-core' ) . '</p>';
 		}
 		echo '</section>';
@@ -152,7 +188,8 @@ final class CustomerTracking {
 	 */
 	public static function email_classes( $emails ) {
 		if ( is_array( $emails ) && class_exists( '\WC_Email' ) ) {
-			$emails[ self::EMAIL_KEY ] = new ParcelShippedEmail();
+			$emails[ self::EMAIL_KEY ]         = new ParcelShippedEmail();
+			$emails[ self::PROBLEM_EMAIL_KEY ] = new ParcelProblemEmail();
 		}
 		return $emails;
 	}
@@ -184,6 +221,24 @@ final class CustomerTracking {
 	private static function customised( \WC_Email $email, string $key ): bool {
 		$saved = get_option( $email->get_option_key(), array() );
 		return is_array( $saved ) && '' !== trim( (string) ( $saved[ $key ] ?? '' ) );
+	}
+
+	/**
+	 * Sends the delivery-problem email for a parcel.
+	 *
+	 * @param mixed $part_id  Supplier part (or unsplit order) ID.
+	 * @param mixed $tracking Tracking number of the parcel.
+	 * @param mixed $problem  Problem key.
+	 */
+	public static function send_problem_email( $part_id, $tracking, $problem ): void {
+		if ( ! function_exists( 'WC' ) || ! in_array( $problem, FulfilmentRules::PROBLEMS, true ) ) {
+			return;
+		}
+		$emails = WC()->mailer()->get_emails();
+		$email  = $emails[ self::PROBLEM_EMAIL_KEY ] ?? null;
+		if ( $email instanceof ParcelProblemEmail ) {
+			$email->trigger( (int) $part_id, (string) $tracking, (string) $problem );
+		}
 	}
 
 	/**

@@ -40,6 +40,8 @@ use Supermall\Suppliers\SupplierEarnings;
 use Supermall\Orders\CostSnapshot;
 use Supermall\Orders\ShippedStatus;
 use Supermall\Orders\CustomerTracking;
+use Supermall\Orders\StatusSync;
+use Supermall\Admin\Fulfilment;
 use Supermall\Suppliers\SupplierShipping;
 use Supermall\Content\WpPageStore;
 use Supermall\Storefront\SupplierPrivacy;
@@ -143,6 +145,7 @@ final class Plugin {
 		( new ShippedStatus() )->register();
 		( new SupplierShipping() )->register();
 		( new CustomerTracking() )->register();
+		( new StatusSync() )->register();
 		( new SupplierImport() )->register();
 		( new FilterAttributes() )->register();
 		( new Suggestions() )->register();
@@ -159,6 +162,7 @@ final class Plugin {
 			( new ImportBatchFilter() )->register();
 			( new ProductCost() )->register();
 			( new SupplierReview() )->register();
+			( new Fulfilment() )->register();
 		}
 	}
 

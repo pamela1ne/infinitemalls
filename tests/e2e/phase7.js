@@ -8,6 +8,10 @@
  * Step 2 (customer tracking): the customer's order page shows one "Delivery" section for the whole order (progress,
  * "Parcel 1 of 2", courier, tracking number) without suppliers or sub-orders; an email per parcel; the completed
  * email says "delivered".
+ * Step 3 (status sync, fulfilment): the customer's order follows its parts (Shipped, back to Processing, Completed,
+ * also with a cancelled part); WooCommerce → Fulfilment lists parts waiting / on the way / with problems, late after
+ * 2 days; the admin sets a delivery problem (customer emailed, shown to customer and supplier); suppliers and
+ * customers cannot use the page or the action.
  */
 const { chromium, devices } = require( 'playwright' );
 const { execSync } = require( 'child_process' );
@@ -67,7 +71,12 @@ const flag = ( loc, key ) => new URL( loc, BASE ).searchParams.get( key );
 	const A = session( 2, [ 'supermall_parcel_' + O.alpha, 'supermall_parcel_' + O.beta, 'supermall_complete_order_' + O.alpha ] );
 	const B = session( 3, [ 'supermall_parcel_' + O.alpha, 'supermall_parcel_' + O.beta ] );
 	const C = session( Number( wp( 'user get e2e-customer --field=ID' ) ) );
-	const ADMIN = session( 1 );
+	const ADMIN = session( 1, [ 'supermall_parcel_problem_' + O.alpha ] );
+	const FUL = '/wp-admin/admin.php?page=supermall-fulfilment';
+	const setProblem = ( who, index, problem, part = O.alpha ) => req( who, 'POST', '/wp-admin/admin-post.php', {
+		action: 'supermall_parcel_problem', part: String( part ), parcel: String( index ), problem, tab: 'shipped', _wpnonce: who.nonces[ 'supermall_parcel_problem_' + part ] || 'x',
+	} );
+	const rowsFor = ( html, number ) => ( html.match( /<tr>[\s\S]*?<\/tr>/g ) || [] ).filter( ( r ) => r.includes( `#${ number }</strong>` ) );
 	wpEval( `$o = wc_get_order(${ O.order }); $o->set_customer_id(${ Number( wp( 'user get e2e-customer --field=ID' ) ) }); $o->save();` );
 	const custView = `/my-account/view-order/${ O.order }/`;
 	const delivery = async () => {
@@ -192,6 +201,71 @@ const flag = ( loc, key ) => new URL( loc, BASE ).searchParams.get( key );
 		assert.strictEqual( status( O.beta ), 'processing' );
 	} );
 
+	await check( 'Fulfilment page: beta\'s part waiting, alpha\'s on the way, with customer order number and supplier', async () => {
+		const w = await req( ADMIN, 'GET', FUL + `&tab=waiting&order=${ O.order }` );
+		assert.strictEqual( w.status, 200 );
+		const wr = rowsFor( w.text, O.number );
+		assert.strictEqual( wr.length, 1, 'waiting rows ' + wr.length );
+		assert( wr[ 0 ].includes( `part #${ O.beta }` ) && /Beta/.test( wr[ 0 ] ) && /None sent yet/.test( wr[ 0 ] ), 'waiting row' );
+		const s = await req( ADMIN, 'GET', FUL + `&tab=shipped&order=${ O.order }` );
+		const sr = rowsFor( s.text, O.number );
+		assert.strictEqual( sr.length, 1, 'shipped rows ' + sr.length );
+		assert( sr[ 0 ].includes( `part #${ O.alpha }` ) && sr[ 0 ].includes( 'LM-998877' ), 'shipped row' );
+		assert( ! /sm-late/.test( wr[ 0 ] + sr[ 0 ] ), 'new order shown late' );
+	} );
+
+	await check( 'Fulfilment: suppliers and customers cannot open the page or set a problem', async () => {
+		for ( const who of [ A, B, C ] ) {
+			const page = await req( who, 'GET', FUL );
+			assert( ! page.text.includes( `#${ O.number }</strong>` ), 'page shown to a non-admin' );
+			const r = await setProblem( who, 0, 'returned' );
+			assert( ! /done=set/.test( r.location ), 'problem set by a non-admin' );
+		}
+		assert( parcels( O.alpha ).every( ( p ) => ! p.problem ), 'parcel changed' );
+		const bad = await setProblem( ADMIN, 0, 'lost' );
+		assert( /done=refused/.test( bad.location ), 'unknown problem: ' + bad.location );
+		const none = await setProblem( ADMIN, 9, 'returned' );
+		assert( /done=refused/.test( none.location ), 'unknown parcel: ' + none.location );
+	} );
+
+	await check( 'admin sets "failed delivery attempt": logged, customer emailed in plain words, shown to customer and supplier', async () => {
+		mailBefore = mailFiles();
+		const logs = audits( O.alpha, 'parcel_problem' );
+		const r = await setProblem( ADMIN, 0, 'failed_attempt' );
+		assert( /done=set/.test( r.location ), r.location );
+		assert.strictEqual( parcels( O.alpha )[ 0 ].problem, 'failed_attempt' );
+		assert.strictEqual( audits( O.alpha, 'parcel_problem' ), logs + 1 );
+		const mails = newMail( mailBefore, CUSTOMER_EMAIL );
+		assert.strictEqual( mails.length, 1, mails.length + ' customer emails' );
+		assert( mails[ 0 ].subject.includes( `delivery update on your` ) && mails[ 0 ].subject.includes( `#${ O.number }` ), 'subject ' + mails[ 0 ].subject );
+		for ( const want of [ 'Failed delivery attempt', 'try again', parcels( O.alpha )[ 0 ].tracking ] ) {
+			assert( mails[ 0 ].message.includes( want ), 'email missing ' + want );
+		}
+		noLeak( mails[ 0 ] );
+		const d = await delivery();
+		assert( /Delivery attempt failed/.test( d ) && /try again/.test( d ), 'customer page' );
+		const sup = await req( A, 'GET', view );
+		assert( /Failed delivery attempt/.test( sup.text ), 'supplier view' );
+		const p = await req( ADMIN, 'GET', FUL + `&tab=problems&order=${ O.order }` );
+		assert.strictEqual( rowsFor( p.text, O.number ).length, 1, 'not on Delivery problems' );
+	} );
+
+	await check( 'returned to sender, then cleared: clearing sends no email; Problems tab empties when all cleared', async () => {
+		mailBefore = mailFiles();
+		assert( /done=set/.test( ( await setProblem( ADMIN, 1, 'returned' ) ).location ) );
+		const m = newMail( mailBefore, CUSTOMER_EMAIL );
+		assert( m.length === 1 && /returning it to us/.test( m[ 0 ].message ), 'returned email' );
+		assert( /Returned to sender/.test( await delivery() ), 'customer page' );
+		mailBefore = mailFiles();
+		assert( /done=cleared/.test( ( await setProblem( ADMIN, 1, '' ) ).location ) );
+		assert( /done=same/.test( ( await setProblem( ADMIN, 1, '' ) ).location ) );
+		assert( /done=cleared/.test( ( await setProblem( ADMIN, 0, '' ) ).location ) );
+		assert.strictEqual( newMail( mailBefore, CUSTOMER_EMAIL ).length, 0, 'email on clear' );
+		const p = await req( ADMIN, 'GET', FUL + `&tab=problems&order=${ O.order }` );
+		assert.strictEqual( rowsFor( p.text, O.number ).length, 0, 'still on Delivery problems' );
+		assert( ! /Delivery attempt failed|Returned to sender/.test( await delivery() ), 'customer still sees a problem' );
+	} );
+
 	await check( 'tracking can be corrected while shipped; correction logged', async () => {
 		const logs = audits( O.alpha, 'parcel_changed' );
 		const r = await ship( A, O.alpha, { supermall_parcel_index: '0', courier: 'ninjavan', tracking: 'NVPH0001234' } );
@@ -312,10 +386,22 @@ const flag = ( loc, key ) => new URL( loc, BASE ).searchParams.get( key );
 		noLeak( mails[ 0 ] );
 		const d = await delivery();
 		assert( /Shipped</.test( d ) && /Everything is on its way/.test( d ), 'progress' );
+		assert.strictEqual( status( O.order ), 'shipped', 'customer order did not follow its parts' );
+		const list = await req( C, 'GET', '/my-account/orders/' );
+		assert( new RegExp( `#${ O.number }[\\s\\S]{0,800}Shipped` ).test( list.text ), 'My Account order list status' );
 		for ( const want of [ 'Parcel 1 of 3', 'Parcel 2 of 3', 'Parcel 3 of 3', 'NVPH0001234', 'LM-998877', 'Lalamove', 'TH0123456789' ] ) {
 			assert( d.includes( want ), 'page missing ' + want );
 		}
 		assert( /Delivered/.test( d ), 'delivered parcels not marked' );
+	} );
+
+	await check( 'a part sent back to "being prepared" takes the customer order back to Processing, and forward again', async () => {
+		wpEval( `wc_get_order(${ O.beta })->update_status("processing");` );
+		assert.strictEqual( status( O.order ), 'processing' );
+		assert.strictEqual( status( O.alpha ), 'completed', 'delivered part changed' );
+		wpEval( `wc_get_order(${ O.beta })->update_status("shipped");` );
+		assert.strictEqual( status( O.order ), 'shipped' );
+		assert( audits( O.order, 'status_synced' ) >= 3, 'sync not logged' );
 	} );
 
 	await check( 'everything delivered: order completed, "Delivered" on the page, completed email says delivered', async () => {
@@ -340,6 +426,26 @@ const flag = ( loc, key ) => new URL( loc, BASE ).searchParams.get( key );
 	await check( 'completed email: the owner\'s own subject and heading (WooCommerce → Settings → Emails) are kept', async () => {
 		const out = wpEval( `update_option("woocommerce_customer_completed_order_settings", ["enabled"=>"yes","subject"=>"Owner subject {order_number}","heading"=>"Owner heading"]); $e = WC()->mailer()->get_emails()["WC_Email_Customer_Completed_Order"]; $e->init_settings(); $e->object = wc_get_order(${ O.order }); $e->placeholders["{order_number}"] = $e->object->get_order_number(); echo $e->get_subject() . "|" . $e->get_heading(); delete_option("woocommerce_customer_completed_order_settings");` );
 		assert.strictEqual( out, `Owner subject ${ O.number }|Owner heading` );
+	} );
+
+	await check( 'second order: late after 2 days on Fulfilment; with one part cancelled, delivering the other completes the order', async () => {
+		const O2 = JSON.parse( lastLine( wp( 'eval-file /seed/phase7-order.php' ) ) );
+		const ago = Math.floor( Date.now() / 1000 ) - 3 * 86400;
+		wpEval( `foreach ([${ O2.order },${ O2.alpha },${ O2.beta }] as $i) { $o = wc_get_order($i); $o->set_date_paid(${ ago }); $o->save(); }` );
+		const w = await req( ADMIN, 'GET', FUL + `&tab=waiting&order=${ O2.alpha }` );
+		const rows = rowsFor( w.text, O2.number );
+		assert.strictEqual( rows.length, 2, 'rows ' + rows.length );
+		assert( rows.every( ( r ) => /sm-late/.test( r ) && />3 </.test( r ) ), 'not shown late / 3 days' );
+		mailBefore = mailFiles();
+		wpEval( `wc_get_order(${ O2.beta })->update_status("cancelled");` );
+		assert.strictEqual( status( O2.order ), 'processing' );
+		wpEval( `wc_get_order(${ O2.alpha })->update_status("shipped");` );
+		assert.strictEqual( status( O2.order ), 'shipped' );
+		wpEval( `wc_get_order(${ O2.alpha })->update_status("completed");` );
+		assert.strictEqual( status( O2.order ), 'completed', 'Dokan alone would leave it open' );
+		assert.strictEqual( status( O2.beta ), 'cancelled', 'cancelled part changed' );
+		const done = newMail( mailBefore, CUSTOMER_EMAIL ).filter( ( m ) => /has been delivered/.test( m.subject ) );
+		assert.strictEqual( done.length, 1, done.length + ' delivered emails' );
 	} );
 
 	const failed = results.filter( ( r ) => r[ 0 ] !== 'PASS' );

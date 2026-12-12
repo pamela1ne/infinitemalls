@@ -2,6 +2,21 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-12: Phase 7 step 3 (status sync, fulfilment), core 0.25.0 (not live yet)
+### Added
+- `Orders\StatusSync` + `Orders\FulfilmentRules`: the customer's order becomes Shipped when every active supplier
+  part is sent and Completed when every active part is delivered (cancelled/refunded parts ignored); back to
+  Processing if a part is sent back to being prepared. Logged (`status_synced`) with an order note.
+- Admin page WooCommerce → Fulfilment (`Admin\Fulfilment`): Waiting to ship / On the way / Delivery problems, days
+  waiting, "Late" flags (2 days to ship, 7 days to deliver), customer order # search.
+- Delivery problems on a parcel (failed delivery attempt, returned to sender), set by the admin: customer email
+  "A delivery update on your order" (`Orders\ParcelProblemEmail`, listed in WooCommerce → Settings → Emails),
+  shown on the customer's order page and the supplier's order view; logged (`parcel_problem`).
+- 5 PHPUnit tests; `phase7.js` 21 → 27 checks.
+### Fixed (before release)
+- The order page called a helper on an email class; on pages where WooCommerce had not loaded `WC_Email` that was a
+  fatal error. The text now lives in `CustomerTracking::problem_text()`.
+
 ## 2026-12-12: Phase 7 step 2 (customer tracking), core 0.24.0 (live 2026-12-12)
 ### Added
 - Customer order page (My Account → order, order received): "Delivery" section with progress and every parcel

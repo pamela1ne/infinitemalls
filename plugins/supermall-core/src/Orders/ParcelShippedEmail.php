@@ -41,21 +41,35 @@ class ParcelShippedEmail extends \WC_Email {
 	public int $total = 0;
 
 	/**
+	 * Delivery problem being announced (ParcelProblemEmail), '' for a sent parcel.
+	 *
+	 * @var string
+	 */
+	public string $problem = '';
+
+	/**
 	 * Sets up the email.
 	 */
 	public function __construct() {
-		$this->id             = 'supermall_parcel_shipped';
 		$this->customer_email = true;
-		$this->title          = __( 'Parcel on its way', 'supermall-core' );
-		$this->description    = __( 'Sent to the customer each time a parcel of their order is sent, with the courier and tracking number.', 'supermall-core' );
 		$this->template_base  = dirname( SUPERMALL_CORE_FILE ) . '/templates/';
-		$this->template_html  = 'emails/customer-parcel-shipped.php';
-		$this->template_plain = 'emails/plain/customer-parcel-shipped.php';
 		$this->placeholders   = array(
 			'{order_date}'   => '',
 			'{order_number}' => '',
 		);
+		$this->setup();
 		parent::__construct();
+	}
+
+	/**
+	 * ID, title and templates (before WooCommerce loads the settings).
+	 */
+	protected function setup(): void {
+		$this->id             = 'supermall_parcel_shipped';
+		$this->title          = __( 'Parcel on its way', 'supermall-core' );
+		$this->description    = __( 'Sent to the customer each time a parcel of their order is sent, with the courier and tracking number.', 'supermall-core' );
+		$this->template_html  = 'emails/customer-parcel-shipped.php';
+		$this->template_plain = 'emails/plain/customer-parcel-shipped.php';
 	}
 
 	/**
@@ -76,9 +90,11 @@ class ParcelShippedEmail extends \WC_Email {
 	 * Sends the email for a new parcel on a supplier part.
 	 *
 	 * @param int    $part_id  Supplier part (sub-order) or unsplit order ID.
-	 * @param string $tracking Tracking number of the new parcel.
+	 * @param string $tracking Tracking number of the parcel.
+	 * @param string $problem  Delivery problem (ParcelProblemEmail only).
 	 */
-	public function trigger( int $part_id, string $tracking ): void {
+	public function trigger( int $part_id, string $tracking, string $problem = '' ): void {
+		$this->problem = $problem;
 		$this->setup_locale();
 		$part  = wc_get_order( $part_id );
 		$order = $part instanceof \WC_Order && $part->get_parent_id() > 0 ? wc_get_order( $part->get_parent_id() ) : $part;
@@ -128,6 +144,7 @@ class ParcelShippedEmail extends \WC_Email {
 		return array(
 			'order'              => $this->object,
 			'parcel'             => $this->parcel,
+			'problem'            => $this->problem,
 			'more'               => $this->more,
 			'total'              => $this->total,
 			'email_heading'      => $this->get_heading(),

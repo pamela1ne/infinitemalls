@@ -15,6 +15,7 @@ declare( strict_types=1 );
 
 namespace Supermall\Suppliers;
 
+use Supermall\Admin\Fulfilment;
 use Supermall\Audit\AuditLog;
 use Supermall\Orders\ShippingRules;
 
@@ -215,7 +216,7 @@ final class SupplierShipping {
 			echo '<table class="supermall-ship__parcels"><thead><tr><th scope="col">' . esc_html__( 'Parcel', 'supermall-core' ) . '</th><th scope="col">' . esc_html__( 'Courier', 'supermall-core' ) . '</th><th scope="col">' . esc_html__( 'Tracking number', 'supermall-core' ) . '</th><th scope="col">' . esc_html__( 'Sent', 'supermall-core' ) . '</th></tr></thead><tbody>';
 			foreach ( $parcels as $index => $parcel ) {
 				printf(
-					'<tr><th scope="row" data-title="%1$s">%2$d</th><td data-title="%3$s">%4$s</td><td data-title="%5$s"><code>%6$s</code></td><td data-title="%7$s">%8$s</td></tr>',
+					'<tr><th scope="row" data-title="%1$s">%2$d</th><td data-title="%3$s">%4$s</td><td data-title="%5$s"><code>%6$s</code>%9$s</td><td data-title="%7$s">%8$s</td></tr>',
 					esc_attr__( 'Parcel', 'supermall-core' ),
 					(int) $index + 1,
 					esc_attr__( 'Courier', 'supermall-core' ),
@@ -223,7 +224,8 @@ final class SupplierShipping {
 					esc_attr__( 'Tracking number', 'supermall-core' ),
 					esc_html( $parcel['tracking'] ),
 					esc_attr__( 'Sent', 'supermall-core' ),
-					esc_html( $parcel['shipped_at'] > 0 ? wp_date( 'j M Y, g:i a', $parcel['shipped_at'] ) : '' )
+					esc_html( $parcel['shipped_at'] > 0 ? wp_date( 'j M Y, g:i a', $parcel['shipped_at'] ) : '' ),
+					'' !== $parcel['problem'] ? ' <strong class="supermall-ship__problem">' . esc_html( Fulfilment::problem_labels()[ $parcel['problem'] ] ?? '' ) . '</strong>' : ''
 				);
 			}
 			echo '</tbody></table>';
@@ -389,9 +391,17 @@ final class SupplierShipping {
 			}
 			echo '<ol>';
 			foreach ( $parcels as $parcel ) {
-				printf( '<li>%1$s<br><code>%2$s</code></li>', esc_html( ShippingRules::courier_label( $parcel ) ), esc_html( $parcel['tracking'] ) );
+				printf(
+					'<li>%1$s<br><code>%2$s</code>%3$s</li>',
+					esc_html( ShippingRules::courier_label( $parcel ) ),
+					esc_html( $parcel['tracking'] ),
+					'' !== $parcel['problem'] ? '<br><strong>' . esc_html( Fulfilment::problem_labels()[ $parcel['problem'] ] ?? '' ) . '</strong>' : ''
+				);
 			}
 			echo '</ol>';
+		}
+		if ( current_user_can( 'manage_woocommerce' ) ) {
+			printf( '<p><a href="%1$s">%2$s</a></p>', esc_url( Fulfilment::url( array( 'tab' => 'shipped' ) ) ), esc_html__( 'Set a delivery problem on Fulfilment', 'supermall-core' ) );
 		}
 	}
 }

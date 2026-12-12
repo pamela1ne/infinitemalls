@@ -30,6 +30,8 @@ final class ReviewRules {
 		'supplier_set'   => 'Supplier changed',
 		'parcel_added'   => 'Parcel sent',
 		'parcel_changed' => 'Tracking corrected',
+		'parcel_problem' => 'Delivery problem set',
+		'status_synced'  => 'Order status followed its parts',
 	);
 
 	/**

@@ -100,7 +100,7 @@ final class ShippingRules {
 	 * Parcels read from stored meta: only well-formed entries, in order, at most MAX_PARCELS.
 	 *
 	 * @param mixed $stored Stored meta value.
-	 * @return list<array{courier: string, courier_name: string, tracking: string, shipped_at: int, by: int}>
+	 * @return list<array{courier: string, courier_name: string, tracking: string, shipped_at: int, by: int, problem: string, problem_at: int}>
 	 */
 	public static function parcels( $stored ): array {
 		if ( ! is_array( $stored ) ) {
@@ -123,6 +123,9 @@ final class ShippingRules {
 				'tracking'     => $tracking,
 				'shipped_at'   => (int) ( $parcel['shipped_at'] ?? 0 ),
 				'by'           => (int) ( $parcel['by'] ?? 0 ),
+				// Delivery problem set by the admin (step 3): '', failed_attempt or returned.
+				'problem'      => in_array( $parcel['problem'] ?? '', FulfilmentRules::PROBLEMS, true ) ? (string) $parcel['problem'] : '',
+				'problem_at'   => (int) ( $parcel['problem_at'] ?? 0 ),
 			);
 			if ( count( $out ) >= self::MAX_PARCELS ) {
 				break;

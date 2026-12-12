@@ -75,6 +75,11 @@ that status but WooCommerce no longer lists it: move them to Processing or Compl
 Emails, on by default). The completed email's default subject and heading now say "delivered"; text the owner saves
 there is kept. After deploy, check WooCommerce → Settings → Emails lists "Parcel on its way".
 
+**Since core 0.25.0** no new tables or migrations. New admin page WooCommerce → Fulfilment; new customer email
+"Delivery problem" (on by default). Customer orders now move to "Shipped"/"Completed" by themselves as supplier parts
+are sent/delivered (only orders in Processing or Shipped). After deploy: open WooCommerce → Fulfilment (should say
+"Nothing here." while there are no orders) and check the email is listed.
+
 ## Product imports on live (from Phase 4 step 6)
 Follow `docs/import/README.md`. Rules: every file passes `scripts/check-import.php` first; new products
 arrive as drafts with one batch tag per file; before the first large import, confirm a recent site backup

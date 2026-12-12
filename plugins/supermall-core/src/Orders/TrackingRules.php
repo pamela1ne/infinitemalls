@@ -34,7 +34,7 @@ final class TrackingRules {
 	 * Parcels of the whole order as the customer sees them, oldest first.
 	 *
 	 * @param list<array{status: string, parcels: list<array<string, mixed>>}> $parts Supplier parts of the order.
-	 * @return list<array{number: int, courier: string, tracking: string, url: string, shipped_at: int, delivered: bool}>
+	 * @return list<array{number: int, courier: string, tracking: string, url: string, shipped_at: int, delivered: bool, problem: string}>
 	 */
 	public static function parcels( array $parts ): array {
 		$all = array();
@@ -49,7 +49,8 @@ final class TrackingRules {
 					'tracking'   => $parcel['tracking'],
 					'url'        => self::tracking_url( $parcel['courier'], $parcel['tracking'] ),
 					'shipped_at' => $parcel['shipped_at'],
-					'delivered'  => 'completed' === $status,
+					'delivered'  => 'completed' === $status && 'returned' !== $parcel['problem'],
+					'problem'    => 'completed' === $status && 'failed_attempt' === $parcel['problem'] ? '' : $parcel['problem'],
 				);
 			}
 		}

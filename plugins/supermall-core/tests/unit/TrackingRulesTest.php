@@ -39,7 +39,7 @@ final class TrackingRulesTest extends TestCase {
 		$this->assertSame( array( 'J&T Express', 'LBC', 'Lalamove' ), array_column( $parcels, 'courier' ) );
 		$this->assertSame( array( true, false, true ), array_column( $parcels, 'delivered' ) );
 		foreach ( $parcels as $parcel ) {
-			$this->assertSame( array( 'number', 'courier', 'tracking', 'url', 'shipped_at', 'delivered' ), array_keys( $parcel ) );
+			$this->assertSame( array( 'number', 'courier', 'tracking', 'url', 'shipped_at', 'delivered', 'problem' ), array_keys( $parcel ) );
 			$this->assertSame( '', $parcel['url'] );
 		}
 	}

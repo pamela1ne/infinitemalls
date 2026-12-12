@@ -197,10 +197,25 @@ its way" (`Orders\ParcelShippedEmail`, a WooCommerce email the owner can switch 
 completed email says "delivered" unless the owner saved their own subject/heading. Tracking links: only for courier
 pages the owner confirms (`TrackingRules::TRACKING_URLS`, empty for now).
 
-### Status sync
-Parent order status is derived from its shipments: all shipped → "shipped"; some →
-"partially shipped" (custom status); all delivered → "completed". Each change goes to the
-customer timeline + email + on-site notification.
+### Status sync (built Phase 7 step 3, core 0.25.0)
+The customer's (main) order follows its supplier parts (`Orders\StatusSync`, rules in `Orders\FulfilmentRules`), on
+every part status change, after Dokan's own check: every active part sent → "Shipped"; every active part delivered →
+"Completed" (customer gets the "delivered" email); a part back to Processing → main back to Processing. Cancelled and
+refunded parts do not count (Dokan Lite alone never completes an order with a cancelled part). Only main orders in
+Processing or Shipped are changed; others are left to the admin. Each change: private order note + audit
+`status_synced`. No "partly shipped" order status (decision 2026-12-12): the main order stays Processing and the
+customer's Delivery section says "Partly shipped".
+
+### Fulfilment follow-up (built Phase 7 step 3)
+WooCommerce → Fulfilment (`Admin\Fulfilment`, admins only): one line per supplier part (sub-order, or unsplit order;
+split main orders excluded with a `has_sub_order NOT EXISTS` meta query, paginated 30 per page, oldest first) in tabs
+Waiting to ship / On the way / Delivery problems, with days waiting and "Late" (not sent 2 days after payment; not
+delivered 7 days after the last parcel; defaults in `FulfilmentRules`), and a customer order # search. The admin sets a
+parcel's delivery problem (failed delivery attempt / returned to sender; admin-post, nonce per part,
+`manage_woocommerce`): stored on the parcel, part flagged with meta `_supermall_delivery_problem` for the tab, order
+note, audit `parcel_problem`, action `supermall_parcel_problem` → customer email "A delivery update on your order"
+(`Orders\ParcelProblemEmail`). Customer and supplier views show the problem. What happens after a return (send again
+= admin moves the part back to Processing; or cancel/refund) is the admin's call; refunds come in step 4.
 
 ### Settlement
 Weekly/bi-weekly batch (D): lines delivered **and** past the return window → supplier cost ×
