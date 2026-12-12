@@ -5,3 +5,6 @@ node_modules/
 /docker/data/
 /wp-content/uploads/
 .DS_Store
+
+# Screenshots written by local test runs
+/*.png
