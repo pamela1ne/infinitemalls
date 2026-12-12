@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end checks (Phase 5 checkout, Phase 6 supplier privacy and accounts) on the LOCAL Docker store (docker/compose.yml). Never touches the live site.
+# End-to-end checks (Phase 5 checkout, Phase 6 supplier privacy, accounts and isolation) on the LOCAL Docker store (docker/compose.yml). Never touches the live site.
 # Prepares test data (two suppliers, COD, test delivery fees), installs the local mail catcher, then runs
 # tests/e2e/phase5.js with the system Playwright.
 set -euo pipefail
@@ -28,3 +28,6 @@ $WP user update test-supplier-alpha --user_pass="$SM_SUP_PASS" --skip-email >/de
 $WP user update "$SM_CUS_LOGIN" --user_pass="$SM_CUS_PASS" --skip-email >/dev/null
 SM_SIZED="$($WP eval-file /seed/phase6-test-setup.php | tail -1)"
 SM_SIZED="$SM_SIZED" SM_SUP_PASS="$SM_SUP_PASS" SM_CUS_LOGIN="$SM_CUS_LOGIN" SM_CUS_PASS="$SM_CUS_PASS" SM_WP="$WP" node "$ROOT/tests/e2e/phase6.js"
+
+# Phase 6 step 7: two suppliers try to reach each other's products, photos, orders, customers and earnings.
+SM_WP="$WP" node "$ROOT/tests/e2e/isolation.js"

@@ -178,4 +178,31 @@ final class SupplierProductsTest extends TestCase {
 		$this->expectException( \RuntimeException::class );
 		( new M0015AuditLogTable( static fn(): bool => false ) )->up( new InMemoryStore() );
 	}
+
+	public function test_product_search_keeps_own_products_only(): void {
+		$found  = array(
+			165 => 'Alpha product',
+			167 => 'Beta product',
+			2296 => 'Alpha size',
+			999 => 'Unknown',
+		);
+		$owners = array(
+			165  => 2,
+			167  => 3,
+			2296 => 2,
+		);
+		$this->assertSame( array( 165 => 'Alpha product', 2296 => 'Alpha size' ), SupplierProducts::keep_owned( $found, $owners, 2 ) );
+		$this->assertSame( array( 167 => 'Beta product' ), SupplierProducts::keep_owned( $found, $owners, 3 ) );
+		$this->assertSame( array(), SupplierProducts::keep_owned( $found, $owners, 0 ), 'signed-out visitors get nothing' );
+		$this->assertSame( array(), SupplierProducts::keep_owned( $found, array(), 2 ), 'unknown owner is not a match' );
+	}
+
+	public function test_size_writes_by_ajax_are_refused(): void {
+		foreach ( array( 'woocommerce_save_variations', 'woocommerce_add_variation', 'woocommerce_remove_variations', 'woocommerce_bulk_edit_variations', 'woocommerce_link_all_variations', 'woocommerce_save_attributes' ) as $action ) {
+			$this->assertFalse( SupplierProducts::ajax_allowed( $action ), $action );
+		}
+		foreach ( array( 'woocommerce_load_variations', 'upload-attachment', 'query-attachments', 'dokan_json_search_products_and_variations' ) as $action ) {
+			$this->assertTrue( SupplierProducts::ajax_allowed( $action ), $action );
+		}
+	}
 }

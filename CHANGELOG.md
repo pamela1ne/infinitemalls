@@ -2,6 +2,21 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-12: Phase 6 step 7 (isolation tests), core 0.22.0 (local, not live)
+### Added
+- `tests/e2e/isolation.js` (29 checks, run by `tests/e2e/run.sh`): two test suppliers try to reach each other's
+  products, photos, sizes, orders, customers and earnings through pages, AJAX, REST and wp-admin with valid nonces;
+  retail price tampering refused and logged; order view shows delivery contact only.
+- `docker/seed/iso-session.php` (local only): one-hour session cookie plus nonces minted for that session.
+- 2 PHPUnit tests.
+### Changed
+- Suppliers can no longer use WooCommerce's size requests (save, add, remove, bulk edit, link sizes; save
+  attributes). A partial request could hide a size or clear its label on their own product. Size costs still go
+  through the product form.
+### Fixed
+- Dokan's product search for linked products listed other suppliers' products (names) to a supplier, also when
+  asked for another supplier's ID. Suppliers now get only their own products and sizes.
+
 ## 2026-12-12: Phase 6 step 6 (admin tools), core 0.21.0 (live 2026-12-12)
 ### Added
 - WooCommerce → Supplier review (`Admin\SupplierReview`, `Admin\ReviewRules`): new products waiting for review;

@@ -69,6 +69,7 @@ final class SupplierProducts {
 	public function register(): void {
 		add_filter( 'rest_pre_dispatch', array( self::class, 'guard_rest' ), 12, 3 );
 		add_action( 'admin_init', array( self::class, 'guard_ajax' ), 0 );
+		add_filter( 'dokan_json_search_found_products', array( self::class, 'own_search_results' ), 99 );
 		add_action( 'template_redirect', array( self::class, 'prepare_form_save' ), 5 );
 		add_action( 'woocommerce_before_product_object_save', array( self::class, 'guard_object' ), 1 );
 		add_action( 'woocommerce_before_product_variation_object_save', array( self::class, 'guard_object' ), 1 );
@@ -164,15 +165,80 @@ final class SupplierProducts {
 	}
 
 	/**
-	 * Refuses Dokan's "new product" popup for suppliers (they use the product form, where prices are protected).
+	 * WooCommerce AJAX actions that change sizes (variations) or product attributes. Suppliers only send a cost per
+	 * size through the product form; a partial request here could hide a size or clear its label.
+	 */
+	public const SIZE_WRITE_AJAX = array(
+		'woocommerce_save_variations',
+		'woocommerce_add_variation',
+		'woocommerce_remove_variations',
+		'woocommerce_bulk_edit_variations',
+		'woocommerce_link_all_variations',
+		'woocommerce_save_attributes',
+	);
+
+	/**
+	 * Rule for AJAX actions a supplier may use for products.
+	 *
+	 * @param string $action AJAX action (sanitised).
+	 */
+	public static function ajax_allowed( string $action ): bool {
+		return ! in_array( $action, self::SIZE_WRITE_AJAX, true );
+	}
+
+	/**
+	 * Refuses Dokan's "new product" popup for suppliers (they use the product form, where prices are protected) and
+	 * WooCommerce's size and attribute writes.
 	 */
 	public static function guard_ajax(): void {
 		if ( ! wp_doing_ajax() || ! isset( $_REQUEST['action'] ) || ! self::supplier() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only routing check.
 			return;
 		}
-		if ( 'dokan_create_new_product' === sanitize_key( wp_unslash( $_REQUEST['action'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only routing check.
+		$action = sanitize_key( wp_unslash( $_REQUEST['action'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only routing check.
+		if ( 'dokan_create_new_product' === $action ) {
 			wp_send_json_error( __( 'Please add products from the Products page.', 'supermall-core' ), 403 );
 		}
+		if ( ! self::ajax_allowed( $action ) ) {
+			wp_send_json_error( __( 'Sizes are changed by the store. Please contact us.', 'supermall-core' ), 403 );
+		}
+	}
+
+	/**
+	 * Dokan's product search (linked products on the product form) lists every supplier's products and takes any
+	 * supplier ID from the request: a supplier keeps only their own products and sizes.
+	 *
+	 * @param mixed $products Product ID => name.
+	 * @return mixed
+	 */
+	public static function own_search_results( $products ) {
+		if ( ! is_array( $products ) || ! self::supplier() ) {
+			return $products;
+		}
+		$owners = array();
+		foreach ( array_keys( $products ) as $id ) {
+			$post_id       = 'product_variation' === get_post_type( (int) $id ) ? (int) wp_get_post_parent_id( (int) $id ) : (int) $id;
+			$owners[ $id ] = 'product' === get_post_type( $post_id ) ? (int) get_post_field( 'post_author', $post_id ) : 0;
+		}
+		return self::keep_owned( $products, $owners, get_current_user_id() );
+	}
+
+	/**
+	 * Keeps the entries whose owner is the given user.
+	 *
+	 * @param array<int|string, mixed> $products Product ID => anything.
+	 * @param array<int|string, int>   $owners   Product ID => owner user ID.
+	 * @param int                      $user_id  Current user ID.
+	 * @return array<int|string, mixed>
+	 */
+	public static function keep_owned( array $products, array $owners, int $user_id ): array {
+		if ( $user_id <= 0 ) {
+			return array();
+		}
+		return array_filter(
+			$products,
+			static fn( $id ): bool => ( $owners[ $id ] ?? 0 ) === $user_id,
+			ARRAY_FILTER_USE_KEY
+		);
 	}
 
 	/**
