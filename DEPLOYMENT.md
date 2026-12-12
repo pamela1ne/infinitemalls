@@ -55,6 +55,10 @@ leaves the table in place (harmless; nothing reads it). The table is never dropp
 includes it. 0.19.0 adds no tables; it stores order-line meta `_supermall_unit_cost` and order meta
 `_supermall_released_at` from the first order after install (older orders show "Not recorded" to suppliers).
 
+**Since core 0.20.0** migration 0016 sets Dokan's `dokan_rewrite_rules_needs_flashing` to "yes"; Dokan rebuilds its
+dashboard addresses on the next page view and sets it back to "no". If `/dashboard/earnings/` shows "page not found"
+after an install, visiting Settings → Permalinks and saving (no change) rebuilds them too.
+
 ## Product imports on live (from Phase 4 step 6)
 Follow `docs/import/README.md`. Rules: every file passes `scripts/check-import.php` first; new products
 arrive as drafts with one batch tag per file; before the first large import, confirm a recent site backup

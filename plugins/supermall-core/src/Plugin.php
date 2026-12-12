@@ -29,10 +29,12 @@ use Supermall\Migrations\M0012EmailBranding;
 use Supermall\Migrations\M0013ShippingRegions;
 use Supermall\Migrations\M0014UnpublishStoreList;
 use Supermall\Migrations\M0015AuditLogTable;
+use Supermall\Migrations\M0016DokanEarningsPage;
 use Supermall\Audit\AuditLog;
 use Supermall\Admin\ProductCost;
 use Supermall\Suppliers\SupplierProducts;
 use Supermall\Suppliers\SupplierOrders;
+use Supermall\Suppliers\SupplierEarnings;
 use Supermall\Orders\CostSnapshot;
 use Supermall\Content\WpPageStore;
 use Supermall\Storefront\SupplierPrivacy;
@@ -80,6 +82,7 @@ final class Plugin {
 			new M0013ShippingRegions( new WpZoneStore() ),
 			new M0014UnpublishStoreList( new WpPageStore() ),
 			new M0015AuditLogTable( array( AuditLog::class, 'install' ) ),
+			new M0016DokanEarningsPage(),
 		);
 	}
 
@@ -130,6 +133,7 @@ final class Plugin {
 		( new SupplierDashboard() )->register();
 		( new SupplierProducts() )->register();
 		( new SupplierOrders() )->register();
+		( new SupplierEarnings() )->register();
 		( new CostSnapshot() )->register();
 		( new FilterAttributes() )->register();
 		( new Suggestions() )->register();

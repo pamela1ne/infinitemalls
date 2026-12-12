@@ -361,3 +361,76 @@ body.dokan-dashboard .supermall-order__items td {
 		font-weight: 400;
 	}
 }
+
+/* Phase 6 step 5: Earnings. */
+.supermall-earnings__intro,
+.supermall-earnings__payout {
+	margin: 0 0 1rem;
+	color: var(--sm-muted);
+}
+
+.supermall-earnings__cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+	gap: 0.75rem;
+	margin: 0 0 1rem;
+	padding: 0;
+	list-style: none;
+}
+
+.supermall-earnings__card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	height: 100%;
+	box-sizing: border-box;
+	padding: 1rem 1.125rem;
+	border: 1px solid var(--sm-line);
+	border-radius: 0.75rem;
+	background: #fff;
+	text-decoration: none;
+}
+
+body.dokan-dashboard .dokan-dashboard-content .supermall-earnings__cards a {
+	color: var(--sm-ink);
+}
+
+.supermall-earnings__cards a:hover,
+.supermall-earnings__cards a:focus-visible {
+	border-color: var(--sm-flame);
+	background: var(--sm-flame-soft);
+}
+
+.supermall-earnings__label {
+	font-size: 0.9375rem;
+	color: var(--sm-ink);
+}
+
+.supermall-earnings__value {
+	font-size: 1.75rem;
+	font-weight: 700;
+	line-height: 1.15;
+	color: var(--sm-flame);
+	overflow-wrap: anywhere;
+}
+
+.supermall-earnings__note {
+	font-size: 0.875rem;
+	color: var(--sm-muted);
+}
+
+.supermall-earnings__heading {
+	margin: 1.5rem 0 0.75rem;
+	font-size: 1.125rem;
+	color: var(--sm-ink);
+}
+
+.supermall-earnings__back {
+	margin: 1.25rem 0 0;
+}
+
+@media (max-width: 600px) {
+	.supermall-earnings__value {
+		font-size: 1.375rem;
+	}
+}

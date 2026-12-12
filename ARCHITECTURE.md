@@ -124,6 +124,7 @@ npm: `@wordpress/scripts`, `@playwright/test`.
 | Products, variations | `posts`/`postmeta` + `wc_product_meta_lookup`; owner = `post_author` (Dokan convention) |
 | Supplier cost | product/variation meta `_supermall_cost` (built Phase 6 step 3; planned as `_sm_supplier_cost`; admin & owning supplier only), waiting value `_supermall_cost_pending` |
 | Supplier cost at order time | order line item meta `_supermall_unit_cost` (copied at checkout, core 0.19.0); basis for supplier amounts and settlements |
+| Supplier earnings view (core 0.20.0) | worked out from order lines (`_supermall_unit_cost` × net quantity), cached per supplier in a transient keyed by option `supermall_earnings_rev` (changed after any order change); Dokan's commission ledger is not used for suppliers |
 | Paid ("released") stamp | order meta `_supermall_released_at`, set when an order first becomes processing/completed; suppliers only see cancelled/refunded orders that carry it |
 | Retail price | WooCommerce `_regular_price` / `_sale_price` (**admin only**) |
 | Orders | WooCommerce **HPOS** tables (`wc_orders`, `wc_order_addresses`, `wc_orders_meta`, `wc_order_operational_data`) |

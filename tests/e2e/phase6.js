@@ -165,10 +165,10 @@ async function restAs( p, method, path, body ) {
 		assert.strictEqual( wpEval( `echo wc_get_order(${ own })->get_status();` ), 'processing' );
 	} );
 
-	await check( 'dashboard menu: Overview, Products, Orders; each link opens its page with no refused requests', async () => {
+	await check( 'dashboard menu: Overview, Products, Orders, Earnings; each link opens its page with no refused requests', async () => {
 		await sup.goto( BASE + '/dashboard/' );
 		const links = await sup.$$eval( '.dokan-dashboard-menu > li:not(.dokan-common-links) > a', ( as ) => as.map( ( a ) => [ a.innerText.replace( /\s*\(\d+\)/, '' ).trim(), a.href ] ) );
-		assert.deepStrictEqual( links.map( ( l ) => l[ 0 ] ), [ 'Overview', 'Products', 'Orders' ] );
+		assert.deepStrictEqual( links.map( ( l ) => l[ 0 ] ), [ 'Overview', 'Products', 'Orders', 'Earnings' ] );
 		const refused = [];
 		const onResp = ( r ) => {
 			if ( /\/wp-json\/|admin-ajax\.php/.test( r.url() ) && r.status() >= 400 ) {
@@ -460,6 +460,93 @@ async function restAs( p, method, path, body ) {
 		const ctx = await b.newContext( { ...devices[ 'Pixel 7' ], storageState: await sup.context().storageState() } );
 		const p = await ctx.newPage();
 		for ( const path of [ '/dashboard/orders/', '/dashboard/orders/?order_id=' + ownOrder ] ) {
+			await p.goto( BASE + path );
+			await p.waitForTimeout( 1000 );
+			assert( ( await p.evaluate( () => document.documentElement.scrollWidth - document.documentElement.clientWidth ) ) <= 1, 'sideways scroll on ' + path );
+		}
+		await ctx.close();
+	} );
+
+	// ---- Step 5: supplier earnings ----
+	const betaId = wpEval( 'echo get_user_by("login","test-supplier-beta")->ID;' );
+	const betaProduct = wpEval( `echo get_posts(["post_type"=>"product","author"=>${ betaId },"post_status"=>"publish","numberposts"=>1,"fields"=>"ids"])[0];` );
+	// A paid order for one supplier, with a recorded unit cost (as checkout records it).
+	const makeOrder = ( vendor, product, qty, cost ) => wpEval( `$o = wc_create_order(["status"=>"pending"]); $o->add_product(wc_get_product(${ product }), ${ qty }); $o->set_billing_email("earn@example.test"); $o->set_billing_first_name("Earn"); $o->update_meta_data("_dokan_vendor_id", ${ vendor }); $o->calculate_totals(); $o->save(); $i = current($o->get_items()); $i->update_meta_data("_supermall_unit_cost", "${ cost }"); $i->save(); if (function_exists("dokan_sync_insert_order")) { dokan_sync_insert_order($o->get_id()); } $o->update_status("processing"); echo $o->get_id();` );
+	const money = ( t ) => ( /₱([\d,]+\.\d\d)/.exec( t ) ? Number( /₱([\d,]+\.\d\d)/.exec( t )[ 1 ].replace( /,/g, '' ) ) : 0 );
+	const cards = async () => {
+		await sup.goto( BASE + '/dashboard/earnings/' );
+		const v = await sup.$$eval( '.supermall-earnings__value', ( els ) => els.map( ( e ) => e.innerText ) );
+		return { preparing: money( v[ 0 ] ), month: money( v[ 1 ] ), all: money( v[ 2 ] ) };
+	};
+
+	await check( 'earnings: cost × quantity; being prepared, then delivered in its month; refunds deducted; no retail amounts', async () => {
+		const made = [];
+		try {
+			const base = await cards();
+			const own = makeOrder( alphaId, productId, 3, '700.00' );
+			made.push( own );
+			const other = makeOrder( betaId, betaProduct, 2, '555.00' );
+			made.push( other );
+			wpEval( `wc_get_order(${ other })->update_status("completed");` );
+			let now = await cards();
+			assert.strictEqual( Math.round( ( now.preparing - base.preparing ) * 100 ), 210000, 'being prepared did not rise by ₱2,100.00' );
+			assert.strictEqual( now.month, base.month, 'another supplier\'s delivered order counted' );
+
+			wpEval( `wc_get_order(${ own })->update_status("completed");` );
+			now = await cards();
+			assert.strictEqual( now.preparing, base.preparing, 'delivered order still counted as being prepared' );
+			assert.strictEqual( Math.round( ( now.month - base.month ) * 100 ), 210000, 'delivered this month did not rise by ₱2,100.00' );
+			assert.strictEqual( Math.round( ( now.all - base.all ) * 100 ), 210000, 'all time did not rise by ₱2,100.00' );
+
+			const page = await sup.innerText( '.supermall-earnings' );
+			const retail = JSON.parse( wpEval( `$o = wc_get_order(${ own }); echo json_encode([wc_format_decimal($o->get_total(),2), wc_format_decimal($o->get_subtotal(),2)]);` ) );
+			for ( const r of retail ) {
+				assert( ! page.includes( Number( r ).toLocaleString( 'en-US', { minimumFractionDigits: 2 } ) ), 'retail amount shown: ' + r );
+			}
+			assert.doesNotMatch( page, /@|Commission|Balance|Withdraw|Total sales/i );
+
+			// The month view lists the order with its amount and not the other supplier's order.
+			await sup.click( '.supermall-earnings__cards li:nth-child(2) a' );
+			const month = await sup.innerText( '.supermall-earnings' );
+			const ownNo = wpEval( `echo wc_get_order(${ own })->get_order_number();` );
+			assert( month.includes( '#' + ownNo ), 'order missing from month view' );
+			assert( await sup.$( `a[href*="order_id=${ own }"]` ), 'no link to the order' );
+			assert( ! ( await sup.$( `a[href*="order_id=${ other }"]` ) ), 'other supplier\'s order listed' );
+			assert( /₱2,100\.00/.test( month ), 'order amount ₱2,100.00 not shown' );
+
+			// Refund one of the three: the amount drops by one unit cost.
+			wpEval( `$o = wc_get_order(${ own }); $id = key($o->get_items()); $item = current($o->get_items()); wc_create_refund(["order_id"=>${ own }, "amount"=>wc_format_decimal($item->get_total()/3,2), "line_items"=>[$id=>["qty"=>1, "refund_total"=>wc_format_decimal($item->get_total()/3,2)]]]);` );
+			now = await cards();
+			assert.strictEqual( Math.round( ( now.month - base.month ) * 100 ), 140000, 'refund not deducted (expected +₱1,400.00)' );
+
+			// A refunded order earns nothing.
+			wpEval( `wc_get_order(${ own })->update_status("refunded");` );
+			now = await cards();
+			assert.strictEqual( now.month, base.month, 'refunded order still counted' );
+		} finally {
+			for ( const id of made ) {
+				wpEval( `$o = wc_get_order(${ id }); if ($o) { foreach ($o->get_refunds() as $r) { $r->delete(true); } $o->delete(true); }` );
+			}
+		}
+	} );
+
+	await check( 'earnings: unknown month and page values are ignored; nothing from the address is shown', async () => {
+		for ( const q of [ '?month=%3Cscript%3Ealert(1)%3C/script%3E', '?month=2026-13', '?month=1999-01&pagenum=-5', '?pagenum=abc' ] ) {
+			const r = await sup.goto( BASE + '/dashboard/earnings/' + q );
+			assert.strictEqual( r.status(), 200, q );
+			const html = await sup.content();
+			assert( ! /<script>alert/.test( html ), 'address echoed: ' + q );
+			assert( await sup.$( '.supermall-earnings__cards' ), 'page not shown for ' + q );
+		}
+		await sup.goto( BASE + '/dashboard/earnings/?month=1999-01' );
+		assert( /Delivered by month/.test( await sup.innerText( '.supermall-earnings' ) ), 'invalid month not ignored' );
+	} );
+
+	await check( 'earnings on a phone: no sideways scrolling', async () => {
+		const ctx = await b.newContext( { ...devices[ 'Pixel 7' ], storageState: await sup.context().storageState() } );
+		const p = await ctx.newPage();
+		const month = wpEval( 'echo wp_date("Y-m");' );
+		for ( const path of [ '/dashboard/earnings/', '/dashboard/earnings/?month=' + month ] ) {
 			await p.goto( BASE + path );
 			await p.waitForTimeout( 1000 );
 			assert( ( await p.evaluate( () => document.documentElement.scrollWidth - document.documentElement.clientWidth ) ) <= 1, 'sideways scroll on ' + path );
