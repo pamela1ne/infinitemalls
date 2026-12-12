@@ -32,13 +32,14 @@ final class OrderRules {
 	/**
 	 * Statuses that release an order to its supplier.
 	 */
-	public const RELEASE_STATUSES = array( 'processing', 'completed' );
+	public const RELEASE_STATUSES = array( 'processing', 'shipped', 'completed' );
 
 	/**
 	 * Supplier order list tabs: key => statuses (without "wc-").
 	 */
 	public const TABS = array(
 		'wc-processing'      => array( 'processing' ),
+		'wc-shipped'         => array( 'shipped' ),
 		'wc-completed'       => array( 'completed' ),
 		'cancelled-refunded' => array( 'cancelled', 'refunded' ),
 	);
@@ -51,7 +52,7 @@ final class OrderRules {
 	/**
 	 * Whether a supplier may see an order with this status.
 	 *
-	 * Processing and completed orders are paid or confirmed. A cancelled or refunded order is shown only if it was
+	 * Processing, shipped and completed orders are paid or confirmed. A cancelled or refunded order is shown only if it was
 	 * released before (paid or confirmed, then cancelled or refunded); an order cancelled before payment never was
 	 * the supplier's to prepare. Pending, on-hold (waiting for payment), failed and draft orders are not shown.
 	 *
@@ -84,12 +85,13 @@ final class OrderRules {
 	}
 
 	/**
-	 * Whether a supplier may mark an order completed (delivered): only orders being prepared.
+	 * Whether a supplier may mark an order completed (delivered): only shipped orders (Phase 7 step 1: an order is
+	 * shipped with its parcels first).
 	 *
 	 * @param string $status Order status without "wc-".
 	 */
 	public static function can_complete( string $status ): bool {
-		return 'processing' === $status;
+		return 'shipped' === $status;
 	}
 
 	/**

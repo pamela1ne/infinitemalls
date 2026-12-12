@@ -12,11 +12,12 @@
  *
  * For suppliers (not admins) this class replaces the Orders page content with its own list and order view, closes
  * the other routes, and replaces the supplier emails:
- * - list: tabs "To prepare" (processing), "Completed", "Cancelled or refunded" (only orders released before);
+ * - list: tabs "To prepare" (processing), "Shipped", "Delivered" (completed), "Cancelled or refunded" (only orders
+ *   released before);
  *   columns order, date, ship to (name, city), items, your amount; paginated;
  * - order view: items with quantity and the supplier's cost (recorded when the order was placed, see
- *   Orders\CostSnapshot), ship-to name, mobile number and address, the customer's delivery note; one action,
- *   "Mark as delivered (completed)", for orders being prepared;
+ *   Orders\CostSnapshot), ship-to name, mobile number and address, the customer's delivery note; shipping panel
+ *   (SupplierShipping); "Mark as delivered (completed)" for shipped orders (Phase 7 step 1);
  * - refused for suppliers: Dokan's export and bulk status change, order AJAX actions (status, notes, tracking,
  *   customer search), REST routes for orders, customers, reports and the dashboard summaries.
  * Ownership is checked on the server for every order (Dokan's own seller check) on every request.
@@ -329,7 +330,8 @@ final class SupplierOrders {
 	public static function status_label( string $status ): string {
 		$labels = array(
 			'processing' => __( 'To prepare', 'supermall-core' ),
-			'completed'  => __( 'Completed', 'supermall-core' ),
+			'shipped'    => __( 'Shipped', 'supermall-core' ),
+			'completed'  => __( 'Delivered', 'supermall-core' ),
 			'cancelled'  => __( 'Cancelled', 'supermall-core' ),
 			'refunded'   => __( 'Refunded', 'supermall-core' ),
 		);
@@ -376,7 +378,8 @@ final class SupplierOrders {
 
 		$tabs = array(
 			'wc-processing'      => __( 'To prepare', 'supermall-core' ),
-			'wc-completed'       => __( 'Completed', 'supermall-core' ),
+			'wc-shipped'         => __( 'Shipped', 'supermall-core' ),
+			'wc-completed'       => __( 'Delivered', 'supermall-core' ),
 			'cancelled-refunded' => __( 'Cancelled or refunded', 'supermall-core' ),
 		);
 		echo '<section class="supermall-orders" aria-labelledby="supermall-orders-title">';
@@ -470,8 +473,10 @@ final class SupplierOrders {
 			echo '<p class="supermall-order__error" role="alert">' . esc_html__( 'This order is not available.', 'supermall-core' ) . '</p></section>';
 			return;
 		}
-		if ( isset( $_GET['supermall_done'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display flag only.
-			echo '<p class="supermall-order__notice" role="status">' . esc_html__( 'Marked as delivered. Thank you.', 'supermall-core' ) . '</p>';
+		$done = isset( $_GET['supermall_done'] ) ? sanitize_key( wp_unslash( $_GET['supermall_done'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display flag only; whitelisted below.
+		$text = '1' === $done ? __( 'Marked as delivered. Thank you.', 'supermall-core' ) : SupplierShipping::done_message( $done );
+		if ( '' !== $text ) {
+			echo '<p class="supermall-order__notice" role="status">' . esc_html( $text ) . '</p>';
 		}
 		$created = $order->get_date_created();
 		printf(
@@ -498,12 +503,14 @@ final class SupplierOrders {
 		}
 		echo '</div>';
 
+		SupplierShipping::render_panel( $order );
+
 		if ( OrderRules::can_complete( $order->get_status() ) ) {
 			echo '<form method="post" class="supermall-order__action">';
 			wp_nonce_field( self::COMPLETE_NONCE . $order->get_id(), '_supermall_nonce' );
 			printf( '<input type="hidden" name="supermall_complete_order" value="%d">', (int) $order->get_id() );
 			echo '<button type="submit" class="dokan-btn dokan-btn-theme">' . esc_html__( 'Mark as delivered (completed)', 'supermall-core' ) . '</button>';
-			echo '<p class="supermall-order__help">' . esc_html__( 'Use this when the customer has received the items.', 'supermall-core' ) . '</p>';
+			echo '<p class="supermall-order__help">' . esc_html__( 'Use this when the customer has received every parcel.', 'supermall-core' ) . '</p>';
 			echo '</form>';
 		}
 		echo '</section>';

@@ -58,7 +58,7 @@ final class EarningsRules {
 	 */
 	public static function add( array $summary, array $order ): array {
 		$status = (string) ( $order['status'] ?? '' );
-		if ( 'processing' === $status ) {
+		if ( 'processing' === $status || 'shipped' === $status ) {
 			$summary['preparing'] = self::plus( $summary['preparing'], $order );
 			return $summary;
 		}

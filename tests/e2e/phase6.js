@@ -133,7 +133,7 @@ async function restAs( p, method, path, body ) {
 		wp( `post delete ${ up.data.id } --force` );
 	} );
 
-	await check( 'supplier marks their own paid order delivered; not another supplier\'s; Dokan status, notes and export refused', async () => {
+	await check( 'supplier marks their own shipped order delivered; not another supplier\'s; Dokan status, notes and export refused', async () => {
 		const own = wpEval( 'echo wc_get_orders(["limit"=>1,"status"=>"processing","meta_key"=>"_dokan_vendor_id","meta_value"=>get_user_by("login","test-supplier-alpha")->ID,"parent_exclude"=>[0],"return"=>"ids"])[0] ?? "";' );
 		const other = wpEval( 'echo wc_get_orders(["limit"=>1,"status"=>"processing","meta_key"=>"_dokan_vendor_id","meta_value"=>get_user_by("login","test-supplier-beta")->ID,"parent_exclude"=>[0],"return"=>"ids"])[0] ?? "";' );
 		assert( own && other, 'needs a processing order for each test supplier (run the Phase 5 suite first)' );
@@ -146,6 +146,10 @@ async function restAs( p, method, path, body ) {
 			}, [ action, own ] );
 			assert( r[ 0 ] === 403 && /not allowed/.test( r[ 1 ] ), 'ajax ' + action + ' answered ' + r.join( ' ' ).slice( 0, 60 ) );
 		}
+		// Phase 7: "Mark as delivered" is offered once the order is shipped (shipping itself is tested in phase7.js).
+		await sup.goto( BASE + '/dashboard/orders/?order_id=' + own );
+		assert( ! ( await sup.$( 'button:has-text("Mark as delivered")' ) ), 'delivered offered before shipping' );
+		wpEval( `wc_get_order(${ own })->update_status("shipped");` );
 		await sup.goto( BASE + '/dashboard/orders/?order_id=' + own );
 		await Promise.all( [ sup.waitForNavigation( { timeout: 30000 } ), sup.click( 'button:has-text("Mark as delivered")' ) ] );
 		assert( /Marked as delivered/.test( await sup.content() ), 'no confirmation' );
@@ -154,12 +158,15 @@ async function restAs( p, method, path, body ) {
 		await sup.goto( BASE + '/dashboard/orders/?order_id=' + other );
 		assert( /This order is not available/.test( await sup.content() ), 'another supplier\'s order opened' );
 		assert( ! ( await sup.$( 'button:has-text("Mark as delivered")' ) ), 'action offered on another supplier\'s order' );
+		wpEval( `wc_get_order(${ own })->update_status("shipped");` ); // so the own order page carries a delivered nonce
 		const nonce = await sup.evaluate( async ( id ) => {
 			const html = await ( await fetch( '/dashboard/orders/?order_id=' + id ) ).text();
 			return ( /name="_supermall_nonce" value="([^"]+)"/.exec( html ) || [] )[ 1 ];
 		}, own );
 		// A valid nonce for the own order must not work for another order.
 		const st = await sup.evaluate( async ( [ id, n ] ) => ( await fetch( '/dashboard/orders/', { method: 'POST', body: new URLSearchParams( { supermall_complete_order: id, _supermall_nonce: n } ) } ) ).status, [ other, nonce ] );
+		assert( nonce, 'control: no nonce on the own shipped order' );
+		wpEval( `wc_get_order(${ own })->update_status("processing");` );
 		assert.strictEqual( st, 403, 'complete another supplier\'s order' );
 		assert.strictEqual( wpEval( `echo wc_get_order(${ other })->get_status();` ), otherBefore );
 		assert.strictEqual( wpEval( `echo wc_get_order(${ own })->get_status();` ), 'processing' );

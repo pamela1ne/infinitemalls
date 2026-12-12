@@ -67,6 +67,10 @@ supplier's own products, and suppliers get 403 for WooCommerce's size requests (
 product form only). Before each supplier-facing deploy run `bash tests/e2e/run.sh` locally; it includes the
 isolation suite (`tests/e2e/isolation.js`).
 
+**Since core 0.23.0** no new tables or migrations. New order status "Shipped" (`wc-shipped`); parcels are stored as
+order meta `_supermall_parcels` on supplier sub-orders. If the plugin is ever deactivated, orders in "Shipped" keep
+that status but WooCommerce no longer lists it: move them to Processing or Completed first.
+
 ## Product imports on live (from Phase 4 step 6)
 Follow `docs/import/README.md`. Rules: every file passes `scripts/check-import.php` first; new products
 arrive as drafts with one batch tag per file; before the first large import, confirm a recent site backup

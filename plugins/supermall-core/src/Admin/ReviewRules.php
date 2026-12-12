@@ -28,6 +28,8 @@ final class ReviewRules {
 		'status_held'    => 'Sent for review',
 		'type_blocked'   => 'Product type change refused',
 		'supplier_set'   => 'Supplier changed',
+		'parcel_added'   => 'Parcel sent',
+		'parcel_changed' => 'Tracking corrected',
 	);
 
 	/**

@@ -38,6 +38,8 @@ use Supermall\Suppliers\SupplierProducts;
 use Supermall\Suppliers\SupplierOrders;
 use Supermall\Suppliers\SupplierEarnings;
 use Supermall\Orders\CostSnapshot;
+use Supermall\Orders\ShippedStatus;
+use Supermall\Suppliers\SupplierShipping;
 use Supermall\Content\WpPageStore;
 use Supermall\Storefront\SupplierPrivacy;
 use Supermall\Suppliers\SupplierAccess;
@@ -137,6 +139,8 @@ final class Plugin {
 		( new SupplierOrders() )->register();
 		( new SupplierEarnings() )->register();
 		( new CostSnapshot() )->register();
+		( new ShippedStatus() )->register();
+		( new SupplierShipping() )->register();
 		( new SupplierImport() )->register();
 		( new FilterAttributes() )->register();
 		( new Suggestions() )->register();

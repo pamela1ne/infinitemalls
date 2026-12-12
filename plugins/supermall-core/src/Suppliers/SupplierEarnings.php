@@ -160,7 +160,7 @@ final class SupplierEarnings {
 			$orders = dokan()->order->all(
 				array(
 					'seller_id' => $supplier_id,
-					'status'    => array( 'wc-processing', 'wc-completed' ),
+					'status'    => array( 'wc-processing', 'wc-shipped', 'wc-completed' ),
 					'paged'     => $page,
 					'limit'     => self::BATCH,
 					'order'     => 'ASC',
@@ -260,7 +260,7 @@ final class SupplierEarnings {
 
 		$cards = array(
 			array(
-				'label' => __( 'Being prepared', 'supermall-core' ),
+				'label' => __( 'Not yet delivered', 'supermall-core' ),
 				/* translators: %s: number of orders */
 				'note'  => sprintf( _n( '%s paid order not yet delivered', '%s paid orders not yet delivered', (int) $summary['preparing']['orders'], 'supermall-core' ), number_format_i18n( (int) $summary['preparing']['orders'] ) ),
 				'value' => self::amount( $summary['preparing'] ),

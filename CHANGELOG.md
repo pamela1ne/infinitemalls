@@ -2,6 +2,18 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-12: Phase 7 step 1 (shipping), core 0.23.0 (local, not live)
+### Added
+- Order status "Shipped" (`Orders\ShippedStatus`): after Processing, counts as paid; kept out of Dokan's
+  main-to-sub-order status copying.
+- `Suppliers\SupplierShipping` + `Orders\ShippingRules`: suppliers send their part of an order in parcels (courier +
+  tracking number), correct tracking until delivered, print a packing slip without prices; parcels logged and noted.
+  Read-only "Parcels" box on the admin order screen.
+- `tests/e2e/phase7.js` (14 checks, in `run.sh`), `docker/seed/phase7-order.php` (local only); 9 PHPUnit tests.
+### Changed
+- "Mark as delivered" only after the order is shipped. Supplier order tabs: To prepare, Shipped, Delivered,
+  Cancelled or refunded. Earnings card "Being prepared" is now "Not yet delivered" (includes shipped orders).
+
 ## 2026-12-12: Phase 6 step 7 (isolation tests), core 0.22.0 (live 2026-12-12)
 ### Added
 - `tests/e2e/isolation.js` (29 checks, run by `tests/e2e/run.sh`): two test suppliers try to reach each other's

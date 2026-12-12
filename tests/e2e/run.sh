@@ -31,3 +31,6 @@ SM_SIZED="$SM_SIZED" SM_SUP_PASS="$SM_SUP_PASS" SM_CUS_LOGIN="$SM_CUS_LOGIN" SM_
 
 # Phase 6 step 7: two suppliers try to reach each other's products, photos, orders, customers and earnings.
 SM_WP="$WP" node "$ROOT/tests/e2e/isolation.js"
+
+# Phase 7: shipping (parcels, tracking, packing slip, delivered), on a fresh two-supplier order each run.
+SM_WP="$WP" node "$ROOT/tests/e2e/phase7.js"

@@ -50,9 +50,10 @@ final class SupplierOrdersTest extends TestCase {
 		}
 	}
 
-	public function test_only_orders_being_prepared_can_be_completed(): void {
-		$this->assertTrue( OrderRules::can_complete( 'processing' ) );
-		foreach ( array( 'completed', 'pending', 'on-hold', 'cancelled', 'refunded', 'failed' ) as $status ) {
+	public function test_only_shipped_orders_can_be_completed(): void {
+		// Phase 7 step 1: an order is shipped (parcels with tracking) before it can be marked delivered.
+		$this->assertTrue( OrderRules::can_complete( 'shipped' ) );
+		foreach ( array( 'processing', 'completed', 'pending', 'on-hold', 'cancelled', 'refunded', 'failed' ) as $status ) {
 			$this->assertFalse( OrderRules::can_complete( $status ), $status );
 		}
 	}

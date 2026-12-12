@@ -297,6 +297,88 @@ body.dokan-dashboard .supermall-order__items td {
 	color: #14532d;
 }
 
+.supermall-orders__status--shipped {
+	background: #dbeafe;
+	color: #1e3a8a;
+}
+
+/* Phase 7: shipping panel on the supplier's order view. */
+.supermall-ship {
+	margin: 1rem 0;
+	padding: 1rem;
+	border: 1px solid #e5e7eb;
+	border-radius: 8px;
+	background: #fff;
+}
+
+.supermall-ship h3,
+.supermall-ship h4 {
+	margin: 0 0 0.5rem;
+	font-size: 1rem;
+}
+
+.supermall-ship__parcels {
+	width: 100%;
+	border-collapse: collapse;
+	margin: 0.5rem 0 1rem;
+}
+
+.supermall-ship__parcels th,
+.supermall-ship__parcels td {
+	padding: 0.5rem;
+	border-bottom: 1px solid #e5e7eb;
+	text-align: left;
+	vertical-align: top;
+}
+
+.supermall-ship__parcels code {
+	word-break: break-all;
+}
+
+.supermall-ship__form {
+	display: grid;
+	gap: 0.25rem;
+	max-width: 28rem;
+}
+
+.supermall-ship__form p {
+	margin: 0 0 0.5rem;
+}
+
+.supermall-ship__form label {
+	display: block;
+	font-weight: 600;
+}
+
+.supermall-ship__form input[type="text"],
+.supermall-ship__form select {
+	width: 100%;
+	min-height: 44px;
+	box-sizing: border-box;
+}
+
+.supermall-ship__form input[type="checkbox"] {
+	width: 1.25rem;
+	height: 1.25rem;
+	vertical-align: middle;
+}
+
+.supermall-ship__form .supermall-ship__check {
+	font-weight: 400;
+}
+
+.supermall-ship__fix {
+	margin: 0 0 0.75rem;
+}
+
+.supermall-ship__fix summary {
+	min-height: 44px;
+	display: flex;
+	align-items: center;
+	cursor: pointer;
+	color: #4c1d95;
+}
+
 .supermall-orders__foot,
 .supermall-order__help,
 .supermall-order__date {
