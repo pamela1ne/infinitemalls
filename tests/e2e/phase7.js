@@ -286,8 +286,13 @@ const flag = ( loc, key ) => new URL( loc, BASE ).searchParams.get( key );
 			assert( r.text.includes( want ), 'missing ' + want );
 		}
 		assert( />\s*2\s*</.test( r.text ), 'quantity 2 missing' );
+		// Since step 5 (decision S1) a COD slip has one box with the amount to collect for this parcel; nothing else
+		// on the slip shows a price.
+		const cod = /<div class="box cod">[\s\S]*?<\/div>/.exec( r.text );
+		assert( cod && /Amount to collect: ₱[\d,]+\.\d\d/.test( cod[ 0 ] ), 'COD amount to collect missing' );
+		const rest = r.text.replace( cod[ 0 ], '' );
 		for ( const leak of [ '₱', '&#8369;', 'ship-tester@example.test', 'Cash on delivery', 'test-supplier', 'Your cost', 'Your amount' ] ) {
-			assert( ! r.text.toLowerCase().includes( leak.toLowerCase() ), 'slip shows ' + leak );
+			assert( ! rest.toLowerCase().includes( leak.toLowerCase() ), 'slip shows ' + leak );
 		}
 		assert( ! /<script(?![^>]*>\s*<\/script>)/i.test( r.text.replace( /onclick="window.print\(\)"/, '' ) ), 'scripts on the slip' );
 	} );
@@ -319,10 +324,10 @@ const flag = ( loc, key ) => new URL( loc, BASE ).searchParams.get( key );
 		assert( /No parcels yet/.test( r.text ), 'beta part not shown' );
 	} );
 
-	await check( 'earnings: a shipped order counts as "Not yet delivered"', async () => {
+	await check( 'earnings: a shipped order counts as "Being prepared" (card renamed in step 5)', async () => {
 		const r = await req( A, 'GET', '/dashboard/earnings/' );
-		assert( /Not yet delivered/.test( r.text ), 'label' );
-		assert( ! /Being prepared/.test( r.text ), 'old label' );
+		assert( /Being prepared/.test( r.text ), 'label' );
+		assert( ! /Not yet delivered/.test( r.text ), 'old label' );
 	} );
 
 	if ( SHOTS ) {
