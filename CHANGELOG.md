@@ -2,6 +2,20 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-14: Phase 7 step 4b (returns), core 0.27.0 (not yet live)
+### Added
+- Customer returns on My Account → order: items delivered in the last 7 days, fault reasons only (R1), description,
+  up to 3 photos (`Orders\ReturnPhotos`: re-saved with GD without metadata, random names, viewable by admins and the
+  item's supplier only, deleted with the order).
+- Fulfilment tab renamed "Customer requests": return rows with photos; Approve (item comes back or not) / Not approve;
+  "Mark item received". Supplier order view: "Returns" with photos and "Mark return received" (own part only).
+- Emails: return received / approved / not approved / item back (customer); new return and "item received: refund it"
+  (admin); "a return is coming back to you" (supplier). Email titles now "Cancellation and return updates", "New
+  cancellation or return request", "Items cancelled or returned (supplier)".
+- 4 PHPUnit tests; new `tests/e2e/returns.js` (12 checks), added to `tests/e2e/run.sh`.
+### Fixed (before release)
+- Photo names ending in a line break were accepted by the name check (`$` → `\z`).
+
 ## 2026-12-14: Phase 7 step 4a (refund copy, cancellation requests), core 0.26.0 (live 2026-12-14)
 ### Added
 - `Orders\RefundMirror` + `Orders\RefundRules`: refunds of items on a customer order are copied to the matching

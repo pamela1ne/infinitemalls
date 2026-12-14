@@ -240,9 +240,17 @@ the supplier part (`_supermall_cancelled_items`, part line → quantity); suppli
 approval, kept in `before`) the request becomes refunded and the hold is released (the refund copy now carries the
 quantity). Customer form: signed-in owner only, nonce per order; admin decision: `manage_woocommerce`, nonce per order.
 
-**Returns (step 4b, planned):** customer requests within 7 days of delivery (damaged, defective, wrong, not as
-described, missing), photos, admin approval, "return received", then a refund (copied by the above). Settlement
-deducts refunds made after a supplier was paid (step 5).
+**Returns (step 4b, core 0.27.0).** Same request list (`type` = `return`, states requested → approved → received →
+refunded, or refused; `back` = the item comes back). A customer may ask for items of a part completed at most
+`RequestRules::RETURN_DAYS` (7) days ago, less refunded and open quantities. Approval re-checks the part is still
+completed and the items not refunded; with `back`, the supplier is emailed and their order view offers "Mark return
+received" (nonce per part + `SupplierOrders::supplier_order()` ownership + the request must hold a line of that part);
+admins can mark it too (admin-post, `manage_woocommerce`). Received (or approved without `back`) → the admin refunds;
+`on_refund` closes the request. Photos (`Orders\ReturnPhotos`): `is_uploaded_file`, `getimagesize` type and size
+checks, re-encoded by GD only (no metadata), stored as `<32 hex>.jpg` in `uploads/supermall-returns-<32 hex>/` (random
+folder name in option `supermall_return_photos_dir`), served by `?supermall_return_photo=<name>&order=<id>` after a
+permission check (admins; supplier of a part holding the request's items), 404 otherwise; deleted on
+`woocommerce_before_delete_order`. Settlement deducts refunds made after a supplier was paid (step 5).
 
 ---
 

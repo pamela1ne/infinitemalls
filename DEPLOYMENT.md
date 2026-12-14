@@ -87,6 +87,13 @@ request" to the admin email, "Items cancelled (supplier)"), on by default. After
 Cancellation requests (should say "Nothing here.") and check the three emails are listed in WooCommerce → Settings →
 Emails. Refunds made before 0.26.0 are not copied (there are no live orders).
 
+**Since core 0.27.0** no new tables or migrations. New: customer returns with photos. Photos are stored in
+`wp-content/uploads/supermall-returns-<random>/` (created on the first photo; option `supermall_return_photos_dir`),
+not in the media library; keep that folder in backups and never share its address. The Fulfilment tab is now
+"Customer requests". After deploy: open Fulfilment → Customer requests ("Nothing here."), check the three request
+emails in WooCommerce → Settings → Emails (titles changed), and confirm on WooCommerce → Status → System status that
+the server's "Max upload size" is at least 5 MB (if lower, larger photos are refused with a clear message).
+
 ## Product imports on live (from Phase 4 step 6)
 Follow `docs/import/README.md`. Rules: every file passes `scripts/check-import.php` first; new products
 arrive as drafts with one batch tag per file; before the first large import, confirm a recent site backup
