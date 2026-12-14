@@ -143,7 +143,7 @@ weekly statements match cost × quantity less refunds to the centavo, lock when 
 suppliers see only their own parcels, slips and statements (isolation tests); PHPCS, PHPUnit, e2e and isolation pass;
 no live PHP errors after each deploy.
 
-### Phase 7 step 6 plan: isolation and regression tests (proposed 2026-12-14, waiting for owner approval)
+### Phase 7 step 6 plan: isolation and regression tests (approved 2026-12-14, owner "go" with T1 as recommended)
 **Starting point (checked 2026-12-14):** each Phase 7 step shipped with its own e2e suite (phase7 25, refunds 16,
 returns 12, settlements 13 checks), and those already try some cross-supplier access (other supplier's parcel, slip,
 return, statement). The shared isolation suite (`tests/e2e/isolation.js`, ISO-1 to ISO-3, 29 checks) still covers
@@ -586,6 +586,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 | 2026-12-14 | 5: weekly build Monday 01:00 Manila; statement = last week that has ended; late items roll to the next open statement | Default; matches S2 (paid by Wednesday) |
 | 2026-12-14 | 5: refunds after an item is on any statement become deductions (never edits); a deleted refund is not paid back automatically (admin adds an adjustment) | Default: statements only ever grow by new lines, so totals are auditable |
 | 2026-12-14 | 5: COD amount on the slip only when the parts add up to the order (otherwise "ask the store") | Default: a wrong amount on a waybill is worse than none |
+| 2026-12-14 | Phase 7 step 6 plan approved; T1: all order testing stays on the local copy (no test orders or users on live) | Owner "go" (recommended) |
 | 2026-12-14 | Core 0.28.0 (step 5) installed live; owner confirmed a recent live backup | Owner "yes" after the full local regression passed |
 | 2026-12-14 | 5: week CSV shows payout method names only, not account numbers | S4 + RA 10173 data minimisation; details stay in Dokan → Vendors |
 | 2026-12-14 | Phase 7 step 5 plan approved (settlements) | Owner "yes" |
