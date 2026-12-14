@@ -143,7 +143,7 @@ weekly statements match cost × quantity less refunds to the centavo, lock when 
 suppliers see only their own parcels, slips and statements (isolation tests); PHPCS, PHPUnit, e2e and isolation pass;
 no live PHP errors after each deploy.
 
-### Phase 7 step 5 plan: supplier settlements (proposed 2026-12-14, waiting for owner approval)
+### Phase 7 step 5 plan: supplier settlements (approved 2026-12-14, owner "yes" with S1–S4 as recommended)
 **Facts checked (code, 2026-12-14):** every order line stores the supplier's approved unit cost at checkout
 (`_supermall_unit_cost`, since 0.19.0); a part's refunds are copied to the supplier part (0.26.0), so "cost ×
 (quantity − refunded)" is exact per line; a part is "delivered" when Completed (`date_completed`); returns are open
@@ -538,6 +538,11 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 | 2026-12-14 | 4b: suppliers see the customer's description and photos of returns of their items; customers see only a photo count | Default: the supplier needs them to judge the item; photos minimal (RA 10173) |
 | 2026-12-14 | 4b: return photos kept with the order until the order is deleted | Default until a retention period is set with the lawyer |
 | 2026-12-14 | Core 0.27.0 (step 4b) installed live | Owner "yes" after the full local regression passed |
+| 2026-12-14 | Phase 7 step 5 plan approved (settlements) | Owner "yes" |
+| 2026-12-14 | S1: COD parcels are booked on the store's courier account(s) (cash remitted to the store); the amount to collect per parcel is printed on its packing slip | Owner "yes" (recommended); needs a courier business account before COD orders ship |
+| 2026-12-14 | S2: statements close Sunday night (Manila), paid by Wednesday | Owner "yes" (recommended) |
+| 2026-12-14 | S3: no minimum payout at launch | Owner "yes" (recommended) |
+| 2026-12-14 | S4: supplier payout account details seen by admins only (Dokan → Vendors) | Owner "yes" (recommended) |
 | 2026-12-14 | 4a: a fully cancelled supplier part is held ("do not send", no new parcels) until the refund, then becomes Refunded, instead of being set to Cancelled at approval | Default: one money path (WooCommerce Refund), avoids Dokan copying statuses; owner can change |
 | 2026-12-14 | 4a: WooCommerce's customer refund emails are off for supplier parts | The customer gets one refund email from their own order, never a sub-order number |
 | 2026-12-14 | R1 no change-of-mind returns at launch (damaged, defective, wrong, not as described, missing only; lawyer to confirm RA 7394) | Owner "yes" to recommended |
