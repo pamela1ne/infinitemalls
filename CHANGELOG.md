@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-14: Phase 7 step 4b (returns), core 0.27.0 (not yet live)
+## 2026-12-14: Phase 7 step 4b (returns), core 0.27.0 (live 2026-12-14)
 ### Added
 - Customer returns on My Account → order: items delivered in the last 7 days, fault reasons only (R1), description,
   up to 3 photos (`Orders\ReturnPhotos`: re-saved with GD without metadata, random names, viewable by admins and the
