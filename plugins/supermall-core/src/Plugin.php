@@ -30,6 +30,10 @@ use Supermall\Migrations\M0013ShippingRegions;
 use Supermall\Migrations\M0014UnpublishStoreList;
 use Supermall\Migrations\M0015AuditLogTable;
 use Supermall\Migrations\M0016DokanEarningsPage;
+use Supermall\Migrations\M0017SettlementTables;
+use Supermall\Settlements\SettlementAdmin;
+use Supermall\Settlements\Settlements;
+use Supermall\Settlements\StatementStore;
 use Supermall\Audit\AuditLog;
 use Supermall\Admin\ProductCost;
 use Supermall\Admin\SupplierImport;
@@ -93,6 +97,7 @@ final class Plugin {
 			new M0014UnpublishStoreList( new WpPageStore() ),
 			new M0015AuditLogTable( array( AuditLog::class, 'install' ) ),
 			new M0016DokanEarningsPage(),
+			new M0017SettlementTables( array( StatementStore::class, 'install' ) ),
 		);
 	}
 
@@ -152,6 +157,7 @@ final class Plugin {
 		( new RefundMirror() )->register();
 		( new CancelRequests() )->register();
 		( new ReturnPhotos() )->register();
+		( new Settlements() )->register();
 		( new SupplierImport() )->register();
 		( new FilterAttributes() )->register();
 		( new Suggestions() )->register();
@@ -169,6 +175,7 @@ final class Plugin {
 			( new ProductCost() )->register();
 			( new SupplierReview() )->register();
 			( new Fulfilment() )->register();
+			( new SettlementAdmin() )->register();
 		}
 	}
 

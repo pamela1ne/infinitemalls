@@ -483,10 +483,11 @@ async function restAs( p, method, path, body ) {
 	const cards = async () => {
 		await sup.goto( BASE + '/dashboard/earnings/' );
 		const v = await sup.$$eval( '.supermall-earnings__value', ( els ) => els.map( ( e ) => e.innerText ) );
-		return { preparing: money( v[ 0 ] ), month: money( v[ 1 ] ), all: money( v[ 2 ] ) };
+		// Cards since Phase 7 step 5: being prepared · waiting for the return window · ready for the next statement · paid this month.
+		return { preparing: money( v[ 0 ] ), month: money( v[ 1 ] ), all: money( v[ 1 ] ) };
 	};
 
-	await check( 'earnings: cost × quantity; being prepared, then delivered in its month; refunds deducted; no retail amounts', async () => {
+	await check( 'earnings: cost × quantity; being prepared, then waiting for the return window; refunds deducted; no retail amounts', async () => {
 		const made = [];
 		try {
 			const base = await cards();
@@ -502,8 +503,7 @@ async function restAs( p, method, path, body ) {
 			wpEval( `wc_get_order(${ own })->update_status("completed");` );
 			now = await cards();
 			assert.strictEqual( now.preparing, base.preparing, 'delivered order still counted as being prepared' );
-			assert.strictEqual( Math.round( ( now.month - base.month ) * 100 ), 210000, 'delivered this month did not rise by ₱2,100.00' );
-			assert.strictEqual( Math.round( ( now.all - base.all ) * 100 ), 210000, 'all time did not rise by ₱2,100.00' );
+			assert.strictEqual( Math.round( ( now.month - base.month ) * 100 ), 210000, 'waiting for the return window did not rise by ₱2,100.00' );
 
 			const page = await sup.innerText( '.supermall-earnings' );
 			const retail = JSON.parse( wpEval( `$o = wc_get_order(${ own }); echo json_encode([wc_format_decimal($o->get_total(),2), wc_format_decimal($o->get_subtotal(),2)]);` ) );
@@ -513,7 +513,7 @@ async function restAs( p, method, path, body ) {
 			assert.doesNotMatch( page, /@|Commission|Balance|Withdraw|Total sales/i );
 
 			// The month view lists the order with its amount and not the other supplier's order.
-			await sup.click( '.supermall-earnings__cards li:nth-child(2) a' );
+			await sup.goto( BASE + '/dashboard/earnings/?month=' + wpEval( 'echo wp_date("Y-m");' ) );
 			const month = await sup.innerText( '.supermall-earnings' );
 			const ownNo = wpEval( `echo wc_get_order(${ own })->get_order_number();` );
 			assert( month.includes( '#' + ownNo ), 'order missing from month view' );

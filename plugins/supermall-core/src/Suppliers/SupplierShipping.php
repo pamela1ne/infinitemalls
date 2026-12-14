@@ -17,7 +17,10 @@ namespace Supermall\Suppliers;
 
 use Supermall\Admin\Fulfilment;
 use Supermall\Audit\AuditLog;
+use Supermall\Orders\RequestRules;
 use Supermall\Orders\ShippingRules;
+use Supermall\Settlements\SettlementAdmin;
+use Supermall\Settlements\SettlementRules;
 
 /**
  * Hooks and views for shipping.
@@ -360,6 +363,18 @@ final class SupplierShipping {
 			printf( '<tr><td>%1$s</td><td>%2$s</td><td class="qty">%3$d</td></tr>', esc_html( $line['name'] ), esc_html( $line['sku'] ), (int) $line['qty'] );
 		}
 		echo '</tbody></table>';
+		$cod = self::cod_amount( $order, $parent instanceof \WC_Order ? $parent : null );
+		if ( false !== $cod ) {
+			echo '<div class="box cod"><strong>' . esc_html__( 'Cash on delivery', 'supermall-core' ) . '</strong><br>';
+			if ( null === $cod ) {
+				echo esc_html__( 'Ask the store for the amount to collect before you book this parcel.', 'supermall-core' );
+			} else {
+				/* translators: %s: amount */
+				echo '<span class="cod-amount">' . esc_html( sprintf( __( 'Amount to collect: %s', 'supermall-core' ), SettlementAdmin::peso( $cod ) ) ) . '</span><br>';
+				echo '<span class="muted">' . esc_html__( 'Book it on the store\'s courier account. If you send more than one parcel, put the whole amount on the first parcel only.', 'supermall-core' ) . '</span>';
+			}
+			echo '</div>';
+		}
 		if ( '' !== trim( $order->get_customer_note() ) ) {
 			echo '<div class="box"><strong>' . esc_html__( 'Delivery note', 'supermall-core' ) . '</strong><br>' . nl2br( esc_html( $order->get_customer_note() ) ) . '</div>';
 		}
@@ -367,6 +382,40 @@ final class SupplierShipping {
 		echo '<p class="muted">' . esc_html( sprintf( __( 'Thank you for shopping at %s.', 'supermall-core' ), $store ) ) . '</p>';
 		echo '</body></html>';
 		exit;
+	}
+
+	/**
+	 * Cash the courier collects for a supplier part of a Cash on Delivery order (decision S1, 2026-12-14): false
+	 * when the order is not COD, null when it cannot be worked out safely (the slip then says to ask the store).
+	 *
+	 * @param \WC_Order      $part     Supplier part (or unsplit order).
+	 * @param \WC_Order|null $customer Customer order when the order was split.
+	 * @return int|null|false Centavos.
+	 */
+	public static function cod_amount( \WC_Order $part, ?\WC_Order $customer ) {
+		$split    = null !== $customer;
+		$customer = $customer ?? $part;
+		if ( 'cod' !== $customer->get_payment_method() ) {
+			return false;
+		}
+		$owed  = static fn( \WC_Order $o ): int => (int) round( ( (float) $o->get_total() - (float) $o->get_total_refunded() ) * 100 );
+		$parts = array( $part );
+		if ( $split && function_exists( 'dokan' ) ) {
+			$children = dokan()->order->get_child_orders( $customer->get_id() );
+			$parts    = is_array( $children ) && array() !== $children ? $children : $parts;
+		}
+		$facts = array();
+		foreach ( $parts as $one ) {
+			$one = $one instanceof \WC_Order ? wc_get_order( $one->get_id() ) : null;
+			if ( ! $one instanceof \WC_Order ) {
+				continue;
+			}
+			$facts[ $one->get_id() ] = array(
+				'cents' => $owed( $one ),
+				'held'  => (int) array_sum( RequestRules::part_cancelled( $one->get_meta( RequestRules::CANCELLED_META ), array() ) ),
+			);
+		}
+		return SettlementRules::cod_amounts( $owed( $customer ), $facts )[ $part->get_id() ] ?? null;
 	}
 
 	/**

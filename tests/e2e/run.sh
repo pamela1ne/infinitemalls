@@ -40,3 +40,6 @@ SM_WP="$WP" node "$ROOT/tests/e2e/refunds.js"
 
 # Phase 7 step 4b: customer returns with photos, item received, refund.
 SM_WP="$WP" node "$ROOT/tests/e2e/returns.js"
+
+# Phase 7 step 5: weekly supplier statements, payouts, deductions, carry-forward, CSV, COD amount on the slip.
+SM_WP="$WP" node "$ROOT/tests/e2e/settlements.js"

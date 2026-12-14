@@ -88,7 +88,7 @@ final class EarningsRules {
 	 * @param array<string, mixed> $order Order numbers.
 	 * @return array{orders: int, items: int, total: float, missing: int}
 	 */
-	private static function plus( array $total, array $order ): array {
+	public static function plus( array $total, array $order ): array {
 		return array(
 			'orders'  => (int) $total['orders'] + 1,
 			'items'   => (int) $total['items'] + max( 0, (int) ( $order['items'] ?? 0 ) ),
