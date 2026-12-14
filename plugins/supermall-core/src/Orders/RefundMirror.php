@@ -35,6 +35,21 @@ final class RefundMirror {
 	public function register(): void {
 		add_action( 'woocommerce_order_refunded', array( self::class, 'copy' ), 20, 2 );
 		add_action( 'woocommerce_refund_deleted', array( self::class, 'delete_copies' ), 10, 2 );
+		// WooCommerce's refund email switches its ID for partial refunds.
+		add_filter( 'woocommerce_email_enabled_customer_refunded_order', array( self::class, 'no_part_email' ), 10, 2 );
+		add_filter( 'woocommerce_email_enabled_customer_partially_refunded_order', array( self::class, 'no_part_email' ), 10, 2 );
+	}
+
+	/**
+	 * The customer is emailed about refunds of their own order only, never about a supplier part (sub-order): the
+	 * copy would be a second email showing a sub-order number.
+	 *
+	 * @param mixed $enabled Enabled.
+	 * @param mixed $order   Order being emailed about.
+	 * @return mixed
+	 */
+	public static function no_part_email( $enabled, $order ) {
+		return $order instanceof \WC_Order && $order->get_parent_id() > 0 ? false : $enabled;
 	}
 
 	/**

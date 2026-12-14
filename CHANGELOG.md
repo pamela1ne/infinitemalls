@@ -2,6 +2,23 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-14: Phase 7 step 4a (refund copy, cancellation requests), core 0.26.0 (not yet live)
+### Added
+- `Orders\RefundMirror` + `Orders\RefundRules`: refunds of items on a customer order are copied to the matching
+  supplier part (same lines, quantities, amounts; no money moved, no restock), so supplier amounts drop (step 0 F1).
+  Amount-only/delivery refunds are not copied. Deleting a refund deletes its copy.
+- Customer cancellation requests (`Orders\CancelRequests`, `Orders\RequestRules`): "Cancel items" on My Account →
+  order for items not yet sent; admin tab WooCommerce → Fulfilment → Cancellation requests (`Admin\RequestQueue`) to
+  approve or not approve; approval holds the items on the supplier part; refunding them closes the request.
+- Emails (WooCommerce → Settings → Emails): "Cancellation request updates" (customer), "New cancellation request"
+  (admin), "Items cancelled (supplier)".
+- Supplier order view, packing slip and amounts show only what is left to send; "(n cancelled: do not send)"; no
+  parcel can be added when nothing is left. Fulfilment's Items column counts items to send.
+- 7 PHPUnit tests; new `tests/e2e/refunds.js` (16 checks), added to `tests/e2e/run.sh`.
+### Fixed (before release)
+- The refund copy triggered WooCommerce's "partially refunded" email for the supplier part (a second email with the
+  sub-order number); refund emails are now off for supplier parts.
+
 ## 2026-12-12: Phase 7 step 3 (status sync, fulfilment), core 0.25.0 (live 2026-12-12)
 ### Added
 - `Orders\StatusSync` + `Orders\FulfilmentRules`: the customer's order becomes Shipped when every active supplier

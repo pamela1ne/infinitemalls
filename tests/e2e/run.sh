@@ -34,3 +34,6 @@ SM_WP="$WP" node "$ROOT/tests/e2e/isolation.js"
 
 # Phase 7: shipping (parcels, tracking, packing slip, delivered), on a fresh two-supplier order each run.
 SM_WP="$WP" node "$ROOT/tests/e2e/phase7.js"
+
+# Phase 7 step 4a: refund copies to supplier parts; customer cancellation requests.
+SM_WP="$WP" node "$ROOT/tests/e2e/refunds.js"

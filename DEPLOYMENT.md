@@ -80,6 +80,13 @@ there is kept. After deploy, check WooCommerce → Settings → Emails lists "Pa
 are sent/delivered (only orders in Processing or Shipped). After deploy: open WooCommerce → Fulfilment (should say
 "Nothing here." while there are no orders) and check the email is listed.
 
+**Since core 0.26.0** no new tables or migrations (request data is order meta). New: refunds of items on a customer
+order are copied to the supplier part; customer "Cancel items" on My Account → order (signed-in customers); tab
+WooCommerce → Fulfilment → Cancellation requests; three emails ("Cancellation request updates", "New cancellation
+request" to the admin email, "Items cancelled (supplier)"), on by default. After deploy: open Fulfilment →
+Cancellation requests (should say "Nothing here.") and check the three emails are listed in WooCommerce → Settings →
+Emails. Refunds made before 0.26.0 are not copied (there are no live orders).
+
 ## Product imports on live (from Phase 4 step 6)
 Follow `docs/import/README.md`. Rules: every file passes `scripts/check-import.php` first; new products
 arrive as drafts with one batch tag per file; before the first large import, confirm a recent site backup

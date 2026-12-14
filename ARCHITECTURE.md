@@ -224,9 +224,25 @@ qty − approved deductions (returns, penalties) → batch reviewed by admin →
 accountant confirms RR 16-2023 applies.
 
 ### Refunds & returns
-Customer requests in the portal → admin (and supplier for their items) reviews → return
-shipment → refund via PayMongo API (online) or manual (COD) → partial refunds per line →
-settlement deduction if the supplier is at fault.
+**Refund copy (built Phase 7 step 4a, core 0.26.0).** Refunds are made on the customer's (main) order, where the
+payment is. `Orders\RefundMirror` (on `woocommerce_order_refunded`) copies the refunded lines to the supplier part
+they came from (Dokan's `_dokan_parent_order_item_id`), as a `wc_create_refund` record with `refund_payment` and
+`restock_items` off; the plan is worked out by `Orders\RefundRules` in centavos. The main refund keeps the copy IDs
+(`_supermall_refund_copies`, or `none`), each copy names its source (`_supermall_copy_of_refund`); deleting the main
+refund deletes its copies. Amount-only and delivery-fee refunds are not copied (R4: platform absorbs). WooCommerce's
+customer refund emails are off for supplier parts.
+
+**Cancellation requests (step 4a).** Stored as a list in order meta `_supermall_requests` on the customer's order
+(states requested → approved → refunded, or refused); `_supermall_open_request` = '1' flags the order for the admin
+queue (Fulfilment → Cancellation requests). Approval re-checks the items are unsent and records the held quantities on
+the supplier part (`_supermall_cancelled_items`, part line → quantity); supplier views, slip and amounts use
+`RequestRules::to_send()` = ordered − refunded − held. When a refund covers the request (refunded quantity since
+approval, kept in `before`) the request becomes refunded and the hold is released (the refund copy now carries the
+quantity). Customer form: signed-in owner only, nonce per order; admin decision: `manage_woocommerce`, nonce per order.
+
+**Returns (step 4b, planned):** customer requests within 7 days of delivery (damaged, defective, wrong, not as
+described, missing), photos, admin approval, "return received", then a refund (copied by the above). Settlement
+deducts refunds made after a supplier was paid (step 5).
 
 ---
 
