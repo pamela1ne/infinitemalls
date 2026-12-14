@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-14: Phase 7 step 4a (refund copy, cancellation requests), core 0.26.0 (not yet live)
+## 2026-12-14: Phase 7 step 4a (refund copy, cancellation requests), core 0.26.0 (live 2026-12-14)
 ### Added
 - `Orders\RefundMirror` + `Orders\RefundRules`: refunds of items on a customer order are copied to the matching
   supplier part (same lines, quantities, amounts; no money moved, no restock), so supplier amounts drop (step 0 F1).
