@@ -334,6 +334,42 @@ const photoFiles = () => {
 		assert.strictEqual( photoFiles().length, count - 2, 'photos left after the order was deleted' );
 	} );
 
+	// ---- Single-supplier order: Dokan does not split it, so the order itself is the supplier's part ----
+	const S = JSON.parse( lastLine( wp( 'eval-file /seed/phase7-order.php 165 0' ) ) );
+	await check( 'single-supplier (unsplit) order: supplier sees the return and photo, marks it received; others refused', async () => {
+		assert( S.order && S.alpha === S.order && ! S.beta, 'expected an unsplit order: ' + JSON.stringify( S ) );
+		wpEval( `$o = wc_get_order(${ S.order }); $o->set_customer_id(${ CUST }); $o->save();` );
+		deliver( S.order, 1 );
+		const sItem = Number( Object.keys( json( `echo wp_json_encode( array_flip( array_keys( wc_get_order(${ S.order })->get_items() ) ) );` ) )[ 0 ] );
+		const CS = session( CUST, [ 'supermall_request_' + S.order ] );
+		const AS = session( 2, [ 'supermall_return_received_' + S.order ] );
+		const BS = session( 3, [ 'supermall_return_received_' + S.order ] );
+		const ADS = session( 1, [ 'supermall_request_decide_' + S.order ] );
+		const mails = mailFiles();
+		let r = await askReturn( CS, { [ sItem ]: 1 }, 'damaged', 'Torn bag', [ [ 'item.png', 'image/png' ] ], S.order, CS.nonces[ 'supermall_request_' + S.order ] );
+		assert.strictEqual( flag( r.location, 'supermall_request' ), 'sent' );
+		const d = await decide( ADS, 1, 'approve', '', true, S.order );
+		assert.strictEqual( flag( d.location, 'done' ), 'request_approved' );
+		const sm = newMail( mails, SUP_A_EMAIL );
+		assert( sm.length === 1 && /coming back/.test( sm[ 0 ].subject ) && ! sm[ 0 ].message.includes( CUSTOMER_EMAIL ), 'supplier email' );
+		const v = await req( AS, 'GET', `/dashboard/orders/?order_id=${ S.order }` );
+		assert( /id="supermall-returns"/.test( v.text ) && /Coming back to you/.test( v.text ) && /Mark return received/.test( v.text ), 'supplier returns panel' );
+		const photo = requests( S.order )[ 0 ].photos[ 0 ];
+		const url = `/?supermall_return_photo=${ photo }&order=${ S.order }`;
+		assert( v.text.includes( `supermall_return_photo=${ photo }` ), 'photo link' );
+		assert.strictEqual( ( await req( AS, 'GET', url ) ).status, 200, 'supplier photo' );
+		assert.strictEqual( ( await req( BS, 'GET', url ) ).status, 404, 'other supplier photo' );
+		assert.strictEqual( ( await req( CS, 'GET', url ) ).status, 404, 'customer photo' );
+		const vb = await req( BS, 'GET', `/dashboard/orders/?order_id=${ S.order }` );
+		assert( ! /supermall-returns/.test( vb.text ), 'other supplier sees the return' );
+		const wrong = await req( BS, 'POST', `/dashboard/orders/?order_id=${ S.order }`, { supermall_return_part: String( S.order ), supermall_return_received: '1', _supermall_return_nonce: BS.nonces[ 'supermall_return_received_' + S.order ] } );
+		assert.strictEqual( wrong.status, 403, 'other supplier marked it' );
+		assert.strictEqual( requests( S.order )[ 0 ].status, 'approved' );
+		r = await req( AS, 'POST', `/dashboard/orders/?order_id=${ S.order }`, { supermall_return_part: String( S.order ), supermall_return_received: '1', _supermall_return_nonce: AS.nonces[ 'supermall_return_received_' + S.order ] } );
+		assert.strictEqual( flag( r.location, 'supermall_done' ), 'return_received' );
+		assert.strictEqual( requests( S.order )[ 0 ].status, 'received' );
+	} );
+
 	fs.rmSync( FIX, { recursive: true, force: true } );
 	const failed = results.filter( ( r ) => r[ 0 ] !== 'PASS' );
 	for ( const r of results ) {

@@ -227,7 +227,7 @@ final class ReturnPhotos {
 		$lines = CancelRequests::lines( $order );
 		foreach ( array_keys( $request['items'] ) as $item ) {
 			$part = $lines[ $item ]['part'] ?? null;
-			if ( $part instanceof \WC_Order && $part->get_id() !== $order->get_id() && null !== SupplierOrders::supplier_order( $part->get_id() ) ) {
+			if ( $part instanceof \WC_Order && null !== SupplierOrders::supplier_order( $part->get_id() ) ) {
 				return true;
 			}
 		}

@@ -704,11 +704,14 @@ final class CancelRequests {
 		);
 		self::save( $order, $requests );
 		foreach ( $by_part as $part_id => $group ) {
-			if ( $back && $part_id !== $order->get_id() ) {
+			if ( ! $back ) {
+				continue;
+			}
+			if ( $part_id !== $order->get_id() ) { // An unsplit order gets the note below instead.
 				/* translators: %s: items */
 				$group['part']->add_order_note( sprintf( __( 'Return approved, coming back to the supplier: %s.', 'supermall-core' ), self::describe( $group['part'], $group['items'] ) ) );
-				self::send_supplier_return( $group['part'], $group['items'], $requests[ $index ] );
 			}
+			self::send_supplier_return( $group['part'], $group['items'], $requests[ $index ] );
 		}
 		$order->add_order_note(
 			$back
@@ -817,7 +820,7 @@ final class CancelRequests {
 			wp_die( esc_html__( 'This page has expired. Please go back and try again.', 'supermall-core' ), '', array( 'response' => 403 ) );
 		}
 		$part = SupplierOrders::supplier_order( $part_id );
-		$main = $part && $part->get_parent_id() > 0 ? wc_get_order( $part->get_parent_id() ) : null;
+		$main = $part ? self::main_of( $part ) : null;
 		if ( ! $part || ! $main instanceof \WC_Order ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'supermall-core' ), '', array( 'response' => 403 ) );
 		}
@@ -835,12 +838,26 @@ final class CancelRequests {
 	}
 
 	/**
+	 * The customer order a supplier part belongs to: its parent, or the part itself when Dokan did not split the
+	 * order (a single-supplier order is not split, so it is both the customer order and the supplier's part).
+	 *
+	 * @param \WC_Order $part Supplier part.
+	 */
+	public static function main_of( \WC_Order $part ): ?\WC_Order {
+		if ( $part->get_parent_id() > 0 ) {
+			$main = wc_get_order( $part->get_parent_id() );
+			return $main instanceof \WC_Order ? $main : null;
+		}
+		return $part->get_meta( 'has_sub_order' ) ? null : $part;
+	}
+
+	/**
 	 * Returns of a supplier part, on the supplier's order view.
 	 *
 	 * @param \WC_Order $part Supplier part (already checked to be theirs).
 	 */
 	public static function render_supplier( \WC_Order $part ): void {
-		$main = $part->get_parent_id() > 0 ? wc_get_order( $part->get_parent_id() ) : null;
+		$main = self::main_of( $part );
 		if ( ! $main instanceof \WC_Order ) {
 			return;
 		}
