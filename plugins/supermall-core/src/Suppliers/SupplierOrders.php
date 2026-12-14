@@ -29,6 +29,8 @@ declare( strict_types=1 );
 
 namespace Supermall\Suppliers;
 
+use Supermall\Orders\RequestRules;
+
 /**
  * Hooks and views for supplier orders.
  */
@@ -247,31 +249,35 @@ final class SupplierOrders {
 	}
 
 	/**
-	 * Lines of an order as the supplier sees them.
+	 * Lines of an order as the supplier sees them. Quantity is what is still to send: ordered, less refunded, less
+	 * approved customer cancellations waiting for their refund (RequestRules::CANCELLED_META).
 	 *
 	 * @param \WC_Order $order Order.
-	 * @return array{lines: list<array{name: string, sku: string, qty: int, refunded: int, unit: string, amount: float|null}>, total: float, missing: int}
+	 * @return array{lines: list<array{name: string, sku: string, qty: int, refunded: int, cancelled: int, unit: string, amount: float|null}>, total: float, missing: int}
 	 */
 	public static function lines( \WC_Order $order ): array {
-		$lines   = array();
-		$amounts = array();
+		$lines     = array();
+		$amounts   = array();
+		$cancelled = RequestRules::part_cancelled( $order->get_meta( RequestRules::CANCELLED_META ), array() );
 		foreach ( $order->get_items( 'line_item' ) as $item_id => $item ) {
 			if ( ! $item instanceof \WC_Order_Item_Product ) {
 				continue;
 			}
 			$product   = $item->get_product();
 			$refunded  = (int) $order->get_qty_refunded_for_item( $item_id );
-			$qty       = OrderRules::net_quantity( (int) $item->get_quantity(), $refunded );
+			$held      = $cancelled[ (int) $item_id ] ?? 0;
+			$qty       = RequestRules::to_send( (int) $item->get_quantity(), $refunded, $held );
 			$unit      = (string) $item->get_meta( OrderRules::UNIT_COST_META );
 			$amount    = OrderRules::line_amount( $unit, $qty );
 			$name      = $item->get_name();
 			$lines[]   = array(
-				'name'     => $name,
-				'sku'      => $product instanceof \WC_Product ? (string) $product->get_sku() : '',
-				'qty'      => $qty,
-				'refunded' => abs( $refunded ),
-				'unit'     => $unit,
-				'amount'   => $amount,
+				'name'      => $name,
+				'sku'       => $product instanceof \WC_Product ? (string) $product->get_sku() : '',
+				'qty'       => $qty,
+				'refunded'  => abs( $refunded ),
+				'cancelled' => $held,
+				'unit'      => $unit,
+				'amount'    => $amount,
 			);
 			$amounts[] = $amount;
 		}
@@ -539,6 +545,10 @@ final class SupplierOrders {
 			if ( $line['refunded'] > 0 ) {
 				/* translators: %d: refunded quantity */
 				$qty .= ' <small>' . esc_html( sprintf( __( '(%d refunded)', 'supermall-core' ), $line['refunded'] ) ) . '</small>';
+			}
+			if ( $line['cancelled'] > 0 ) {
+				/* translators: %d: cancelled quantity */
+				$qty .= ' <small class="supermall-cancelled">' . esc_html( sprintf( __( '(%d cancelled: do not send)', 'supermall-core' ), $line['cancelled'] ) ) . '</small>';
 			}
 			$html .= sprintf(
 				'<tr><td%1$s>%2$s</td><td%1$s>%3$s</td><td%1$s>%4$s</td><td%1$s>%5$s</td></tr>',

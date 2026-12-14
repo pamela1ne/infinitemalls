@@ -20,6 +20,7 @@ namespace Supermall\Admin;
 
 use Supermall\Audit\AuditLog;
 use Supermall\Orders\FulfilmentRules;
+use Supermall\Orders\RequestRules;
 use Supermall\Orders\ShippingRules;
 
 /**
@@ -235,7 +236,7 @@ final class Fulfilment {
 	 *
 	 * @param \WC_Order $part Part.
 	 */
-	private static function store( \WC_Order $part ): string {
+	public static function store( \WC_Order $part ): string {
 		$seller = function_exists( 'dokan_get_seller_id_by_order' ) ? (int) dokan_get_seller_id_by_order( $part->get_id() ) : 0;
 		$name   = $seller > 0 && function_exists( 'dokan_get_store_info' ) ? (string) ( dokan_get_store_info( $seller )['store_name'] ?? '' ) : '';
 		return '' !== $name ? $name : __( 'Store (no supplier)', 'supermall-core' );
@@ -324,7 +325,7 @@ final class Fulfilment {
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view flags; values are whitelisted.
 		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'waiting';
-		$tab  = array_key_exists( $tab, self::TABS ) ? $tab : 'waiting';
+		$tab  = array_key_exists( $tab, self::TABS ) || 'requests' === $tab ? $tab : 'waiting';
 		$page = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
 		$done = isset( $_GET['done'] ) ? sanitize_key( wp_unslash( $_GET['done'] ) ) : '';
 		$find = isset( $_GET['order'] ) ? absint( $_GET['order'] ) : 0;
@@ -333,6 +334,7 @@ final class Fulfilment {
 			'waiting'  => __( 'Waiting to ship', 'supermall-core' ),
 			'shipped'  => __( 'On the way', 'supermall-core' ),
 			'problems' => __( 'Delivery problems', 'supermall-core' ),
+			'requests' => __( 'Cancellation requests', 'supermall-core' ),
 		);
 		$notices = array(
 			'set'     => __( 'Delivery problem saved. The customer has been emailed.', 'supermall-core' ),
@@ -340,12 +342,14 @@ final class Fulfilment {
 			'same'    => __( 'Nothing changed.', 'supermall-core' ),
 			'refused' => __( 'That parcel can no longer be changed (delivered, cancelled or not found).', 'supermall-core' ),
 		);
-		$result  = self::parts( $tab, $page, $find );
 		$now     = time();
 
 		echo '<div class="wrap sm-ful"><h1>' . esc_html__( 'Fulfilment', 'supermall-core' ) . '</h1>';
+		$request_notices = RequestQueue::notices();
 		if ( isset( $notices[ $done ] ) ) {
 			printf( '<div class="notice notice-%1$s"><p>%2$s</p></div>', 'refused' === $done ? 'error' : 'success', esc_html( $notices[ $done ] ) );
+		} elseif ( isset( $request_notices[ $done ] ) ) {
+			printf( '<div class="notice notice-%1$s"><p>%2$s</p></div>', esc_attr( $request_notices[ $done ][0] ), esc_html( $request_notices[ $done ][1] ) );
 		}
 		echo '<p>' . esc_html(
 			sprintf(
@@ -369,6 +373,12 @@ final class Fulfilment {
 			esc_html__( 'Find', 'supermall-core' ),
 			$find > 0 ? ' <a href="' . esc_url( self::url( array( 'tab' => $tab ) ) ) . '">' . esc_html__( 'Show all', 'supermall-core' ) . '</a>' : ''
 		);
+		if ( 'requests' === $tab ) {
+			RequestQueue::render( $page, $find );
+			echo '</div>';
+			return;
+		}
+		$result = self::parts( $tab, $page, $find );
 		/* translators: %d: number of supplier parts */
 		echo '<p>' . esc_html( sprintf( _n( '%d supplier part', '%d supplier parts', $result['total'], 'supermall-core' ), $result['total'] ) ) . '</p>';
 
@@ -380,7 +390,7 @@ final class Fulfilment {
 		echo '<table class="widefat striped"><thead><tr>';
 		echo '<th scope="col">' . esc_html__( 'Customer order', 'supermall-core' ) . '</th>';
 		echo '<th scope="col">' . esc_html__( 'Supplier', 'supermall-core' ) . '</th>';
-		echo '<th scope="col" class="num">' . esc_html__( 'Items', 'supermall-core' ) . '</th>';
+		echo '<th scope="col" class="num">' . esc_html__( 'Items to send', 'supermall-core' ) . '</th>';
 		echo '<th scope="col">' . esc_html__( 'Paid', 'supermall-core' ) . '</th>';
 		echo '<th scope="col" class="num">' . esc_html( $waiting ? __( 'Days waiting', 'supermall-core' ) : __( 'Days on the way', 'supermall-core' ) ) . '</th>';
 		echo '<th scope="col">' . esc_html__( 'Parcels', 'supermall-core' ) . '</th>';
@@ -430,9 +440,10 @@ final class Fulfilment {
 			$days = FulfilmentRules::days( $sent, $now );
 			$late = ShippingRules::SHIPPED === $part->get_status() && FulfilmentRules::late_delivery( $sent, $now );
 		}
-		$items = 0;
-		foreach ( $part->get_items() as $item ) {
-			$items += (int) $item->get_quantity();
+		$items     = 0;
+		$cancelled = RequestRules::part_cancelled( $part->get_meta( RequestRules::CANCELLED_META ), array() );
+		foreach ( $part->get_items() as $item_id => $item ) {
+			$items += RequestRules::to_send( (int) $item->get_quantity(), (int) $part->get_qty_refunded_for_item( $item_id ), $cancelled[ (int) $item_id ] ?? 0 );
 		}
 		echo '<tr>';
 		printf(
@@ -450,7 +461,9 @@ final class Fulfilment {
 			$late ? ' <span class="sm-late">' . esc_html__( 'Late', 'supermall-core' ) . '</span>' : ''
 		);
 		echo '<td>';
-		if ( array() === $parcels ) {
+		if ( array() === $parcels && 0 === $items ) {
+			echo '<span class="sm-problem">' . esc_html__( 'Cancelled — waiting for refund', 'supermall-core' ) . '</span>';
+		} elseif ( array() === $parcels ) {
 			echo esc_html__( 'None sent yet', 'supermall-core' );
 		} else {
 			echo '<ol>';

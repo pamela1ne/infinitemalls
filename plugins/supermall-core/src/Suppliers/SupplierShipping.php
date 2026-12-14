@@ -52,7 +52,22 @@ final class SupplierShipping {
 			'too_many'     => __( 'This order already has the most parcels allowed. Please contact the store.', 'supermall-core' ),
 			'no_parcel'    => __( 'That parcel was not found. Please reload the page.', 'supermall-core' ),
 			'status'       => __( 'This order can no longer be changed here. Please contact the store.', 'supermall-core' ),
+			'nothing'      => __( 'Everything on this order was cancelled by the customer: there is nothing to send.', 'supermall-core' ),
 		);
+	}
+
+	/**
+	 * Whether the supplier still has anything to send on this order (customer cancellations and refunds removed).
+	 *
+	 * @param \WC_Order $order Order.
+	 */
+	public static function has_items_to_send( \WC_Order $order ): bool {
+		foreach ( SupplierOrders::lines( $order )['lines'] as $line ) {
+			if ( $line['qty'] > 0 ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -86,6 +101,9 @@ final class SupplierShipping {
 		$allowed = null === $editing ? ShippingRules::can_add_parcel( $status ) : ShippingRules::can_edit_parcels( $status );
 		if ( ! $allowed ) {
 			self::back( $order_id, array( 'supermall_parcel_error' => 'status' ) );
+		}
+		if ( null === $editing && ! self::has_items_to_send( $order ) ) {
+			self::back( $order_id, array( 'supermall_parcel_error' => 'nothing' ) );
 		}
 		$parcels = self::parcels( $order );
 		$result  = ShippingRules::check(
@@ -238,7 +256,11 @@ final class SupplierShipping {
 			}
 		}
 
-		if ( ShippingRules::can_add_parcel( $status ) ) {
+		$to_send = self::has_items_to_send( $order );
+		if ( ! $to_send && 'processing' === $status ) {
+			echo '<p class="supermall-order__error" role="status"><strong>' . esc_html__( 'Everything on this order was cancelled by the customer: do not send it.', 'supermall-core' ) . '</strong></p>';
+		}
+		if ( $to_send && ShippingRules::can_add_parcel( $status ) ) {
 			echo '<h4>' . esc_html( array() === $parcels ? __( 'Send the order', 'supermall-core' ) : __( 'Send another parcel', 'supermall-core' ) ) . '</h4>';
 			self::form( $order, null, null );
 		}

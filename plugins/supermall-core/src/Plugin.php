@@ -41,6 +41,8 @@ use Supermall\Orders\CostSnapshot;
 use Supermall\Orders\ShippedStatus;
 use Supermall\Orders\CustomerTracking;
 use Supermall\Orders\StatusSync;
+use Supermall\Orders\RefundMirror;
+use Supermall\Orders\CancelRequests;
 use Supermall\Admin\Fulfilment;
 use Supermall\Suppliers\SupplierShipping;
 use Supermall\Content\WpPageStore;
@@ -146,6 +148,8 @@ final class Plugin {
 		( new SupplierShipping() )->register();
 		( new CustomerTracking() )->register();
 		( new StatusSync() )->register();
+		( new RefundMirror() )->register();
+		( new CancelRequests() )->register();
 		( new SupplierImport() )->register();
 		( new FilterAttributes() )->register();
 		( new Suggestions() )->register();

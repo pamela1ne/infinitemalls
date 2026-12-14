@@ -143,7 +143,7 @@ weekly statements match cost × quantity less refunds to the centavo, lock when 
 suppliers see only their own parcels, slips and statements (isolation tests); PHPCS, PHPUnit, e2e and isolation pass;
 no live PHP errors after each deploy.
 
-### Phase 7 step 4 plan: cancellations, returns, refunds (proposed 2026-12-14, waiting for owner OK)
+### Phase 7 step 4 plan: cancellations, returns, refunds (approved 2026-12-14, owner "yes" with R1–R5 as recommended)
 **Facts checked (code, 2026-12-14):** refunds are made on the customer's (main) order, where the payment is: WooCommerce's
 own Refund button; PayMongo Hosted Checkout 1.3.2 supports gateway refunds there (needs live/sandbox keys), COD and
 manual refunds are records only. Dokan Lite 5.3.8 ignores refunds on a main order (step 0 F1), so a supplier's part
@@ -469,6 +469,12 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 ## Decision log
 | Date | Decision | Reason |
 |---|---|---|
+| 2026-12-14 | Phase 7 step 4 plan approved (4a refund copy + cancellations, then 4b returns) | Owner "yes" |
+| 2026-12-14 | R1 no change-of-mind returns at launch (damaged, defective, wrong, not as described, missing only; lawyer to confirm RA 7394) | Owner "yes" to recommended |
+| 2026-12-14 | R2 store pays return shipping for valid returns; admin arranges pickup/drop-off | Owner "yes" to recommended |
+| 2026-12-14 | R3 returns refunded after the item is received back | Owner "yes" to recommended |
+| 2026-12-14 | R4 goodwill and delivery-fee refunds absorbed by the platform; supplier earnings unchanged | Owner "yes" to recommended |
+| 2026-12-14 | R5 COD refunds paid by the owner outside the site (GCash/Maya/bank), reference recorded; customer account details not stored | Owner "yes" to recommended |
 | 2026-12-12 | Late thresholds on Fulfilment: 2 days after payment to send, 7 days after sending to deliver (defaults, change on request) | Claude default (operational, not money); typical PH courier times; owner can change |
 | 2026-12-12 | No "partly shipped" order status; customer order stays Processing until every part is sent | Fewer statuses for WooCommerce/Dokan/reports to handle; the customer's Delivery section already says "Partly shipped" |
 | 2026-12-12 | D4: weekly settlements for items delivered and past the return window | Owner "go" on the recommended answers |
