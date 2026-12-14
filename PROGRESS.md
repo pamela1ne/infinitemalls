@@ -143,6 +143,64 @@ weekly statements match cost × quantity less refunds to the centavo, lock when 
 suppliers see only their own parcels, slips and statements (isolation tests); PHPCS, PHPUnit, e2e and isolation pass;
 no live PHP errors after each deploy.
 
+### Phase 7 step 4 plan: cancellations, returns, refunds (proposed 2026-12-14, waiting for owner OK)
+**Facts checked (code, 2026-12-14):** refunds are made on the customer's (main) order, where the payment is: WooCommerce's
+own Refund button; PayMongo Hosted Checkout 1.3.2 supports gateway refunds there (needs live/sandbox keys), COD and
+manual refunds are records only. Dokan Lite 5.3.8 ignores refunds on a main order (step 0 F1), so a supplier's part
+never shows them and **supplier earnings do not drop** (would overpay at settlement). Dokan marks every line of a
+supplier part with the main-order line it came from (`_dokan_parent_order_item_id`), so a refund can be copied to the
+right supplier exactly. Supplier earnings already subtract refunded quantities on the part. Guest checkout is on.
+
+**Split into two deploys:**
+- **4a Refund copy + cancellations.**
+  1. Refund copy (F1 fix): every refund of items on a customer order is copied as a record on the matching supplier
+     part (same items, quantities, amounts; never sends money, never restocks twice). Earnings drop by cost × refunded
+     quantity. Amount-only refunds (no items, e.g. a goodwill ₱100) and delivery-fee refunds stay on the main order:
+     the platform absorbs them, supplier earnings unchanged. Deleting a refund removes its copy. Tested to the centavo.
+  2. Customer "Request cancellation" on My Account → order, while the item's part is not yet sent: choose items (or
+     all), reason. Admin queue (new tab on WooCommerce → Fulfilment, "Requests") → Approve / Refuse (reason shown to the
+     customer). **Approve** immediately stops the supplier: a fully cancelled part becomes Cancelled; for some items,
+     the supplier's order view and packing slip show the reduced quantity and "Cancelled: 1 × …". Money: the queue opens
+     WooCommerce's Refund for those items (admin clicks; PayMongo refunds through the gateway, COD is recorded, nothing
+     automatic); the request closes when the refund is recorded.
+  3. Emails: customer (received, approved, refused, refunded = WooCommerce's own refund email on the main order only),
+     supplier (items cancelled: do not pack), admin (new request). Everything logged.
+- **4b Returns** (after 4a is live): "Request return" within 7 days after that part was delivered: items, quantity,
+  reason (damaged, defective, wrong item, not as described, missing item), details, up to 3 photos (JPEG/PNG/WebP,
+  5 MB; re-saved by the site to strip location data; random file names; shown only to admins and the item's
+  supplier). Admin approves/refuses; approved → supplier told what is coming back → supplier (or admin) marks
+  "Return received" → admin refunds the items in WooCommerce (copied to the supplier by 4a). States: requested,
+  approved, item received, refunded, refused.
+- **Guests** (no account): no on-site form (an order number + email form invites guessing); they contact customer
+  service and the admin files the request for them on the order screen. **Isolation:** a customer sees only their
+  own orders' requests; a supplier only requests on their parts; tested.
+- Storage: request list as order meta on the customer's order (no new table, no migration), flagged for the queue
+  like delivery problems. Settlements (step 5) will deduct refunds made after a supplier was paid.
+
+**Owner decisions needed (recommended first):**
+- **R1 change-of-mind returns:** not at launch; returns only for damaged, defective, wrong, not as described or
+  missing items (lawyer to confirm under RA 7394) · or accept change of mind (customer pays return shipping).
+- **R2 who pays return shipping for valid returns:** the store (recommended; admin arranges pickup/drop-off with the
+  customer, no courier API) · or the supplier (deducted at settlement in step 5).
+- **R3 when a return is refunded:** after the item is received back (recommended) · or as soon as it is approved.
+- **R4 goodwill and delivery-fee refunds:** platform absorbs, supplier earnings unchanged (recommended) · or charge
+  the supplier (needs a manual deduction in step 5).
+- **R5 COD refunds:** the owner pays them by GCash/Maya/bank outside the site and records the reference on the refund;
+  the customer's account details are taken by message/email, not stored on the site (recommended, data minimisation).
+
+**Risks:** money: the refund copy must match to the centavo and never double-refund or double-restock (unit tests +
+e2e with partial, full, repeat and deleted refunds; negative run) · a cancellation approved after the supplier
+already shipped (approval re-checks the part's status; shipped parts must be a return instead) · photos are personal
+data (RA 10173): minimal, stripped, not public in listings, kept with the order · WooCommerce's refund emails on
+supplier parts must stay suppressed (CustomerEmails, tested) · no staging: local first, live with your OK.
+
+**Acceptance criteria (4a):** an item refund on a customer order appears on the right supplier part with the same
+quantity and amount, and their earnings drop by cost × quantity, exactly; amount-only/delivery refunds do not touch
+suppliers; a customer can request cancellation only of their own unsent items; approval stops the supplier (cancelled
+part or reduced quantity on view and slip); refused requests explain why; the customer never sees a supplier; one
+email per event, none from supplier parts; other suppliers and customers cannot see or act on requests; PHPCS,
+PHPUnit, e2e, isolation pass; no live PHP errors after deploy.
+
 ## Phase 6 plan: Supplier dashboards (approved 2026-12-11, owner "yes")
 **Why now:** owner asked (2026-12-11) to plan Phase 6 while Phase 5's remaining items wait on owner input
 (delivery fees, PayMongo account, customer-service email, legal pages). Phase 5 stays open for those.
