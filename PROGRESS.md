@@ -143,6 +143,50 @@ weekly statements match cost × quantity less refunds to the centavo, lock when 
 suppliers see only their own parcels, slips and statements (isolation tests); PHPCS, PHPUnit, e2e and isolation pass;
 no live PHP errors after each deploy.
 
+### Phase 7 step 6 plan: isolation and regression tests (proposed 2026-12-14, waiting for owner approval)
+**Starting point (checked 2026-12-14):** each Phase 7 step shipped with its own e2e suite (phase7 25, refunds 16,
+returns 12, settlements 13 checks), and those already try some cross-supplier access (other supplier's parcel, slip,
+return, statement). The shared isolation suite (`tests/e2e/isolation.js`, ISO-1 to ISO-3, 29 checks) still covers
+only Phase 6 (products, orders, earnings). Nothing yet follows **one** order through the whole life (ship → track →
+deliver → return → refund → settle → pay → later refund) or tries every new Phase 7 address in one place.
+
+**What gets done (tests first; code changes only where a test finds a fault):**
+1. **Isolation suite ISO-4 to ISO-7**, for both test suppliers against each other, with valid nonces copied from their
+   own dashboard (the worst case), plus a customer, another customer and a guest:
+   - ISO-4 parcels: add, correct, mark delivered, packing slip (incl. the COD amount) on the other supplier's part.
+   - ISO-5 requests and returns: return photos, "Mark return received", request decisions, cancellation holds.
+   - ISO-6 settlements: statement detail, CSV, admin Settlements page and every admin-post action (build, adjust,
+     approve, reopen, pay, rate, CSV) by supplier, customer and guest; forged statement IDs; no other supplier's
+     amounts in totals.
+   - ISO-7 customer side: order page, tracking, request forms, all customer emails of Phase 7 show no supplier name,
+     store or email; another customer's order, photos and forms refused.
+2. **Full journey (new `tests/e2e/journey.js`):** a two-supplier COD order: alpha ships in two parcels, beta later
+   ("Partly shipped" → "Shipped"); customer tracking; both delivered → order completed; customer returns one item →
+   approved → received → refunded; a second order cancelled before shipping → refunded; return window ends →
+   statements built → amounts exact to the centavo for both suppliers → approved → paid → supplier emails; a refund
+   after payment → deduction next week. Every email checked for supplier and customer data leaks.
+3. **Review pass on all Phase 7 code** (`Orders\*`, `Settlements\*`, the Phase 7 parts of `Suppliers\*` and
+   `Admin\*`): nonces and capability checks on every handler, escaping, `$wpdb->prepare`, unbounded queries, data
+   sent in emails/CSV; findings fixed with a test each.
+4. **Load check (local):** settlement build with about 2,000 delivered parts; Fulfilment and Earnings pages with
+   about 1,000 orders: time and memory recorded; must stay within the live limits (30 s, 256 MB).
+5. **Phones:** no sideways scrolling on the new supplier pages (returns panel, statements) and customer request forms.
+6. **Phase 7 close-out:** docs, a Phase 7 summary for you, and the list of things only you can do.
+
+**Owner decision:**
+- **T1 live test orders:** keep all order testing on the local copy (recommended: no staging site, and test orders on
+  live would mix with real data and send emails) · or allow a few clearly marked test orders on live with a test
+  supplier account (needs your OK to create users and orders on live).
+
+**Risks:** a test may find a real fault in live code → fix as core 0.28.x, full regression, deploy only with your OK ·
+the full local run gets longer (about 30 minutes) · the load check runs on the local copy only, so live timings may
+differ (Atomic is usually faster).
+
+**Acceptance criteria:** ISO-4 to ISO-7 pass for both suppliers, customers and guests; the journey test passes with
+amounts exact to the centavo and no supplier or customer data in the wrong emails/CSV; review findings fixed and
+tested (or recorded with a reason); build and pages within the limits at the load sizes; no sideways scrolling;
+PHPUnit, PHPCS and every e2e suite pass; docs updated; Phase 7 summary ready for your approval.
+
 ### Phase 7 step 5 plan: supplier settlements (approved 2026-12-14, owner "yes" with S1–S4 as recommended)
 **Facts checked (code, 2026-12-14):** every order line stores the supplier's approved unit cost at checkout
 (`_supermall_unit_cost`, since 0.19.0); a part's refunds are copied to the supplier part (0.26.0), so "cost ×
