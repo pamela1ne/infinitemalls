@@ -94,6 +94,14 @@ not in the media library; keep that folder in backups and never share its addres
 emails in WooCommerce → Settings → Emails (titles changed), and confirm on WooCommerce → Status → System status that
 the server's "Max upload size" is at least 5 MB (if lower, larger photos are refused with a clear message).
 
+**Since core 0.28.0** migration **0017** adds two tables (`supermall_statements`, `supermall_statement_lines`); it
+changes no existing data. **Before installing:** confirm a recent Jetpack backup of the live site exists. It runs on
+the first site request after the update. After deploy: open WooCommerce → Settlements (should say "No statements yet."
+and show the Build now button), check the two new emails ("Supplier statement paid", "Supplier statements ready") in
+WooCommerce → Settings → Emails, and check WooCommerce → Status → Scheduled Actions for
+`supermall_settlements_build` (pending, next Monday 01:00) after opening any admin page. Withholding stays 0% until
+the accountant confirms. Payouts are recorded only; the site never sends money.
+
 ## Product imports on live (from Phase 4 step 6)
 Follow `docs/import/README.md`. Rules: every file passes `scripts/check-import.php` first; new products
 arrive as drafts with one batch tag per file; before the first large import, confirm a recent site backup

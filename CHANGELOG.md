@@ -2,6 +2,23 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-14: Phase 7 step 5 (supplier settlements), core 0.28.0 (not live yet)
+### Added
+- Weekly supplier statements (`Settlements\*`): two new tables via migration 0017 (additive); items delivered and
+  past the 7-day return window, with no open request and a recorded cost, at cost × (quantity − refunded); unique
+  line keys so nothing is paid twice; refunds after an item is on a statement become deductions on the next one;
+  negative weeks carry forward; withholding rate setting (0% until confirmed).
+- WooCommerce → Settlements: Build now, items on hold, weeks, statements, adjustments, approve, record payout (locks
+  the statement), reopen before payment, history, CSV per week and per statement. Weekly build every Monday 01:00
+  (Action Scheduler).
+- Emails: "Supplier statement paid" (supplier), "Supplier statements ready" (admin).
+- Supplier Earnings: new cards (being prepared, waiting for the return window, ready for the next statement, paid
+  this month), Statements list and detail, own CSV.
+- COD packing slip: "Amount to collect" for that parcel (S1), or "Ask the store" when it cannot be worked out.
+- 10 PHPUnit tests; new `tests/e2e/settlements.js` (13 checks), added to `tests/e2e/run.sh`.
+### Changed
+- Supplier Earnings cards replaced (see above); the "Delivered by month" table stays.
+
 ## 2026-12-14: Phase 7 step 4b (returns), core 0.27.0 (live 2026-12-14)
 ### Added
 - Customer returns on My Account → order: items delivered in the last 7 days, fault reasons only (R1), description,

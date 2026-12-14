@@ -252,6 +252,26 @@ folder name in option `supermall_return_photos_dir`), served by `?supermall_retu
 permission check (admins; supplier of a part holding the request's items), 404 otherwise; deleted on
 `woocommerce_before_delete_order`. Settlement deducts refunds made after a supplier was paid (step 5).
 
+**Settlements (step 5, core 0.28.0).** Tables `{prefix}supermall_statements` (unique supplier + week; status open →
+approved → paid, or open → closed when the net is ≤ 0; cached totals in centavos; payout date, method, reference,
+amount, who) and `{prefix}supermall_statement_lines` (kind sale / deduction / adjustment / carry; unique `line_key`;
+order, item, quantity, unit cost, signed amount, note). Created by migration 0017 (`StatementStore::install`, dbDelta).
+`Settlements::build($now)` (option lock) targets the last week that has ended: completed orders without
+`_supermall_settled` and completed at least 7 days before that Sunday (max 2,000 per run) → each item checked with
+`SettlementRules::hold()` (window, supplier, open request on the customer-order line, cancelled-not-refunded, cost);
+ready items become `sale:<part item>` lines; a part is flagged settled when nothing is left; split customer orders are
+flagged `main`. Refunds on an order with sale lines set `_supermall_settle_recheck`; the build adds
+`ded:<item>:<level>` lines from quantities (paid-for − deducted − still owed), never editing earlier statements.
+Closed statements with a negative net get one `carry:<id>` line on the supplier's next statement. Lines are inserted
+with `INSERT IGNORE … SELECT … WHERE status = 'open'`, so a concurrent approval cannot miss a line; approval moves the
+status first and then freezes the totals. Withholding: option `supermall_settlement_withholding_bp` (basis points,
+max 1500), half-up on positive totals, frozen at approval. Admin actions: `admin-post.php?action=supermall_settlement`
+(`manage_woocommerce`, nonce per action and statement); CSV `supermall_settlement_csv` (nonce). Supplier: Earnings
+page `?statement=<id>` and `?supermall_statement_csv=<id>` (nonce), own statements only. Audit actions
+`statement_built|adjusted|approved|reopened|paid`, `withholding_rate`. Weekly Action Scheduler job
+`supermall_settlements_build` (group `supermall`), scheduled from `admin_init`. COD slip amount:
+`SupplierShipping::cod_amount()` + `SettlementRules::cod_amounts()`.
+
 ---
 
 ## 6. Project structure (Git repository)
