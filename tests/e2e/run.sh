@@ -37,3 +37,6 @@ SM_WP="$WP" node "$ROOT/tests/e2e/phase7.js"
 
 # Phase 7 step 4a: refund copies to supplier parts; customer cancellation requests.
 SM_WP="$WP" node "$ROOT/tests/e2e/refunds.js"
+
+# Phase 7 step 4b: customer returns with photos, item received, refund.
+SM_WP="$WP" node "$ROOT/tests/e2e/returns.js"

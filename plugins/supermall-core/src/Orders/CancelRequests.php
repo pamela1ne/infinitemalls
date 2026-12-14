@@ -552,9 +552,10 @@ final class CancelRequests {
 		$request_id = isset( $_POST['request'] ) ? absint( $_POST['request'] ) : 0;
 		$decision   = isset( $_POST['decision'] ) ? sanitize_key( wp_unslash( $_POST['decision'] ) ) : '';
 		$answer     = isset( $_POST['answer'] ) ? trim( sanitize_textarea_field( wp_unslash( $_POST['answer'] ) ) ) : '';
+		$back       = ! empty( $_POST['back'] );
 		// phpcs:enable
 		check_admin_referer( self::DECIDE_NONCE . $order_id );
-		$done = self::decide( $order_id, $request_id, $decision, $answer );
+		$done = self::decide( $order_id, $request_id, $decision, $answer, $back );
 		wp_safe_redirect(
 			Fulfilment::url(
 				array(
@@ -573,8 +574,9 @@ final class CancelRequests {
 	 * @param int    $request_id Request ID.
 	 * @param string $decision   approve or refuse.
 	 * @param string $answer     Answer to the customer (needed to refuse).
+	 * @param bool   $back       Returns: the item comes back (false: refund without collecting it).
 	 */
-	public static function decide( int $order_id, int $request_id, string $decision, string $answer ): string {
+	public static function decide( int $order_id, int $request_id, string $decision, string $answer, bool $back = true ): string {
 		$order = $order_id > 0 ? wc_get_order( $order_id ) : false;
 		if ( ! $order instanceof \WC_Order || 'shop_order' !== $order->get_type() || $order->get_parent_id() > 0 || ! in_array( $decision, array( 'approve', 'refuse' ), true ) ) {
 			return 'invalid';
@@ -606,10 +608,13 @@ final class CancelRequests {
 			);
 			self::save( $order, $requests );
 			/* translators: 1: request number, 2: answer */
-			$order->add_order_note( sprintf( __( 'Cancellation request %1$d not approved: %2$s', 'supermall-core' ), $request_id, $answer ) );
+			$order->add_order_note( sprintf( __( 'Request %1$d not approved: %2$s', 'supermall-core' ), $request_id, $answer ) );
 			AuditLog::record( 'order', $order_id, 'request_refused', RequestRules::REQUESTED, RequestRules::REFUSED, 'request ' . $request_id );
 			self::send( self::EMAIL_CUSTOMER, $order, $requests[ $index ], 'refused' );
 			return 'refused';
+		}
+		if ( 'return' === $request['type'] ) {
+			return self::approve_return( $order, $requests, $index, $answer, $back );
 		}
 		// Approve: the items must still be unsent (this request's own quantities are not counted as pending).
 		$others = $requests;
