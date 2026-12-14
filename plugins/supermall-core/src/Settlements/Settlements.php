@@ -33,6 +33,11 @@ final class Settlements {
 	public const GROUP = 'supermall';
 
 	/**
+	 * Action Scheduler hook that continues a weekly build that stopped at its time limit.
+	 */
+	public const HOOK_MORE = 'supermall_settlements_build_more';
+
+	/**
 	 * Option used as a lock while a build runs (holds the start time).
 	 */
 	public const LOCK = 'supermall_settlement_lock';
@@ -44,7 +49,8 @@ final class Settlements {
 
 	/**
 	 * Order meta: every line of this supplier part is on a statement or has nothing to pay ('1'); a split customer
-	 * order, whose lines are settled on its parts ('main').
+	 * order, whose lines are settled on its parts ('main'); an order of the store's own products, nothing to pay to
+	 * a supplier ('store').
 	 */
 	public const SETTLED_META = '_supermall_settled';
 
@@ -54,9 +60,25 @@ final class Settlements {
 	public const RECHECK_META = '_supermall_settle_recheck';
 
 	/**
-	 * Most orders looked at in one build (the next build continues).
+	 * Most refunded orders looked at for deductions in one build (the next build continues).
 	 */
 	public const MAX_ORDERS = 2000;
+
+	/**
+	 * Delivered orders are read in pages of this size; the in-memory cache is cleared between pages.
+	 */
+	public const BATCH = 200;
+
+	/**
+	 * Seconds a build may spend reading delivered orders before it stops; the rest is added by the next build (the
+	 * weekly job queues one at once). Keeps "Build now" inside the host's 30-second page limit.
+	 */
+	public const TIME_LIMIT = 20;
+
+	/**
+	 * Most delivered orders read in one build, whatever the time.
+	 */
+	public const MAX_SCAN = 20000;
 
 	/**
 	 * Most items on hold kept for the admin page.
@@ -74,6 +96,7 @@ final class Settlements {
 	 */
 	public function register(): void {
 		add_action( self::HOOK, array( self::class, 'scheduled_build' ) );
+		add_action( self::HOOK_MORE, array( self::class, 'scheduled_build' ) );
 		add_action( 'admin_init', array( self::class, 'schedule' ) );
 		add_action( 'woocommerce_order_refunded', array( self::class, 'on_refund' ), 30, 2 );
 		add_filter( 'woocommerce_email_classes', array( self::class, 'email_classes' ) );
@@ -94,13 +117,21 @@ final class Settlements {
 	}
 
 	/**
-	 * Weekly job: builds, then tells the admin what is ready.
+	 * Weekly job: builds, then tells the admin what is ready. A build that stopped at its time limit queues the rest
+	 * first; the admin is told once it is all done.
 	 */
 	public static function scheduled_build(): void {
 		$result = self::build( time() );
-		if ( null !== $result ) {
-			self::send_ready( $result['week'] );
+		if ( null === $result ) {
+			return;
 		}
+		if ( ! empty( $result['more'] ) && function_exists( 'as_enqueue_async_action' ) ) {
+			if ( ! as_has_scheduled_action( self::HOOK_MORE, array(), self::GROUP ) ) {
+				as_enqueue_async_action( self::HOOK_MORE, array(), self::GROUP );
+			}
+			return;
+		}
+		self::send_ready( $result['week'] );
 	}
 
 	/**
@@ -127,8 +158,8 @@ final class Settlements {
 	 * Builds (or adds to) the statements of the last week that has fully ended.
 	 *
 	 * @param int $now Current time.
-	 * @return array{week: string, sales: int, deductions: int, carried: int, statements: int[], holds: list<array<string, mixed>>, waiting: int, orders: int, built_at: int}|null
-	 *         Null when another build is running.
+	 * @return array{week: string, sales: int, deductions: int, carried: int, statements: int[], holds: list<array<string, mixed>>, waiting: int, orders: int, store: int, more: bool, built_at: int}|null
+	 *         Null when another build is running. "more": stopped at the time limit; build again to add the rest.
 	 */
 	public static function build( int $now ): ?array {
 		if ( ! self::lock() ) {
@@ -145,10 +176,12 @@ final class Settlements {
 				'holds'      => array(),
 				'waiting'    => 0,
 				'orders'     => 0,
+				'store'      => 0,
+				'more'       => false,
 				'built_at'   => $now,
 			);
 			$cache  = array();
-			$result = self::add_sales( $week, $now, $result, $cache );
+			$result = self::add_sales( $week, $now, $result, $cache, microtime( true ) + self::TIME_LIMIT );
 			$result = self::add_deductions( $week, $result, $cache );
 			$result = self::add_carried( $week, $result, $cache );
 			foreach ( array_keys( $result['statements'] ) as $id ) {
@@ -198,45 +231,86 @@ final class Settlements {
 	/**
 	 * Adds the delivered items whose return window has ended.
 	 *
+	 * Reads the delivered orders not yet settled, oldest first, a page at a time. Orders that stay unsettled (items
+	 * on hold) stay in the query's results, so the next page starts after them: held orders can never stop newer
+	 * ones from being reached. Stops at the time limit, with "more" set.
+	 *
 	 * @param array{week: string, end: int}    $week   Statement week.
 	 * @param int                              $now    Current time.
 	 * @param array<string, mixed>             $result Build result so far.
 	 * @param array<int, array<string, mixed>> $cache  Statement cache.
+	 * @param float                            $until  Clock time (microtime) to stop reading at.
 	 * @return array<string, mixed>
 	 */
-	private static function add_sales( array $week, int $now, array $result, array &$cache ): array {
-		$ids = wc_get_orders(
-			array(
-				'type'           => 'shop_order',
-				'status'         => array( 'wc-completed' ),
-				'date_completed' => '<=' . ( min( $week['end'], $now ) - SettlementRules::WINDOW ),
-				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- indexed HPOS meta; bounded by limit.
-					array(
-						'key'     => self::SETTLED_META,
-						'compare' => 'NOT EXISTS',
+	private static function add_sales( array $week, int $now, array $result, array &$cache, float $until ): array {
+		$skip = 0;
+		$read = 0;
+		do {
+			$ids = wc_get_orders(
+				array(
+					'type'           => 'shop_order',
+					'status'         => array( 'wc-completed' ),
+					'date_completed' => '<=' . ( min( $week['end'], $now ) - SettlementRules::WINDOW ),
+					'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- indexed HPOS meta; paged.
+						array(
+							'key'     => self::SETTLED_META,
+							'compare' => 'NOT EXISTS',
+						),
 					),
-				),
-				'orderby'        => 'ID',
-				'order'          => 'ASC',
-				'limit'          => self::MAX_ORDERS,
-				'return'         => 'ids',
-			)
-		);
-		foreach ( is_array( $ids ) ? $ids : array() as $id ) {
-			$part = wc_get_order( (int) $id );
-			if ( ! $part instanceof \WC_Order || $part instanceof \WC_Order_Refund ) {
-				continue;
+					'orderby'        => 'ID',
+					'order'          => 'ASC',
+					'limit'          => self::BATCH,
+					'offset'         => $skip,
+					'return'         => 'ids',
+				)
+			);
+			$ids = is_array( $ids ) ? $ids : array();
+			foreach ( $ids as $id ) {
+				++$read;
+				$part = wc_get_order( (int) $id );
+				if ( ! $part instanceof \WC_Order || $part instanceof \WC_Order_Refund ) {
+					++$skip;
+					continue;
+				}
+				++$result['orders'];
+				if ( $part->get_meta( 'has_sub_order' ) ) {
+					// A split customer order: its lines are settled on its supplier parts.
+					$part->update_meta_data( self::SETTLED_META, 'main' );
+					$part->save_meta_data();
+					continue;
+				}
+				if ( self::store_own( $part ) ) {
+					// The store's own products: no supplier to pay, nothing to hold.
+					$part->update_meta_data( self::SETTLED_META, 'store' );
+					$part->save_meta_data();
+					++$result['store'];
+					continue;
+				}
+				$result = self::add_part( $part, $week, $now, $result, $cache );
+				if ( '' === (string) $part->get_meta( self::SETTLED_META ) ) {
+					++$skip; // Still on hold: it stays in the results.
+				}
 			}
-			++$result['orders'];
-			if ( $part->get_meta( 'has_sub_order' ) ) {
-				// A split customer order: its lines are settled on its supplier parts.
-				$part->update_meta_data( self::SETTLED_META, 'main' );
-				$part->save_meta_data();
-				continue;
+			if ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_runtime' ) ) {
+				wp_cache_flush_runtime(); // Order objects read so far are not needed again.
 			}
-			$result = self::add_part( $part, $week, $now, $result, $cache );
-		}
+			$full = self::BATCH === count( $ids );
+			if ( $full && ( microtime( true ) >= $until || $read >= self::MAX_SCAN ) ) {
+				$result['more'] = true;
+				break;
+			}
+		} while ( $full );
 		return $result;
+	}
+
+	/**
+	 * Whether an order is for the store's own products: its seller is a store manager, not a supplier.
+	 *
+	 * @param \WC_Order $order Supplier part or unsplit order.
+	 */
+	public static function store_own( \WC_Order $order ): bool {
+		$seller = (int) $order->get_meta( '_dokan_vendor_id' );
+		return $seller > 0 && user_can( $seller, 'manage_woocommerce' );
 	}
 
 	/**

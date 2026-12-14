@@ -5,7 +5,7 @@
  * quantity; open requests, missing costs and the return window hold items back; building twice adds nothing; the
  * admin adjusts, approves and records the payout (amount must equal the net); a paid statement is locked; a refund
  * after payment becomes a deduction next week; a negative week carries; withholding; CSV; suppliers see and download
- * only their own statements; COD amount on the packing slip.
+ * only their own statements; COD amount on the packing slip; the store's own products are left out (nothing to pay).
  *
  * Each run uses its own past weeks (a run counter in a local option), so earlier runs never get in the way.
  */
@@ -369,6 +369,28 @@ const audits = ( id, action ) => Number( wpEval( `global $wpdb; echo (int) $wpdb
 		wpEval( `$o = wc_get_order(${ O5.order }); $o->set_payment_method("paymongo"); $o->save();` );
 		r = await slip();
 		assert( ! r.text.includes( 'Cash on delivery' ), 'COD box on a prepaid order' );
+	} );
+
+	await check( 'store\'s own products (no supplier): left out as "nothing to pay", never on hold or on a statement, even with a cost', async () => {
+		const st = json( `
+			wp_set_current_user(1);
+			$pid = get_posts( [ "post_type" => "product", "author" => 1, "post_status" => "publish", "numberposts" => 1, "fields" => "ids", "tax_query" => [ [ "taxonomy" => "product_type", "field" => "slug", "terms" => "simple" ] ] ] )[0];
+			$o = wc_create_order(); $o->add_product( wc_get_product( $pid ), 1 );
+			foreach ( $o->get_items() as $it ) { $it->update_meta_data( "_supermall_unit_cost", "100.00" ); $it->save(); }
+			$o->set_payment_method( "cod" ); $o->calculate_totals(); $o->save();
+			dokan()->order->maybe_split_orders( $o->get_id() );
+			wc_get_order( $o->get_id() )->update_status( "completed" );
+			$o = wc_get_order( $o->get_id() ); $o->set_date_completed( ${ W3.end - 8 * 86400 } ); $o->save();
+			echo wp_json_encode( [ "order" => $o->get_id(), "seller" => (int) $o->get_meta( "_dokan_vendor_id" ) ] );
+		` );
+		assert.strictEqual( st.seller, 1, 'test order not the store\'s own: ' + JSON.stringify( st ) );
+		const r = build( NOW3 );
+		assert( r.store >= 1, 'not counted as the store\'s own: ' + JSON.stringify( r ) );
+		assert( ! r.holds.some( ( h ) => h.order === st.order ), 'listed on hold' );
+		assert.strictEqual( metaOf( st.order, '_supermall_settled' ), 'store' );
+		assert.strictEqual( stmt( 1, W3.week ), null, 'statement made out to the store account' );
+		const page = await req( ADM, 'GET', PAGE );
+		assert( /store(&#039;|'|\u2019)s own products/.test( page.text ), 'overview does not say so' );
 	} );
 
 	const failed = results.filter( ( r ) => r[ 0 ] !== 'PASS' );

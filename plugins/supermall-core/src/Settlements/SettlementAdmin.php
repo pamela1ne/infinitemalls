@@ -175,6 +175,7 @@ final class SettlementAdmin {
 	public static function messages(): array {
 		return array(
 			'built'        => __( 'Statements built.', 'supermall-core' ),
+			'built_more'   => __( 'Statements built in part: the build stopped at its time limit. Press Build now again to add the rest.', 'supermall-core' ),
 			'busy'         => __( 'A build is already running. Try again in a minute.', 'supermall-core' ),
 			'approved'     => __( 'Statement approved.', 'supermall-core' ),
 			'reopened'     => __( 'Statement reopened.', 'supermall-core' ),
@@ -252,7 +253,7 @@ final class SettlementAdmin {
 			$result = Settlements::build( time() );
 			self::back(
 				null === $result ? array( 'msg' => 'busy' ) : array(
-					'msg'  => 'built',
+					'msg'  => empty( $result['more'] ) ? 'built' : 'built_more',
 					'week' => $result['week'],
 				)
 			);
@@ -385,6 +386,13 @@ final class SettlementAdmin {
 					)
 				)
 			);
+			if ( ! empty( $last['more'] ) ) {
+				echo '<p class="description"><strong>' . esc_html__( 'That build stopped at its time limit: more delivered orders are waiting. Press Build now again (the weekly job does this by itself).', 'supermall-core' ) . '</strong></p>';
+			}
+			if ( (int) ( $last['store'] ?? 0 ) > 0 ) {
+				/* translators: %d: number of orders */
+				echo '<p class="description">' . esc_html( sprintf( _n( '%d order of the store\'s own products (no supplier) left out: nothing to pay.', '%d orders of the store\'s own products (no supplier) left out: nothing to pay.', (int) $last['store'], 'supermall-core' ), (int) $last['store'] ) ) . '</p>';
+			}
 			if ( (int) ( $last['waiting'] ?? 0 ) > 0 ) {
 				/* translators: %d: number of lines */
 				echo '<p class="description">' . esc_html( sprintf( __( '%d lines wait for next week: that week\'s statement was already approved or paid.', 'supermall-core' ), (int) $last['waiting'] ) ) . '</p>';

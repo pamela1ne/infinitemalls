@@ -63,6 +63,31 @@ const mailsSince = ( before ) => mailFiles().filter( ( f ) => ! before.includes(
 const to = ( mails, addr ) => mails.filter( ( m ) => [].concat( m.to ).join( ',' ) === addr );
 const flag = ( loc, key ) => new URL( loc, BASE ).searchParams.get( key );
 const S = '\\Supermall\\Settlements\\';
+const { chromium, devices } = require( 'playwright' );
+const SHOTS = process.env.SM_SHOTS || '';
+let browser;
+// Sideways scroll (px) of a page on a phone, with every <details> opened; screenshot when SM_SHOTS is set.
+async function phoneOverflow( who, url, name ) {
+	browser = browser || await chromium.launch();
+	const ctx = await browser.newContext( { ...devices[ 'iPhone 13' ] } );
+	if ( who.cookie ) {
+		await ctx.addCookies( who.cookie.split( '; ' ).map( ( c ) => {
+			const [ n, v ] = c.split( /=(.*)/s );
+			return { name: n, value: v, url: BASE };
+		} ) );
+	}
+	const page = await ctx.newPage();
+	await page.goto( BASE + url );
+	await page.evaluate( () => document.querySelectorAll( 'details' ).forEach( ( d ) => {
+		d.open = true;
+	} ) );
+	if ( SHOTS ) {
+		await page.screenshot( { path: require( 'path' ).join( SHOTS, name + '.png' ), fullPage: true } );
+	}
+	const wide = await page.evaluate( () => document.documentElement.scrollWidth - window.innerWidth );
+	await ctx.close();
+	return wide;
+}
 const POST = '/wp-admin/admin-post.php';
 const peso = ( c ) => ( c < 0 ? '−' : '' ) + '₱' + ( Math.abs( c ) / 100 ).toLocaleString( 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 } );
 const CUSTOMER_EMAIL = 'ship-tester@example.test';
@@ -161,6 +186,14 @@ const lines = ( id ) => json( `echo wp_json_encode(${ S }StatementStore::lines($
 		assert.strictEqual( to( mailsSince( mark ), CUSTOMER_EMAIL ).filter( ( m ) => /deliver/i.test( m.subject ) ).length, 1, 'completed email' );
 	} );
 
+	await check( 'phone: customer request forms (cancel on an unsent order, return on a delivered one): no sideways scrolling', async () => {
+		for ( const [ order, form, name ] of [ [ K.order, /Cancel items/, 'journey-cancel-form' ], [ J.order, /Return items with a problem/, 'journey-return-form' ] ] ) {
+			assert( form.test( await custPage( order ) ), 'form missing on ' + order );
+			const wide = await phoneOverflow( C, `/my-account/view-order/${ order }/`, name );
+			assert( wide <= 1, `${ name } scrolls sideways by ${ wide }px` );
+		}
+	} );
+
 	// ---------------------------------------------------------------- return and refund
 	mark = mailFiles();
 	await check( 'return of 1 of alpha\'s 2: approved (comes back), alpha emailed, alpha marks received, refund to the centavo', async () => {
@@ -256,6 +289,12 @@ const lines = ( id ) => json( `echo wp_json_encode(${ S }StatementStore::lines($
 		const other = await req( A, 'GET', `/dashboard/earnings/?statement=${ sB.id }` );
 		assert( other.text.includes( 'Statement not found.' ), 'other supplier\'s statement' );
 	} );
+	await check( 'phone: supplier Returns panel, statement list and statement: no sideways scrolling', async () => {
+		for ( const [ url, name ] of [ [ `/dashboard/orders/?order_id=${ J.alpha }`, 'journey-supplier-returns' ], [ '/dashboard/earnings/', 'journey-statements' ], [ `/dashboard/earnings/?statement=${ sA.id }`, 'journey-statement' ] ] ) {
+			const wide = await phoneOverflow( A, url, name );
+			assert( wide <= 1, `${ name } scrolls sideways by ${ wide }px` );
+		}
+	} );
 	await check( 'refund after payout (beta\'s item): −' + peso( expectB ) + ' on beta\'s next statement; the paid one is unchanged; alpha untouched', async () => {
 		assert( Number( refund( J.order, b.item, 1 ) ) > 0, 'refund' );
 		assert( build( NOW2 ), 'build busy' );
@@ -295,6 +334,9 @@ const lines = ( id ) => json( `echo wp_json_encode(${ S }StatementStore::lines($
 	} );
 
 	wpEval( `${ S }Settlements::set_rate(${ OLD_RATE });` );
+	if ( browser ) {
+		await browser.close();
+	}
 	const failed = results.filter( ( r ) => r[ 0 ] !== 'PASS' );
 	for ( const r of results ) {
 		console.log( r.join( '  ' ) );
