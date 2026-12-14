@@ -143,6 +143,66 @@ weekly statements match cost × quantity less refunds to the centavo, lock when 
 suppliers see only their own parcels, slips and statements (isolation tests); PHPCS, PHPUnit, e2e and isolation pass;
 no live PHP errors after each deploy.
 
+### Phase 7 step 5 plan: supplier settlements (proposed 2026-12-14, waiting for owner approval)
+**Facts checked (code, 2026-12-14):** every order line stores the supplier's approved unit cost at checkout
+(`_supermall_unit_cost`, since 0.19.0); a part's refunds are copied to the supplier part (0.26.0), so "cost ×
+(quantity − refunded)" is exact per line; a part is "delivered" when Completed (`date_completed`); returns are open
+for 7 days after delivery (0.27.0); the Earnings page already shows Being prepared / Delivered totals but nothing is
+settled or paid; Dokan's commission/withdraw ledger is unused (closed to suppliers). Payouts stay manual (bank,
+GCash, Maya by the owner outside the site); the site records them. No money is moved by the site.
+
+**What gets built:**
+1. **Statements, one per supplier per week** (D4: weekly; Monday–Sunday, Manila time). A line is **ready to pay**
+   when its part was delivered, the 7-day return window has ended, no cancellation/return request on it is open,
+   and its cost is recorded. Amount = unit cost × (quantity − refunded), in centavos. Each line goes on exactly one
+   statement (database rule, so it can never be paid twice).
+2. **Refunds after payment:** a refund on a line that is already on a paid statement becomes a **deduction** on the
+   supplier's next statement (unit cost × refunded quantity), never an edit of the paid one. If deductions are larger
+   than the week's sales, the difference carries to the following week (nothing is paid that week).
+3. **Admin page WooCommerce → Settlements:** weeks; per supplier: lines, deductions, adjustments, total to pay; lines
+   on hold and why (return window, open request, cost missing). Statements are built automatically every Monday
+   (background job) and with a "Build now" button (safe to repeat). Admin can add an **adjustment** (amount ± and a
+   reason, e.g. damaged-in-transit charge) while the statement is open. **Approve** → **Record payout** (date, method
+   bank/GCash/Maya, reference, amount must equal the total) → statement **locked**; nothing is ever deleted, every
+   action logged. **CSV export** of a week (supplier, payout method on file, amount, reference) for the bank/GCash batch.
+4. **Supplier Earnings page:** new "Statements" list (week, amount, status: Being prepared / Ready / **Paid on
+   <date>, ref …**) and each statement's lines (order number, item, quantity, cost, amount, deductions); own
+   statements only; CSV of their own statement. Cards become: Being prepared · Waiting for the return window ·
+   Ready for the next statement · Paid this month.
+5. **Withholding tax (RR 16-2023):** a setting, **off by default** (0%). When your accountant confirms, the rate is
+   set once and each statement shows gross, withholding and net; the payout must equal the net.
+6. **Emails:** supplier "Your statement for <week> is paid: ₱X, ref …" (no customer data); admin weekly "N
+   statements ready to pay".
+7. **Storage:** two new tables (statements; statement lines), added by migration 0017: additive only, nothing
+   changed or deleted. Amounts in whole centavos.
+
+**Owner decisions needed (recommended first):**
+- **S1 COD money (important, affects how money reaches you):** with Cash on Delivery the courier pays the cash to
+  **whoever booked the parcel**. If suppliers book with their own courier accounts, the customer's cash goes to the
+  supplier, not to you. Options: **(a) COD parcels are booked on the store's courier account(s)** (cash remitted to
+  your bank; suppliers use your booking account or you book the pickup), the "amount to collect" per parcel is shown
+  on that parcel's packing slip (recommended; needs a business account with at least one courier) · (b) suppliers
+  book COD themselves and keep the cash; their statement then **subtracts** the cash they collected (they owe you
+  retail − cost; credit risk, suppliers see retail prices) · (c) allow COD only when the whole order comes from one
+  supplier (still needs a or b). Until this is decided, step 5 settles prepaid and COD orders the same way (cost ×
+  quantity owed to the supplier), which is right only for option (a).
+- **S2 pay day:** statements close Sunday night and are paid by **Wednesday** (recommended) · other.
+- **S3 minimum payout:** none (recommended at launch) · e.g. ₱500 (smaller amounts carry forward).
+- **S4 who sees payout account details:** admin only, kept in Dokan → Vendors as now (recommended).
+
+**Risks:** money must match to the centavo and never be paid twice (unique line rule, unit tests on every edge:
+partial refunds, refund after payout, negative weeks, withholding rounding; e2e ship → deliver → window → statement →
+pay → refund → deduction) · time zone edges (Manila week boundaries tested) · a cost missing on a line holds it rather
+than paying ₱0 · new tables: migration tested locally on a copy, additive only; live backup confirmed first (Jetpack
+on your plan) · suppliers see only their own statements (isolation tests) · no staging: local first, live with your OK.
+
+**Acceptance criteria:** a delivered line appears on the supplier's statement only after its 7-day window with no
+open request; statements equal cost × (quantity − refunded) less deductions plus adjustments, to the centavo; a paid
+statement is locked and a later refund appears as a deduction next week; a line can never be on two statements;
+payout recorded with date, method and reference, supplier emailed and sees "Paid"; CSV totals match the page; a
+supplier cannot see or download another supplier's statements; PHPUnit, PHPCS, e2e, isolation pass; no live PHP
+errors after deploy.
+
 ### Phase 7 step 4 plan: cancellations, returns, refunds (approved 2026-12-14, owner "yes" with R1–R5 as recommended)
 **Facts checked (code, 2026-12-14):** refunds are made on the customer's (main) order, where the payment is: WooCommerce's
 own Refund button; PayMongo Hosted Checkout 1.3.2 supports gateway refunds there (needs live/sandbox keys), COD and
