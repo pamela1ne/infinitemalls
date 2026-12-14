@@ -2,6 +2,20 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-14: Phase 7 step 6 (isolation and regression tests), core 0.28.1 (local; not deployed)
+### Fixed
+- Returns on single-supplier orders (Dokan does not split them, so the order itself is the supplier's part): the
+  supplier now gets the "return coming back" email, sees the Returns panel and photos, and can mark the item received.
+- Weekly settlement build: orders of the store's own products (seller is a store manager) are left out as "nothing to
+  pay" instead of being held every week as "No cost recorded at checkout" (and could never be made out to the admin
+  account); delivered orders are read in pages with held ones skipped, so they can no longer block newer orders once
+  2,000 pile up; the build stops after 20 seconds ("built in part"; the weekly job continues by itself).
+- Supplier Earnings: memory no longer grows with the number of orders (1,300 orders: 108 MB → 28 MB).
+### Added (tests)
+- `tests/e2e/isolation.js` ISO-4 to ISO-7 (22 new checks), new `tests/e2e/journey.js` (whole order life, amounts
+  exact to the centavo, every email checked, phone layouts), single-supplier return check in `returns.js`, store's
+  own products check in `settlements.js`; local load-data seed `docker/seed/load-orders.php`.
+
 ## 2026-12-14: Phase 7 step 5 (supplier settlements), core 0.28.0 (live 2026-12-14)
 ### Added
 - Weekly supplier statements (`Settlements\*`): two new tables via migration 0017 (additive); items delivered and

@@ -94,6 +94,10 @@ not in the media library; keep that folder in backups and never share its addres
 emails in WooCommerce → Settings → Emails (titles changed), and confirm on WooCommerce → Status → System status that
 the server's "Max upload size" is at least 5 MB (if lower, larger photos are refused with a clear message).
 
+**Since core 0.28.1** no migration. After deploy: WooCommerce → Settlements still opens; after the next build, orders
+of the store's own products are counted under "left out: nothing to pay" instead of "No cost recorded at checkout".
+A build that reaches its 20-second limit says "built in part"; press Build now again.
+
 **Since core 0.28.0** migration **0017** adds two tables (`supermall_statements`, `supermall_statement_lines`); it
 changes no existing data. **Before installing:** confirm a recent Jetpack backup of the live site exists. It runs on
 the first site request after the update. After deploy: open WooCommerce → Settlements (should say "No statements yet."

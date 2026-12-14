@@ -257,7 +257,11 @@ approved → paid, or open → closed when the net is ≤ 0; cached totals in ce
 amount, who) and `{prefix}supermall_statement_lines` (kind sale / deduction / adjustment / carry; unique `line_key`;
 order, item, quantity, unit cost, signed amount, note). Created by migration 0017 (`StatementStore::install`, dbDelta).
 `Settlements::build($now)` (option lock) targets the last week that has ended: completed orders without
-`_supermall_settled` and completed at least 7 days before that Sunday (max 2,000 per run) → each item checked with
+`_supermall_settled` and completed at least 7 days before that Sunday, read oldest first in pages of 200 (since
+0.28.1: orders still on hold are skipped by offset so they never block newer ones; the in-memory cache is cleared
+between pages; reading stops after 20 s with `more` set, the weekly job then queues `supermall_settlements_build_more`
+and "Build now" says to press it again; orders of the store's own products, whose seller is a store manager, are
+flagged `store`: nothing to pay) → each item checked with
 `SettlementRules::hold()` (window, supplier, open request on the customer-order line, cancelled-not-refunded, cost);
 ready items become `sale:<part item>` lines; a part is flagged settled when nothing is left; split customer orders are
 flagged `main`. Refunds on an order with sale lines set `_supermall_settle_recheck`; the build adds
