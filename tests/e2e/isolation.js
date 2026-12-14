@@ -9,6 +9,12 @@
  *  ISO-1  another supplier's products, photos, orders, customers and earnings by ID: pages, AJAX, REST, wp-admin.
  *  ISO-2  retail price tampering on a supplier's own products: form → kept and logged; size AJAX and REST → 403.
  *  ISO-3  a supplier's order view shows the customer's name, mobile and address only.
+ * Phase 7 step 6 adds, for every Phase 7 entry point, the other supplier, a customer and a guest (each with nonces
+ * minted for their own session), on a split order and on a single-supplier order (which Dokan does not split):
+ *  ISO-4  packing slips (incl. the cash-on-delivery amount), parcels and "delivered" on someone else's order part.
+ *  ISO-5  cancel/return decisions, "item received" (supplier and admin forms) and the Returns panel.
+ *  ISO-6  settlements: admin page, every admin action, both CSVs, the supplier statement page and CSV; forged IDs.
+ *  ISO-7  customer side: no supplier in pages or emails; another customer and a guest see nothing of the order.
  */
 const { execSync } = require( 'child_process' );
 const assert = require( 'assert' );
@@ -69,7 +75,7 @@ async function req( who, method, path, { form, json, rest, redirect = 'manual' }
 			}
 		}
 	}
-	return { status: r.status, text: await r.text(), location: r.headers.get( 'location' ) || '' };
+	return { status: r.status, text: await r.text(), location: r.headers.get( 'location' ) || '', type: r.headers.get( 'content-type' ) || '' };
 }
 const ajax = ( who, form ) => req( who, 'POST', '/wp-admin/admin-ajax.php', { form } );
 const refused = ( r ) => [ 401, 403, 404 ].includes( r.status );
@@ -347,6 +353,200 @@ const refused = ( r ) => [ 401, 403, 404 ].includes( r.status );
 		}
 		const total = Number( A.total ).toLocaleString( 'en-US', { minimumFractionDigits: 2 } );
 		assert( ! main.includes( total ), 'retail order total shown' );
+	} );
+
+	// ================================================================ Phase 7 (ISO-4 … ISO-7)
+	const sh = ( cmd ) => execSync( cmd, { encoding: 'utf8', stdio: [ 'pipe', 'pipe', 'ignore' ] } ).trim();
+	const mailFiles = () => sh( "docker exec supermall-wordpress-1 sh -c 'ls wp-content/uploads/mail-capture 2>/dev/null | sort'" ).split( '\n' ).filter( Boolean );
+	const readMail = ( f ) => JSON.parse( sh( `docker exec supermall-wordpress-1 cat wp-content/uploads/mail-capture/${ f }` ) );
+	const json = ( php ) => JSON.parse( lastLine( wpEval( php ) ) );
+	const meta = ( id, key ) => json( `echo wp_json_encode( wc_get_order(${ id })->get_meta("${ key }") );` );
+	const LEAKS = [ 'Alpha Test Supplier', 'Beta Test Supplier', 'test-supplier', 'Sold by' ];
+	const GUEST = { cookie: '', nonces: {} };
+	// "Denied": an error status, or a redirect that is not the action's own success page. State is always re-read too.
+	const denied = ( r ) => [ 400, 401, 403, 404 ].includes( r.status ) || ( r.status === 302 && ! /(supermall_done|done|msg)=/.test( r.location ) );
+	const mailsBefore = mailFiles();
+	const CUST = Number( wp( 'user get e2e-customer --field=ID' ) );
+	const OTHER = Number( wp( 'user get e2e-other-customer --field=ID 2>/dev/null || true' ) || wp( 'user create e2e-other-customer e2e-other@example.test --role=customer --porcelain' ) );
+	const CUST_EMAIL = wp( `user get ${ CUST } --field=user_email` );
+	const O = JSON.parse( lastLine( wp( 'eval-file /seed/phase7-order.php' ) ) );
+	const U = JSON.parse( lastLine( wp( 'eval-file /seed/phase7-order.php 165 0' ) ) );
+	assert( O.alpha && O.beta && U.alpha === U.order, 'phase 7 test orders: ' + JSON.stringify( [ O, U ] ) );
+	wpEval( `foreach ([${ O.order },${ U.order }] as $id) { $o = wc_get_order($id); $o->set_customer_id(${ CUST }); $o->set_billing_email("${ CUST_EMAIL }"); $o->save(); }` );
+	const itemOf = ( order, product ) => Number( lastLine( wpEval( `foreach (wc_get_order(${ order })->get_items() as $id => $it) { if ((int) $it->get_product_id() === ${ product }) { echo $id; break; } }` ) ) );
+	const oItem = itemOf( O.order, 165 );
+	const uItem = itemOf( U.order, 165 );
+	const ids = [ O.order, O.alpha, O.beta, U.order ];
+	const N = [ 'supermall_parcel_', 'supermall_complete_order_', 'supermall_return_received_', 'supermall_request_decide_', 'supermall_request_' ].flatMap( ( a ) => ids.map( ( i ) => a + i ) );
+	const SA = { ...A, ...session( 2, N ) };
+	const SB = { ...B, ...session( 3, N ) };
+	const C = session( CUST, N );
+	const X = session( OTHER, N );
+	const ADM = session( 1, N );
+	const attackers = ( owner ) => [ [ owner === 2 ? 'beta' : 'alpha', owner === 2 ? SB : SA ], [ 'customer', C ], [ 'guest', GUEST ] ];
+	const slip = ( who, id ) => req( who, 'GET', `/dashboard/orders/?order_id=${ id }&supermall_slip=1` );
+	const money = ( v ) => '₱' + Number( v ).toLocaleString( 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 } );
+	const totals = json( `$o = []; foreach ([${ O.order },${ O.alpha },${ O.beta },${ U.order }] as $id) { $o[$id] = wc_get_order($id)->get_total(); } echo wp_json_encode($o);` );
+
+	// ---------------------------------------------------------------- ISO-4 slips, parcels, delivered
+	await check( 'ISO-4 own packing slip works (split part and single-supplier order); COD amount is that part\'s only', async () => {
+		const a = await slip( SA, O.alpha );
+		assert( a.status === 200 && /Packing slip/.test( a.text ) && /Sampaguita/.test( a.text ), 'own slip ' + a.status );
+		const amounts = a.text.match( /₱[\d,]+\.\d\d/g ) || [];
+		assert.deepStrictEqual( amounts, [ money( totals[ O.alpha ] ) ], 'alpha slip amounts' );
+		const u = await slip( SA, U.order );
+		assert( u.status === 200 && ( u.text.match( /₱[\d,]+\.\d\d/g ) || [] ).join() === money( totals[ U.order ] ), 'unsplit slip' );
+	} );
+	for ( const [ part, owner, label ] of [ [ O.alpha, 2, 'split part' ], [ U.order, 2, 'single-supplier order' ], [ O.beta, 3, 'split part' ] ] ) {
+		for ( const [ who, s ] of attackers( owner ) ) {
+			await check( `ISO-4 ${ who }: no slip, parcel or "delivered" on someone else's ${ label }`, async () => {
+				const r = await slip( s, part );
+				assert( r.status !== 200 || ! /Packing slip/.test( r.text ), 'slip shown' );
+				assert( ! /Sampaguita/.test( r.text ), 'address shown' );
+				const p = await req( s, 'POST', `/dashboard/orders/?order_id=${ part }`, { form: { supermall_parcel_order: part, _supermall_parcel_nonce: s.nonces[ 'supermall_parcel_' + part ] || 'x', courier: 'jnt', tracking: 'ISO4TRACK01', last_parcel: '1' } } );
+				assert( ! /supermall_done=parcel/.test( p.location ), 'parcel accepted' );
+				const c = await req( s, 'POST', `/dashboard/orders/?order_id=${ part }`, { form: { supermall_complete_order: part, _supermall_nonce: s.nonces[ 'supermall_complete_order_' + part ] || 'x' } } );
+				assert( ! /supermall_done=1/.test( c.location ), 'delivered accepted' );
+				assert.deepStrictEqual( meta( part, '_supermall_parcels' ) || [], [], 'parcels changed' );
+				assert.strictEqual( lastLine( wpEval( `echo wc_get_order(${ part })->get_status();` ) ), 'processing', 'status changed' );
+			} );
+		}
+	}
+
+	// ---------------------------------------------------------------- ISO-5 requests and returns
+	wpEval( `foreach ([${ O.alpha },${ U.order }] as $id) { $p = wc_get_order($id); $p->update_status("completed"); $p = wc_get_order($id); $p->set_date_completed(time() - 86400); $p->save(); }` );
+	const askReturn = ( who, order, item ) => req( who, 'POST', `/my-account/view-order/${ order }/`, { form: { supermall_request_order: order, _supermall_request_nonce: who.nonces[ 'supermall_request_' + order ] || 'x', supermall_request_type: 'return', [ `cancel_qty[${ item }]` ]: 1, cancel_reason: 'missing_item', cancel_note: 'ISO-5 missing' } } );
+	const decide = ( who, order ) => req( who, 'POST', '/wp-admin/admin-post.php', { form: { action: 'supermall_request_decision', order, request: 1, decision: 'approve', answer: '', back: '1', _wpnonce: who.nonces[ 'supermall_request_decide_' + order ] || 'x' } } );
+	const adminReceived = ( who, order ) => req( who, 'POST', '/wp-admin/admin-post.php', { form: { action: 'supermall_return_received', order, request: 1, _wpnonce: who.nonces[ 'supermall_return_received_' + order ] || 'x' } } );
+	const supplierReceived = ( who, part ) => req( who, 'POST', `/dashboard/orders/?order_id=${ part }`, { form: { supermall_return_part: part, supermall_return_received: 1, _supermall_return_nonce: who.nonces[ 'supermall_return_received_' + part ] || 'x' } } );
+	const reqStatus = ( order ) => ( meta( order, '_supermall_requests' ) || [] ).map( ( q ) => q.status ).join();
+	await check( 'ISO-5 only the customer can ask; a supplier, another customer and a guest cannot', async () => {
+		for ( const [ order, item ] of [ [ O.order, oItem ], [ U.order, uItem ] ] ) {
+			for ( const s of [ SA, SB, X, GUEST ] ) {
+				await askReturn( s, order, item );
+			}
+			assert.strictEqual( reqStatus( order ), '', 'request saved by someone else on ' + order );
+			const r = await askReturn( C, order, item );
+			assert( /supermall_request=sent/.test( r.location ), 'customer request ' + r.location );
+			assert.strictEqual( reqStatus( order ), 'requested' );
+		}
+	} );
+	await check( 'ISO-5 suppliers (even the order\'s own), customers and guests cannot decide a request', async () => {
+		for ( const order of [ O.order, U.order ] ) {
+			for ( const s of [ SA, SB, C, GUEST ] ) {
+				const r = await decide( s, order );
+				assert( denied( r ), `decision accepted (${ r.status } ${ r.location })` );
+			}
+			assert.strictEqual( reqStatus( order ), 'requested' );
+			assert( /done=request_approved/.test( ( await decide( ADM, order ) ).location ), 'admin decision' );
+		}
+	} );
+	await check( 'ISO-5 Returns panel only for the part\'s own supplier; nothing on the customer order for anyone', async () => {
+		assert( /id="supermall-returns"/.test( ( await req( SA, 'GET', `/dashboard/orders/?order_id=${ O.alpha }` ) ).text ), 'own split part' );
+		assert( /id="supermall-returns"/.test( ( await req( SA, 'GET', `/dashboard/orders/?order_id=${ U.order }` ) ).text ), 'own unsplit order' );
+		for ( const [ s, id ] of [ [ SB, O.alpha ], [ SB, U.order ], [ SB, O.order ], [ SA, O.order ], [ C, O.alpha ], [ GUEST, U.order ] ] ) {
+			const r = await req( s, 'GET', `/dashboard/orders/?order_id=${ id }` );
+			assert( ! /supermall-returns|ISO-5 missing/.test( r.text ), `returns shown to ${ s === SB ? 'beta' : s === SA ? 'alpha' : 'customer/guest' } on ${ id }` );
+		}
+	} );
+	await check( 'ISO-5 "item received": other supplier, customer and guest refused; the supplier cannot use the admin form', async () => {
+		for ( const [ part, order ] of [ [ O.alpha, O.order ], [ U.order, U.order ] ] ) {
+			for ( const s of [ SB, C, GUEST ] ) {
+				await supplierReceived( s, part );
+				const r = await adminReceived( s, order );
+				assert( denied( r ), 'admin form accepted ' + r.status );
+			}
+			// For a single-supplier order the supplier's nonce action equals the admin form's: the capability check must hold.
+			assert( denied( await adminReceived( SA, order ) ), 'supplier used the admin form' );
+			assert.strictEqual( reqStatus( order ), 'approved', 'changed on ' + order );
+			assert( /supermall_done=return_received/.test( ( await supplierReceived( SA, part ) ).location ), 'own supplier' );
+		}
+	} );
+
+	// ---------------------------------------------------------------- ISO-6 settlements
+	const ST = json( `
+		$run = (int) get_option( "supermall_e2e_iso_run", 0 ) + 1; update_option( "supermall_e2e_iso_run", $run, false );
+		$week = gmdate( "Y-m-d", strtotime( "2015-01-05 +" . ( 7 * $run ) . " days" ) );
+		$out = [ "week" => $week ];
+		foreach ( [ "a" => 2, "b" => 3 ] as $k => $uid ) {
+			$s = \\Supermall\\Settlements\\StatementStore::for_week( $uid, $week );
+			\\Supermall\\Settlements\\StatementStore::add_line( $s, [ "kind" => "adjustment", "line_key" => "iso6:" . $s["id"], "order_id" => 0, "item_id" => 0, "qty" => 0, "unit_cents" => 0, "amount_cents" => 12345, "note" => "ISO6-SECRET-" . strtoupper( $k ) ] );
+			\\Supermall\\Settlements\\StatementStore::refresh( (int) $s["id"] );
+			$out[ $k ] = (int) $s["id"];
+		}
+		echo wp_json_encode( $out );
+	` );
+	const STATE = () => lastLine( wpEval( `global $wpdb; echo wp_json_encode( [ $wpdb->get_results( $wpdb->prepare( "SELECT id, status, total_cents, net_cents, line_count, withholding_bp FROM {$wpdb->prefix}supermall_statements WHERE id IN (%d, %d) ORDER BY id", ${ ST.a }, ${ ST.b } ) ), get_option( "supermall_settlement_withholding_bp" ), get_option( "supermall_settlement_last_build" ) ] );` ) );
+	const before6 = STATE();
+	const S6 = {};
+	for ( const [ k, uid ] of [ [ 'a', 2 ], [ 'b', 3 ], [ 'c', CUST ] ] ) {
+		const acts = [ 'build_0', 'rate_0', ...[ 'approve', 'reopen', 'adjust', 'pay' ].flatMap( ( t ) => [ `${ t }_${ ST.a }`, `${ t }_${ ST.b }` ] ) ].map( ( a ) => 'supermall_settlement_' + a );
+		S6[ k ] = session( uid, acts.concat( [ `supermall_settlement_csv_week_${ ST.week }`, `supermall_settlement_csv_statement_${ ST.a }`, `supermall_settlement_csv_statement_${ ST.b }`, `supermall_statement_csv_${ ST.a }`, `supermall_statement_csv_${ ST.b }` ] ) );
+	}
+	S6.g = GUEST;
+	const SECRET = /ISO6-SECRET/;
+	for ( const [ who, s ] of [ [ 'alpha', S6.a ], [ 'beta', S6.b ], [ 'customer', S6.c ], [ 'guest', S6.g ] ] ) {
+		await check( `ISO-6 ${ who }: settlements admin page, every admin action and both admin CSVs refused`, async () => {
+			for ( const q of [ '', `&week=${ ST.week }`, `&statement=${ ST.a }`, `&statement=${ ST.b }` ] ) {
+				const r = await req( s, 'GET', '/wp-admin/admin.php?page=supermall-settlements' + q );
+				assert( r.status !== 200 || ! /<h1[^>]*>\s*Supplier settlements/.test( r.text ), 'admin page shown' );
+				assert( ! SECRET.test( r.text ), 'statement shown' );
+			}
+			for ( const [ task, id, extra ] of [ [ 'build', 0, {} ], [ 'rate', 0, { rate: '15' } ], ...[ ST.a, ST.b ].flatMap( ( id ) => [ [ 'approve', id, {} ], [ 'reopen', id, {} ], [ 'adjust', id, { amount: '999', reason: 'iso' } ], [ 'pay', id, { paid_on: '2015-02-02', method: 'gcash', reference: 'ISO', amount: '123.45' } ] ] ) ] ) {
+				const r = await req( s, 'POST', '/wp-admin/admin-post.php', { form: { action: 'supermall_settlement', do: task, statement: id, _wpnonce: s.nonces[ `supermall_settlement_${ task }_${ id }` ] || 'x', ...extra } } );
+				assert( denied( r ), `${ task } ${ id } accepted (${ r.status } ${ r.location })` );
+			}
+			for ( const q of [ `week=${ ST.week }&_wpnonce=${ s.nonces[ 'supermall_settlement_csv_week_' + ST.week ] || 'x' }`, `statement=${ ST.a }&_wpnonce=${ s.nonces[ 'supermall_settlement_csv_statement_' + ST.a ] || 'x' }` ] ) {
+				const r = await req( s, 'GET', '/wp-admin/admin-post.php?action=supermall_settlement_csv&' + q );
+				assert( ! SECRET.test( r.text ) && ! /text\/csv/.test( r.type || '' ), 'admin CSV served' );
+			}
+			assert.strictEqual( STATE(), before6, 'settlement data changed' );
+		} );
+	}
+	await check( 'ISO-6 supplier statement page and CSV: own only; other supplier, customer, guest and forged IDs see nothing', async () => {
+		const own = await req( S6.a, 'GET', `/dashboard/earnings/?statement=${ ST.a }` );
+		assert( /ISO6-SECRET-A/.test( own.text ) && ! /ISO6-SECRET-B/.test( own.text ), 'own statement' );
+		const csv = await req( S6.a, 'GET', `/dashboard/earnings/?supermall_statement_csv=${ ST.a }&_wpnonce=${ S6.a.nonces[ 'supermall_statement_csv_' + ST.a ] }` );
+		assert( /ISO6-SECRET-A/.test( csv.text ), 'own CSV' );
+		for ( const [ s, id ] of [ [ S6.b, ST.a ], [ S6.a, ST.b ], [ S6.c, ST.a ], [ S6.g, ST.a ] ] ) {
+			const page = await req( s, 'GET', `/dashboard/earnings/?statement=${ id }` );
+			const file = await req( s, 'GET', `/dashboard/earnings/?supermall_statement_csv=${ id }&_wpnonce=${ s.nonces[ 'supermall_statement_csv_' + id ] || 'x' }` );
+			assert( ! SECRET.test( page.text ) && ! SECRET.test( file.text ), 'statement ' + id + ' leaked' );
+		}
+		for ( const bad of [ '0', '-1', '999999999', `${ ST.a }abc`, '1e3', '%27%20OR%201%3D1' ] ) {
+			const page = await req( S6.b, 'GET', `/dashboard/earnings/?statement=${ bad }` );
+			const file = await req( S6.b, 'GET', `/dashboard/earnings/?supermall_statement_csv=${ bad }&_wpnonce=${ S6.b.nonces[ 'supermall_statement_csv_' + ST.a ] }` );
+			assert( page.status < 500 && file.status < 500 && ! SECRET.test( page.text + file.text ), 'forged id ' + bad );
+		}
+	} );
+	wpEval( `global $wpdb; foreach ([${ ST.a },${ ST.b }] as $id) { $wpdb->delete( $wpdb->prefix . "supermall_statement_lines", [ "statement_id" => $id ] ); $wpdb->delete( $wpdb->prefix . "supermall_statements", [ "id" => $id ] ); }` );
+
+	// ---------------------------------------------------------------- ISO-7 customer side
+	await check( 'ISO-7 customer order pages show no supplier or part number', async () => {
+		for ( const order of [ O.order, U.order ] ) {
+			const r = await req( C, 'GET', `/my-account/view-order/${ order }/` );
+			assert( r.status === 200 && /Sampaguita/.test( r.text ), 'own order page' );
+			for ( const leak of LEAKS.concat( [ `#${ O.alpha }`, `#${ O.beta }`, `view-order/${ O.alpha }`, `view-order/${ O.beta }` ] ) ) {
+				assert( ! r.text.includes( leak ), `"${ leak }" on order ${ order }` );
+			}
+		}
+	} );
+	await check( 'ISO-7 another customer and a guest see nothing of the order (page, parcels, requests)', async () => {
+		for ( const s of [ X, GUEST ] ) {
+			for ( const id of [ O.order, O.alpha, U.order ] ) {
+				const r = await req( s, 'GET', `/my-account/view-order/${ id }/` );
+				assert( ! /Sampaguita|ISO-5 missing|Ship Tester/.test( r.text ), 'order shown to ' + ( s === X ? 'other customer' : 'guest' ) );
+			}
+		}
+	} );
+	await check( 'ISO-7 emails to the customer during these tests name no supplier', async () => {
+		const mails = mailFiles().filter( ( f ) => ! mailsBefore.includes( f ) ).map( readMail ).filter( ( m ) => [].concat( m.to ).join( ',' ) === CUST_EMAIL );
+		assert( mails.length >= 4, 'expected request emails, got ' + mails.length );
+		for ( const m of mails ) {
+			for ( const leak of LEAKS ) {
+				assert( ! ( m.subject + m.message ).includes( leak ), `"${ leak }" in "${ m.subject }"` );
+			}
+		}
 	} );
 
 	// Clean up the test photos.
