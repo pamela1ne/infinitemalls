@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-14: Phase 7 step 5 (supplier settlements), core 0.28.0 (not live yet)
+## 2026-12-14: Phase 7 step 5 (supplier settlements), core 0.28.0 (live 2026-12-14)
 ### Added
 - Weekly supplier statements (`Settlements\*`): two new tables via migration 0017 (additive); items delivered and
   past the 7-day return window, with no open request and a recorded cost, at cost × (quantity − refunded); unique
