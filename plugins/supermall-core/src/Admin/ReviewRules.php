@@ -34,10 +34,11 @@ final class ReviewRules {
 		'status_synced'       => 'Order status followed its parts',
 		'refund_copied'       => 'Refund copied to supplier part',
 		'refund_copy_deleted' => 'Refund copy deleted',
-		'request_made'        => 'Customer asked to cancel items',
-		'request_approved'    => 'Cancellation approved',
-		'request_refused'     => 'Cancellation not approved',
-		'request_refunded'    => 'Cancellation refunded',
+		'request_made'        => 'Customer request (cancel or return)',
+		'request_approved'    => 'Customer request approved',
+		'request_refused'     => 'Customer request not approved',
+		'request_refunded'    => 'Customer request refunded',
+		'return_received'     => 'Returned item received back',
 		'items_cancelled'     => 'Items cancelled on supplier part',
 	);
 

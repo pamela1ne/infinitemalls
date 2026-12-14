@@ -43,6 +43,7 @@ use Supermall\Orders\CustomerTracking;
 use Supermall\Orders\StatusSync;
 use Supermall\Orders\RefundMirror;
 use Supermall\Orders\CancelRequests;
+use Supermall\Orders\ReturnPhotos;
 use Supermall\Admin\Fulfilment;
 use Supermall\Suppliers\SupplierShipping;
 use Supermall\Content\WpPageStore;
@@ -150,6 +151,7 @@ final class Plugin {
 		( new StatusSync() )->register();
 		( new RefundMirror() )->register();
 		( new CancelRequests() )->register();
+		( new ReturnPhotos() )->register();
 		( new SupplierImport() )->register();
 		( new FilterAttributes() )->register();
 		( new Suggestions() )->register();

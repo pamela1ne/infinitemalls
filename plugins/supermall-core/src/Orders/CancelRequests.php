@@ -1,6 +1,11 @@
 <?php
 /**
- * Customer cancellation requests (Phase 7 step 4a; rules in RequestRules).
+ * Customer cancellation (Phase 7 step 4a) and return (step 4b) requests; rules in RequestRules, photos in ReturnPhotos.
+ *
+ * Returns: a signed-in customer asks to return delivered items within RequestRules::RETURN_DAYS days (fault reasons
+ * only, details, up to 3 photos). The admin approves (the item comes back, collected at the store's cost; or it does
+ * not, e.g. a missing item) or refuses. The supplier is told what is coming back and marks it received (or the admin
+ * does); the admin then refunds it with WooCommerce's Refund, which closes the request.
  *
  * - Customer (signed in, own order, My Account → order): "Cancel items" for items not yet sent; sees each request's
  *   state and the store's answer. Guests contact customer service (no order-number + email form: it invites guessing).
@@ -19,6 +24,8 @@ namespace Supermall\Orders;
 
 use Supermall\Admin\Fulfilment;
 use Supermall\Audit\AuditLog;
+use Supermall\Suppliers\SupplierOrders;
+use Supermall\Suppliers\SupplierProducts;
 
 /**
  * Hooks, handlers and views for cancellation requests.
@@ -43,12 +50,19 @@ final class CancelRequests {
 	public const EMAIL_SUPPLIER = 'Supermall_Request_Supplier';
 
 	/**
+	 * "Return received" nonce prefix (+ order ID; the supplier's form uses + part ID).
+	 */
+	public const RECEIVED_NONCE = 'supermall_return_received_';
+
+	/**
 	 * Hooks.
 	 */
 	public function register(): void {
 		add_action( 'template_redirect', array( self::class, 'handle_customer' ), 5 );
 		add_action( 'woocommerce_order_details_after_order_table', array( self::class, 'render_customer' ), 6 );
 		add_action( 'admin_post_supermall_request_decision', array( self::class, 'handle_decision' ) );
+		add_action( 'admin_post_supermall_return_received', array( self::class, 'handle_admin_received' ) );
+		add_action( 'template_redirect', array( self::class, 'handle_supplier_received' ), 5 );
 		add_action( 'woocommerce_order_refunded', array( self::class, 'on_refund' ), 30, 2 );
 		add_filter( 'woocommerce_email_classes', array( self::class, 'email_classes' ) );
 	}
@@ -69,7 +83,32 @@ final class CancelRequests {
 	}
 
 	/**
-	 * State labels for the customer.
+	 * Return reason labels.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function return_reasons(): array {
+		return array(
+			'damaged'          => __( 'Arrived damaged', 'supermall-core' ),
+			'defective'        => __( 'Does not work', 'supermall-core' ),
+			'wrong_item'       => __( 'Wrong item sent', 'supermall-core' ),
+			'not_as_described' => __( 'Not as described', 'supermall-core' ),
+			'missing_item'     => __( 'Item missing from the parcel', 'supermall-core' ),
+		);
+	}
+
+	/**
+	 * Reason label of a request.
+	 *
+	 * @param array<string, mixed> $request Request.
+	 */
+	public static function reason_label( array $request ): string {
+		$labels = 'return' === $request['type'] ? self::return_reasons() : self::reasons();
+		return $labels[ $request['reason'] ] ?? '';
+	}
+
+	/**
+	 * State labels for the customer (cancellations).
 	 *
 	 * @return array<string, string>
 	 */
@@ -83,19 +122,46 @@ final class CancelRequests {
 	}
 
 	/**
+	 * State label of a request for the customer.
+	 *
+	 * @param array<string, mixed> $request Request.
+	 */
+	public static function state_label( array $request ): string {
+		if ( 'cancel' === $request['type'] ) {
+			return self::states()[ $request['status'] ] ?? '';
+		}
+		$labels = array(
+			RequestRules::REQUESTED => __( 'Waiting for review', 'supermall-core' ),
+			RequestRules::APPROVED  => $request['back'] ? __( 'Approved: we will contact you to collect the item', 'supermall-core' ) : __( 'Approved: refund on its way', 'supermall-core' ),
+			RequestRules::RECEIVED  => __( 'Item received back: refund on its way', 'supermall-core' ),
+			RequestRules::REFUSED   => __( 'Not approved', 'supermall-core' ),
+			RequestRules::REFUNDED  => __( 'Returned and refunded', 'supermall-core' ),
+		);
+		return $labels[ $request['status'] ] ?? '';
+	}
+
+	/**
 	 * Problem messages for the customer form.
 	 *
 	 * @return array<string, string>
 	 */
 	public static function problems(): array {
 		return array(
-			'open'        => __( 'You already have a cancellation request waiting for this order.', 'supermall-core' ),
-			'quantity'    => __( 'Please choose how many of each item to cancel (only items not yet sent can be cancelled).', 'supermall-core' ),
-			'none'        => __( 'Please choose at least one item to cancel.', 'supermall-core' ),
-			'reason'      => __( 'Please choose a reason.', 'supermall-core' ),
+			'open'         => __( 'You already have a cancellation request waiting for this order.', 'supermall-core' ),
+			'quantity'     => __( 'Please choose how many of each item to cancel (only items not yet sent can be cancelled).', 'supermall-core' ),
+			'none'         => __( 'Please choose at least one item to cancel.', 'supermall-core' ),
+			'reason'       => __( 'Please choose a reason.', 'supermall-core' ),
 			/* translators: %d: maximum characters */
-			'note'        => sprintf( __( 'Please keep your note under %d characters.', 'supermall-core' ), RequestRules::NOTE_MAX ),
-			'note_needed' => __( 'Please tell us the reason in the note.', 'supermall-core' ),
+			'note'         => sprintf( __( 'Please keep your note under %d characters.', 'supermall-core' ), RequestRules::NOTE_MAX ),
+			'note_needed'  => __( 'Please tell us the reason in the note.', 'supermall-core' ),
+			'details'      => __( 'Please describe the problem with the item.', 'supermall-core' ),
+			/* translators: %d: most photos */
+			'photo_count'  => sprintf( __( 'Please send at most %d photos.', 'supermall-core' ), RequestRules::PHOTOS_MAX ),
+			/* translators: %d: megabytes */
+			'photo_size'   => sprintf( __( 'Each photo must be %d MB or smaller.', 'supermall-core' ), (int) ( RequestRules::PHOTO_BYTES / 1048576 ) ),
+			'photo_type'   => __( 'Photos must be JPEG, PNG or WebP pictures.', 'supermall-core' ),
+			'photo_failed' => __( 'A photo could not be saved. Please try again, or send the request without photos and email them to us.', 'supermall-core' ),
+			'return_qty'   => __( 'Please choose how many of each item to return (only items delivered in the last 7 days can be returned here).', 'supermall-core' ),
 		);
 	}
 
@@ -113,7 +179,7 @@ final class CancelRequests {
 	 * Customer-order lines with their supplier part (the order itself when it was not split).
 	 *
 	 * @param \WC_Order $order Customer order.
-	 * @return array<int, array{name: string, qty: int, refunded: int, part: \WC_Order, part_item: int, part_status: string, part_parcels: int}>
+	 * @return array<int, array{name: string, qty: int, refunded: int, part: \WC_Order, part_item: int, part_status: string, part_parcels: int, delivered_at: int}>
 	 */
 	public static function lines( \WC_Order $order ): array {
 		$parts = array();
@@ -146,6 +212,7 @@ final class CancelRequests {
 				'part_item'    => $part_item,
 				'part_status'  => $part->get_status(),
 				'part_parcels' => count( ShippingRules::parcels( $part->get_meta( ShippingRules::PARCELS_META ) ) ),
+				'delivered_at' => $part->get_date_completed() ? $part->get_date_completed()->getTimestamp() : 0,
 			);
 		}
 		return $out;
@@ -172,12 +239,47 @@ final class CancelRequests {
 	}
 
 	/**
+	 * Items a customer can still return.
+	 *
+	 * @param \WC_Order                  $order    Customer order.
+	 * @param list<array<string, mixed>> $requests Requests to count as pending.
+	 * @return array<int, int>
+	 */
+	public static function returnable( \WC_Order $order, array $requests ): array {
+		$lines = array();
+		foreach ( self::lines( $order ) as $item => $line ) {
+			$lines[ $item ] = array(
+				'qty'          => $line['qty'],
+				'refunded'     => $line['refunded'],
+				'part_status'  => $line['part_status'],
+				'delivered_at' => $line['delivered_at'],
+			);
+		}
+		return RequestRules::returnable( $lines, RequestRules::pending_quantities( $requests ), time() );
+	}
+
+	/**
+	 * Last moment to ask for a return on this order (latest delivered part), 0 when nothing can be returned.
+	 *
+	 * @param \WC_Order       $order      Customer order.
+	 * @param array<int, int> $returnable Returnable lines.
+	 */
+	private static function return_deadline( \WC_Order $order, array $returnable ): int {
+		$lines = self::lines( $order );
+		$last  = 0;
+		foreach ( array_keys( $returnable ) as $item ) {
+			$last = max( $last, RequestRules::return_deadline( $lines[ $item ]['delivered_at'] ?? 0 ) );
+		}
+		return $last;
+	}
+
+	/**
 	 * Saves requests and the queue flag.
 	 *
 	 * @param \WC_Order                  $order    Customer order.
 	 * @param list<array<string, mixed>> $requests Requests.
 	 */
-	private static function save( \WC_Order $order, array $requests ): void {
+	public static function save( \WC_Order $order, array $requests ): void {
 		$order->update_meta_data( RequestRules::META, $requests );
 		if ( RequestRules::has_open( $requests ) ) {
 			$order->update_meta_data( RequestRules::OPEN_META, '1' );
@@ -225,31 +327,49 @@ final class CancelRequests {
 		}
 		$reason = isset( $_POST['cancel_reason'] ) ? sanitize_key( wp_unslash( $_POST['cancel_reason'] ) ) : '';
 		$note   = isset( $_POST['cancel_note'] ) ? trim( sanitize_textarea_field( wp_unslash( $_POST['cancel_note'] ) ) ) : '';
+		$type   = isset( $_POST['supermall_request_type'] ) && 'return' === sanitize_key( wp_unslash( $_POST['supermall_request_type'] ) ) ? 'return' : 'cancel';
+		$files  = 'return' === $type ? ReturnPhotos::uploaded( $_FILES['return_photos'] ?? null ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- temporary upload paths; each file is checked and re-saved by ReturnPhotos::store().
 		// phpcs:enable
 		$requests = self::requests( $order );
-		$open     = false;
-		foreach ( $requests as $request ) {
-			$open = $open || RequestRules::REQUESTED === $request['status'];
-		}
-		$result = RequestRules::check( $chosen, self::cancellable( $order, $requests ), $reason, $note, $open );
+		$allowed  = 'return' === $type ? self::returnable( $order, $requests ) : self::cancellable( $order, $requests );
+		$result   = RequestRules::check( $chosen, $allowed, $reason, $note, RequestRules::has_waiting( $requests ), $type );
 		if ( ! $result['ok'] ) {
-			self::back( $order, array( 'supermall_request_error' => $result['problem'] ) );
+			$map = array(
+				'quantity'    => 'return_qty',
+				'note_needed' => 'details',
+			);
+			self::back( $order, array( 'supermall_request_error' => 'return' === $type ? ( $map[ $result['problem'] ] ?? $result['problem'] ) : $result['problem'] ) );
+		}
+		$photos = array();
+		if ( array() !== $files ) {
+			$stored = ReturnPhotos::store( $files );
+			if ( ! $stored['ok'] ) {
+				self::back( $order, array( 'supermall_request_error' => $stored['problem'] ) );
+			}
+			$photos = $stored['names'];
 		}
 		$request    = array(
 			'id'         => RequestRules::next_id( $requests ),
-			'type'       => 'cancel',
+			'type'       => $type,
 			'items'      => $result['items'],
 			'reason'     => $reason,
 			'note'       => $note,
 			'status'     => RequestRules::REQUESTED,
 			'created_at' => time(),
 			'by'         => get_current_user_id(),
+			'photos'     => $photos,
+			'back'       => true,
 		);
 		$requests[] = $request;
 		self::save( $order, $requests );
-		/* translators: 1: request number, 2: items */
-		$order->add_order_note( sprintf( __( 'Customer asked to cancel (request %1$d): %2$s.', 'supermall-core' ), $request['id'], self::describe( $order, $request['items'] ) ) );
-		AuditLog::record( 'order', $order_id, 'request_made', '', 'cancel', 'request ' . $request['id'] );
+		$order->add_order_note(
+			'return' === $type
+				/* translators: 1: request number, 2: items */
+				? sprintf( __( 'Customer asked to return (request %1$d): %2$s.', 'supermall-core' ), $request['id'], self::describe( $order, $request['items'] ) )
+				/* translators: 1: request number, 2: items */
+				: sprintf( __( 'Customer asked to cancel (request %1$d): %2$s.', 'supermall-core' ), $request['id'], self::describe( $order, $request['items'] ) )
+		);
+		AuditLog::record( 'order', $order_id, 'request_made', '', $type, 'request ' . $request['id'] );
 		self::send( self::EMAIL_CUSTOMER, $order, $request, 'received' );
 		self::send( self::EMAIL_ADMIN, $order, $request, 'new' );
 		self::back( $order, array( 'supermall_request' => 'sent' ) );
@@ -267,7 +387,7 @@ final class CancelRequests {
 	}
 
 	/**
-	 * Customer's requests section and form (My Account → order only).
+	 * Customer's requests section and forms (My Account → order only).
 	 *
 	 * @param mixed $order Order shown.
 	 */
@@ -277,8 +397,9 @@ final class CancelRequests {
 		}
 		$requests    = self::requests( $order );
 		$cancellable = self::cancellable( $order, $requests );
+		$returnable  = self::returnable( $order, $requests );
 		$waiting     = RequestRules::has_waiting( $requests );
-		if ( array() === $requests && array() === $cancellable ) {
+		if ( array() === $requests && array() === $cancellable && array() === $returnable ) {
 			return;
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- display flags only; keys are whitelisted.
@@ -286,9 +407,8 @@ final class CancelRequests {
 		$sent  = isset( $_GET['supermall_request'] ) && 'sent' === sanitize_key( wp_unslash( $_GET['supermall_request'] ) );
 		// phpcs:enable
 		$problems = self::problems();
-		$states   = self::states();
 		echo '<section class="supermall-requests" id="supermall-requests" aria-labelledby="supermall-requests-title">';
-		echo '<h2 id="supermall-requests-title" class="woocommerce-column__title">' . esc_html__( 'Cancel items', 'supermall-core' ) . '</h2>';
+		echo '<h2 id="supermall-requests-title" class="woocommerce-column__title">' . esc_html__( 'Cancel or return items', 'supermall-core' ) . '</h2>';
 		if ( $sent ) {
 			echo '<p class="woocommerce-message" role="status">' . esc_html__( 'Thank you. We received your request and will email you our answer.', 'supermall-core' ) . '</p>';
 		}
@@ -297,24 +417,59 @@ final class CancelRequests {
 		}
 		foreach ( $requests as $request ) {
 			echo '<div class="supermall-requests__item">';
-			/* translators: %d: request number */
-			echo '<p><strong>' . esc_html( sprintf( __( 'Request %d', 'supermall-core' ), $request['id'] ) ) . ':</strong> ' . esc_html( self::describe( $order, $request['items'] ) ) . '<br>';
-			echo '<span class="supermall-requests__state supermall-requests__state--' . esc_attr( $request['status'] ) . '">' . esc_html( $states[ $request['status'] ] ?? '' ) . '</span>';
+			$title = 'return' === $request['type']
+				/* translators: %d: request number */
+				? sprintf( __( 'Return request %d', 'supermall-core' ), $request['id'] )
+				/* translators: %d: request number */
+				: sprintf( __( 'Cancellation request %d', 'supermall-core' ), $request['id'] );
+			echo '<p><strong>' . esc_html( $title ) . ':</strong> ' . esc_html( self::describe( $order, $request['items'] ) ) . '<br>';
+			echo '<span class="supermall-requests__state supermall-requests__state--' . esc_attr( $request['status'] ) . '">' . esc_html( self::state_label( $request ) ) . '</span>';
+			if ( array() !== $request['photos'] ) {
+				/* translators: %d: number of photos */
+				echo '<br><small>' . esc_html( sprintf( _n( '%d photo sent', '%d photos sent', count( $request['photos'] ), 'supermall-core' ), count( $request['photos'] ) ) ) . '</small>';
+			}
 			if ( '' !== $request['answer'] ) {
 				echo '<br>' . esc_html__( 'Our answer:', 'supermall-core' ) . ' ' . esc_html( $request['answer'] );
 			}
 			echo '</p></div>';
 		}
-		if ( array() !== $cancellable && ! $waiting ) {
+		if ( $waiting ) {
+			echo '</section>';
+			return;
+		}
+		if ( array() !== $cancellable ) {
 			self::form( $order, $cancellable );
-		} elseif ( array() === $cancellable && array() === $requests ) {
+		}
+		if ( array() !== $returnable ) {
+			self::return_form( $order, $returnable );
+		}
+		if ( array() === $cancellable && array() === $returnable && array() === $requests ) {
 			echo '<p>' . esc_html__( 'Items already sent cannot be cancelled.', 'supermall-core' ) . '</p>';
 		}
 		echo '</section>';
 	}
 
 	/**
-	 * The request form.
+	 * Quantity pickers for a form.
+	 *
+	 * @param \WC_Order       $order  Customer order.
+	 * @param array<int, int> $max    Line ID => most that can be chosen.
+	 * @param string          $prefix Field ID prefix.
+	 */
+	private static function quantity_fields( \WC_Order $order, array $max, string $prefix ): void {
+		foreach ( $max as $item_id => $most ) {
+			$item = $order->get_item( $item_id );
+			$id   = $prefix . $item_id;
+			printf( '<p><label for="%1$s">%2$s</label> <select id="%1$s" name="cancel_qty[%3$d]">', esc_attr( $id ), esc_html( $item ? $item->get_name() : '' ), (int) $item_id );
+			for ( $n = 0; $n <= $most; $n++ ) {
+				printf( '<option value="%1$d">%1$d</option>', (int) $n );
+			}
+			echo '</select></p>';
+		}
+	}
+
+	/**
+	 * The cancellation form.
 	 *
 	 * @param \WC_Order       $order       Customer order.
 	 * @param array<int, int> $cancellable Line ID => quantity that can be cancelled.
@@ -323,17 +478,9 @@ final class CancelRequests {
 		echo '<details class="supermall-requests__form"><summary>' . esc_html__( 'Cancel items not yet sent', 'supermall-core' ) . '</summary>';
 		echo '<form method="post">';
 		wp_nonce_field( self::NONCE . $order->get_id(), '_supermall_request_nonce', false );
-		printf( '<input type="hidden" name="supermall_request_order" value="%d">', (int) $order->get_id() );
+		printf( '<input type="hidden" name="supermall_request_order" value="%d"><input type="hidden" name="supermall_request_type" value="cancel">', (int) $order->get_id() );
 		echo '<p>' . esc_html__( 'Choose how many of each item to cancel. Items that are already on their way cannot be cancelled here.', 'supermall-core' ) . '</p>';
-		foreach ( $cancellable as $item_id => $max ) {
-			$item = $order->get_item( $item_id );
-			$id   = 'supermall-cancel-' . $item_id;
-			printf( '<p><label for="%1$s">%2$s</label> <select id="%1$s" name="cancel_qty[%3$d]">', esc_attr( $id ), esc_html( $item ? $item->get_name() : '' ), (int) $item_id );
-			for ( $n = 0; $n <= $max; $n++ ) {
-				printf( '<option value="%1$d">%1$d</option>', (int) $n );
-			}
-			echo '</select></p>';
-		}
+		self::quantity_fields( $order, $cancellable, 'supermall-cancel-' );
 		echo '<p><label for="supermall-cancel-reason">' . esc_html__( 'Reason', 'supermall-core' ) . '</label><select id="supermall-cancel-reason" name="cancel_reason" required><option value="">' . esc_html__( 'Choose…', 'supermall-core' ) . '</option>';
 		foreach ( self::reasons() as $key => $label ) {
 			printf( '<option value="%1$s">%2$s</option>', esc_attr( $key ), esc_html( $label ) );
@@ -346,6 +493,51 @@ final class CancelRequests {
 		);
 		echo '<p>' . esc_html( 'cod' === $order->get_payment_method() ? __( 'If we approve, these items will not be sent and you will not pay for them.', 'supermall-core' ) : __( 'If we approve, these items will not be sent and we will refund them to your payment method.', 'supermall-core' ) ) . '</p>';
 		echo '<p><button type="submit" class="button">' . esc_html__( 'Send cancellation request', 'supermall-core' ) . '</button></p></form></details>';
+	}
+
+	/**
+	 * The return form.
+	 *
+	 * @param \WC_Order       $order      Customer order.
+	 * @param array<int, int> $returnable Line ID => quantity that can be returned.
+	 */
+	private static function return_form( \WC_Order $order, array $returnable ): void {
+		$deadline = self::return_deadline( $order, $returnable );
+		echo '<details class="supermall-requests__form"><summary>' . esc_html__( 'Return items with a problem', 'supermall-core' ) . '</summary>';
+		echo '<form method="post" enctype="multipart/form-data">';
+		wp_nonce_field( self::NONCE . $order->get_id(), '_supermall_request_nonce', false );
+		printf( '<input type="hidden" name="supermall_request_order" value="%d"><input type="hidden" name="supermall_request_type" value="return">', (int) $order->get_id() );
+		echo '<p>' . esc_html(
+			sprintf(
+				/* translators: %s: date */
+				__( 'You can ask for a return until %s for items that arrived damaged, do not work, are wrong, not as described or missing. We arrange the collection at no cost to you and refund the item once it is back.', 'supermall-core' ),
+				wp_date( 'j M Y, g:i a', $deadline )
+			)
+		) . '</p>';
+		self::quantity_fields( $order, $returnable, 'supermall-return-' );
+		echo '<p><label for="supermall-return-reason">' . esc_html__( 'What is wrong?', 'supermall-core' ) . '</label><select id="supermall-return-reason" name="cancel_reason" required><option value="">' . esc_html__( 'Choose…', 'supermall-core' ) . '</option>';
+		foreach ( self::return_reasons() as $key => $label ) {
+			printf( '<option value="%1$s">%2$s</option>', esc_attr( $key ), esc_html( $label ) );
+		}
+		echo '</select></p>';
+		printf(
+			'<p><label for="supermall-return-note">%1$s</label><textarea id="supermall-return-note" name="cancel_note" rows="3" maxlength="%2$d" required></textarea></p>',
+			esc_html__( 'Please describe the problem', 'supermall-core' ),
+			(int) RequestRules::NOTE_MAX
+		);
+		printf(
+			'<p><label for="supermall-return-photos">%1$s</label><input type="file" id="supermall-return-photos" name="return_photos[]" accept="image/jpeg,image/png,image/webp" multiple><br><small>%2$s</small></p>',
+			esc_html__( 'Photos (optional, they help us decide faster)', 'supermall-core' ),
+			esc_html(
+				sprintf(
+					/* translators: 1: most photos, 2: megabytes */
+					__( 'Up to %1$d photos, JPEG, PNG or WebP, %2$d MB each. Location and camera details are removed. Only our team and the people handling your order see them.', 'supermall-core' ),
+					RequestRules::PHOTOS_MAX,
+					(int) ( RequestRules::PHOTO_BYTES / 1048576 )
+				)
+			)
+		);
+		echo '<p><button type="submit" class="button">' . esc_html__( 'Send return request', 'supermall-core' ) . '</button></p></form></details>';
 	}
 
 	/**
@@ -468,6 +660,238 @@ final class CancelRequests {
 	}
 
 	/**
+	 * Approves a return: the items must still be delivered and not refunded (this request's own quantities are not
+	 * counted as pending). Returns approved or too_late.
+	 *
+	 * @param \WC_Order                  $order    Customer order.
+	 * @param list<array<string, mixed>> $requests Requests.
+	 * @param int                        $index    Index of the request.
+	 * @param string                     $answer   Answer to the customer.
+	 * @param bool                       $back     The item comes back.
+	 */
+	private static function approve_return( \WC_Order $order, array $requests, int $index, string $answer, bool $back ): string {
+		$request = $requests[ $index ];
+		$others  = $requests;
+		unset( $others[ $index ] );
+		$pending = RequestRules::pending_quantities( array_values( $others ) );
+		$lines   = self::lines( $order );
+		$before  = array();
+		$by_part = array();
+		foreach ( $request['items'] as $item => $qty ) {
+			$line = $lines[ $item ] ?? null;
+			if ( null === $line || 'completed' !== $line['part_status'] || $line['qty'] - abs( $line['refunded'] ) - ( $pending[ $item ] ?? 0 ) < $qty ) {
+				return 'too_late';
+			}
+			$before[ $item ]                            = abs( $line['refunded'] );
+			$by_part[ $line['part']->get_id() ]['part'] = $line['part'];
+			$by_part[ $line['part']->get_id() ]['items'][ $line['part_item'] ] = $qty;
+		}
+		$requests[ $index ] = array_merge(
+			$request,
+			array(
+				'status'     => RequestRules::APPROVED,
+				'decided_at' => time(),
+				'decided_by' => get_current_user_id(),
+				'answer'     => $answer,
+				'before'     => $before,
+				'back'       => $back,
+			)
+		);
+		self::save( $order, $requests );
+		foreach ( $by_part as $part_id => $group ) {
+			if ( $back && $part_id !== $order->get_id() ) {
+				/* translators: %s: items */
+				$group['part']->add_order_note( sprintf( __( 'Return approved, coming back to the supplier: %s.', 'supermall-core' ), self::describe( $group['part'], $group['items'] ) ) );
+				self::send_supplier_return( $group['part'], $group['items'], $requests[ $index ] );
+			}
+		}
+		$order->add_order_note(
+			$back
+				/* translators: 1: request number, 2: items */
+				? sprintf( __( 'Return request %1$d approved: %2$s. Arrange the collection; mark the item received when it is back, then refund it.', 'supermall-core' ), $request['id'], self::describe( $order, $request['items'] ) )
+				/* translators: 1: request number, 2: items */
+				: sprintf( __( 'Return request %1$d approved without collecting the item: %2$s. Refund these items to close it.', 'supermall-core' ), $request['id'], self::describe( $order, $request['items'] ) )
+		);
+		AuditLog::record( 'order', $order->get_id(), 'request_approved', RequestRules::REQUESTED, RequestRules::APPROVED, 'return ' . $request['id'] . ( $back ? '' : ', not collected' ) );
+		self::send( self::EMAIL_CUSTOMER, $order, $requests[ $index ], 'approved' );
+		return 'approved';
+	}
+
+	/**
+	 * Marks a returned item as received back. Returns received or invalid.
+	 *
+	 * @param \WC_Order $order      Customer order.
+	 * @param int       $request_id Request ID.
+	 * @param int       $part_id    Supplier part the user acts for (0: admin, any part).
+	 */
+	public static function receive( \WC_Order $order, int $request_id, int $part_id = 0 ): string {
+		$requests = self::requests( $order );
+		foreach ( $requests as $i => $request ) {
+			if ( $request['id'] !== $request_id || ! RequestRules::awaits_item( $request ) ) {
+				continue;
+			}
+			if ( $part_id > 0 && ! in_array( $part_id, self::parts_of_request( $order, $request ), true ) ) {
+				return 'invalid';
+			}
+			$requests[ $i ] = array_merge(
+				$request,
+				array(
+					'status'      => RequestRules::RECEIVED,
+					'received_at' => time(),
+					'received_by' => get_current_user_id(),
+				)
+			);
+			self::save( $order, $requests );
+			$who = $part_id > 0 ? __( 'the supplier', 'supermall-core' ) : __( 'the store', 'supermall-core' );
+			/* translators: 1: request number, 2: items, 3: who */
+			$order->add_order_note( sprintf( __( 'Return request %1$d: item received back (%2$s), marked by %3$s. Refund these items to close it.', 'supermall-core' ), $request_id, self::describe( $order, $request['items'] ), $who ) );
+			AuditLog::record( 'order', $order->get_id(), 'return_received', RequestRules::APPROVED, RequestRules::RECEIVED, 'return ' . $request_id . ( $part_id > 0 ? ', part ' . $part_id : '' ) );
+			self::send( self::EMAIL_CUSTOMER, $order, $requests[ $i ], 'received' );
+			self::send( self::EMAIL_ADMIN, $order, $requests[ $i ], 'received' );
+			return 'received';
+		}
+		return 'invalid';
+	}
+
+	/**
+	 * Supplier parts holding a request's items.
+	 *
+	 * @param \WC_Order            $order   Customer order.
+	 * @param array<string, mixed> $request Request.
+	 * @return int[]
+	 */
+	public static function parts_of_request( \WC_Order $order, array $request ): array {
+		$lines = self::lines( $order );
+		$parts = array();
+		foreach ( array_keys( $request['items'] ) as $item ) {
+			if ( isset( $lines[ $item ] ) ) {
+				$parts[] = $lines[ $item ]['part']->get_id();
+			}
+		}
+		return array_values( array_unique( $parts ) );
+	}
+
+	/**
+	 * Admin marks a returned item received (admin-post.php).
+	 */
+	public static function handle_admin_received(): void {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'supermall-core' ), '', array( 'response' => 403 ) );
+		}
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- verified by check_admin_referer below.
+		$order_id   = isset( $_POST['order'] ) ? absint( $_POST['order'] ) : 0;
+		$request_id = isset( $_POST['request'] ) ? absint( $_POST['request'] ) : 0;
+		// phpcs:enable
+		check_admin_referer( self::RECEIVED_NONCE . $order_id );
+		$order = wc_get_order( $order_id );
+		$done  = $order instanceof \WC_Order && 'shop_order' === $order->get_type() && 0 === $order->get_parent_id() ? self::receive( $order, $request_id ) : 'invalid';
+		wp_safe_redirect(
+			Fulfilment::url(
+				array(
+					'tab'  => 'requests',
+					'done' => 'request_' . $done,
+				)
+			)
+		);
+		exit;
+	}
+
+	/**
+	 * Supplier marks a returned item received (their order view, POST).
+	 */
+	public static function handle_supplier_received(): void {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- verified below before anything is used.
+		if ( ! isset( $_POST['supermall_return_received'], $_POST['supermall_return_part'] ) || ! class_exists( SupplierProducts::class ) || ! SupplierProducts::supplier() ) {
+			return;
+		}
+		$part_id    = absint( $_POST['supermall_return_part'] );
+		$request_id = absint( $_POST['supermall_return_received'] );
+		$nonce      = isset( $_POST['_supermall_return_nonce'] ) ? sanitize_key( wp_unslash( $_POST['_supermall_return_nonce'] ) ) : '';
+		// phpcs:enable
+		if ( ! wp_verify_nonce( $nonce, self::RECEIVED_NONCE . $part_id ) ) {
+			wp_die( esc_html__( 'This page has expired. Please go back and try again.', 'supermall-core' ), '', array( 'response' => 403 ) );
+		}
+		$part = SupplierOrders::supplier_order( $part_id );
+		$main = $part && $part->get_parent_id() > 0 ? wc_get_order( $part->get_parent_id() ) : null;
+		if ( ! $part || ! $main instanceof \WC_Order ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'supermall-core' ), '', array( 'response' => 403 ) );
+		}
+		$done = self::receive( $main, $request_id, $part_id );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'order_id'       => $part_id,
+					'supermall_done' => 'return_' . $done,
+				),
+				dokan_get_navigation_url( 'orders' )
+			) . '#supermall-returns'
+		);
+		exit;
+	}
+
+	/**
+	 * Returns of a supplier part, on the supplier's order view.
+	 *
+	 * @param \WC_Order $part Supplier part (already checked to be theirs).
+	 */
+	public static function render_supplier( \WC_Order $part ): void {
+		$main = $part->get_parent_id() > 0 ? wc_get_order( $part->get_parent_id() ) : null;
+		if ( ! $main instanceof \WC_Order ) {
+			return;
+		}
+		$lines = self::lines( $main );
+		$shown = array();
+		foreach ( self::requests( $main ) as $request ) {
+			if ( 'return' !== $request['type'] || ! $request['back'] || ! in_array( $request['status'], array( RequestRules::APPROVED, RequestRules::RECEIVED, RequestRules::REFUNDED ), true ) ) {
+				continue;
+			}
+			$items = array();
+			foreach ( $request['items'] as $item => $qty ) {
+				if ( isset( $lines[ $item ] ) && $lines[ $item ]['part']->get_id() === $part->get_id() ) {
+					$items[ $lines[ $item ]['part_item'] ] = $qty;
+				}
+			}
+			if ( array() !== $items ) {
+				$shown[] = array( $request, $items );
+			}
+		}
+		if ( array() === $shown ) {
+			return;
+		}
+		$labels = array(
+			RequestRules::APPROVED => __( 'Coming back to you', 'supermall-core' ),
+			RequestRules::RECEIVED => __( 'Received back', 'supermall-core' ),
+			RequestRules::REFUNDED => __( 'Refunded to the customer', 'supermall-core' ),
+		);
+		echo '<div class="supermall-returns" id="supermall-returns"><h3>' . esc_html__( 'Returns', 'supermall-core' ) . '</h3>';
+		foreach ( $shown as list( $request, $items ) ) {
+			echo '<div class="supermall-returns__item"><p><strong>' . esc_html( self::describe( $part, $items ) ) . '</strong> · ' . esc_html( $labels[ $request['status'] ] ?? '' ) . '<br>';
+			echo esc_html( self::reason_label( $request ) ) . ( '' !== $request['note'] ? ': ' . esc_html( $request['note'] ) : '' ) . '</p>';
+			if ( array() !== $request['photos'] ) {
+				echo '<p class="supermall-returns__photos">';
+				foreach ( $request['photos'] as $n => $photo ) {
+					printf(
+						'<a href="%1$s" target="_blank" rel="noopener"><img src="%1$s" alt="%2$s" width="96" height="96" loading="lazy" style="object-fit:cover"></a> ',
+						esc_url( ReturnPhotos::url( $main->get_id(), $photo ) ),
+						/* translators: %d: photo number */
+						esc_attr( sprintf( __( 'Customer photo %d', 'supermall-core' ), $n + 1 ) )
+					);
+				}
+				echo '</p>';
+			}
+			if ( RequestRules::awaits_item( $request ) ) {
+				echo '<form method="post">';
+				wp_nonce_field( self::RECEIVED_NONCE . $part->get_id(), '_supermall_return_nonce', false );
+				printf( '<input type="hidden" name="supermall_return_part" value="%1$d"><input type="hidden" name="supermall_return_received" value="%2$d">', (int) $part->get_id(), (int) $request['id'] );
+				echo '<button type="submit" class="dokan-btn dokan-btn-default">' . esc_html__( 'Mark return received', 'supermall-core' ) . '</button>';
+				echo '<span class="supermall-order__help"> ' . esc_html__( 'When the item reaches you. The store then refunds the customer and your amount is updated.', 'supermall-core' ) . '</span></form>';
+			}
+			echo '</div>';
+		}
+		echo '</div>';
+	}
+
+	/**
 	 * After a refund on a customer order: close approved requests the refunds now cover.
 	 *
 	 * @param mixed $order_id  Order refunded.
@@ -490,12 +914,16 @@ final class CancelRequests {
 		}
 		$changed = false;
 		foreach ( $requests as $i => $request ) {
-			if ( RequestRules::APPROVED !== $request['status'] || ! RequestRules::is_refunded( $request['items'], $refunded, $request['before'] ) ) {
+			if ( ! in_array( $request['status'], array( RequestRules::APPROVED, RequestRules::RECEIVED ), true ) || ! RequestRules::is_refunded( $request['items'], $refunded, $request['before'] ) ) {
 				continue;
 			}
 			$requests[ $i ]['status'] = RequestRules::REFUNDED;
 			$changed                  = true;
-			$by_part                  = array();
+			AuditLog::record( 'order', $order->get_id(), 'request_refunded', $request['status'], RequestRules::REFUNDED, $request['type'] . ' ' . $request['id'] );
+			if ( 'cancel' !== $request['type'] ) {
+				continue;
+			}
+			$by_part = array();
 			foreach ( $request['items'] as $item => $qty ) {
 				if ( isset( $lines[ $item ] ) ) {
 					$by_part[ $lines[ $item ]['part']->get_id() ][ $lines[ $item ]['part_item'] ] = -$qty;
@@ -508,7 +936,6 @@ final class CancelRequests {
 					$part->save();
 				}
 			}
-			AuditLog::record( 'order', $order->get_id(), 'request_refunded', RequestRules::APPROVED, RequestRules::REFUNDED, 'request ' . $request['id'] );
 		}
 		if ( $changed ) {
 			self::save( $order, $requests );
@@ -545,6 +972,23 @@ final class CancelRequests {
 		$email = WC()->mailer()->get_emails()[ $key ] ?? null;
 		if ( is_object( $email ) && method_exists( $email, 'trigger_request' ) ) {
 			$email->trigger_request( $order, $request, $event );
+		}
+	}
+
+	/**
+	 * Sends the supplier email for a return coming back.
+	 *
+	 * @param \WC_Order            $part    Supplier part.
+	 * @param array<int, int>      $items   Part line ID => quantity.
+	 * @param array<string, mixed> $request Request.
+	 */
+	private static function send_supplier_return( \WC_Order $part, array $items, array $request ): void {
+		if ( ! function_exists( 'WC' ) ) {
+			return;
+		}
+		$email = WC()->mailer()->get_emails()[ self::EMAIL_SUPPLIER ] ?? null;
+		if ( is_object( $email ) && method_exists( $email, 'trigger_return' ) ) {
+			$email->trigger_return( $part, $items, $request );
 		}
 	}
 

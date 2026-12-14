@@ -29,6 +29,7 @@ declare( strict_types=1 );
 
 namespace Supermall\Suppliers;
 
+use Supermall\Orders\CancelRequests;
 use Supermall\Orders\RequestRules;
 
 /**
@@ -510,6 +511,7 @@ final class SupplierOrders {
 		echo '</div>';
 
 		SupplierShipping::render_panel( $order );
+		CancelRequests::render_supplier( $order );
 
 		if ( OrderRules::can_complete( $order->get_status() ) ) {
 			echo '<form method="post" class="supermall-order__action">';

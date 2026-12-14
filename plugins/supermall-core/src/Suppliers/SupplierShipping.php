@@ -186,9 +186,11 @@ final class SupplierShipping {
 	 */
 	public static function done_message( string $done ): string {
 		$messages = array(
-			'parcel'  => __( 'Parcel saved. Add the next parcel when you send it.', 'supermall-core' ),
-			'shipped' => __( 'Marked as shipped. Thank you.', 'supermall-core' ),
-			'fixed'   => __( 'Tracking details corrected.', 'supermall-core' ),
+			'parcel'          => __( 'Parcel saved. Add the next parcel when you send it.', 'supermall-core' ),
+			'shipped'         => __( 'Marked as shipped. Thank you.', 'supermall-core' ),
+			'fixed'           => __( 'Tracking details corrected.', 'supermall-core' ),
+			'return_received' => __( 'Return marked as received. The store will refund the customer.', 'supermall-core' ),
+			'return_invalid'  => __( 'That return can no longer be changed.', 'supermall-core' ),
 		);
 		return $messages[ $done ] ?? '';
 	}

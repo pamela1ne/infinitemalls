@@ -12,6 +12,7 @@ namespace Supermall\Admin;
 
 use Supermall\Orders\CancelRequests;
 use Supermall\Orders\RequestRules;
+use Supermall\Orders\ReturnPhotos;
 
 /**
  * The tab.
@@ -32,10 +33,11 @@ final class RequestQueue {
 		return array(
 			'request_approved'      => array( 'success', __( 'Cancellation approved. The customer and the supplier have been emailed. Now refund the items on the order to close the request.', 'supermall-core' ) ),
 			'request_refused'       => array( 'success', __( 'Request not approved. The customer has been emailed your answer.', 'supermall-core' ) ),
-			'request_too_late'      => array( 'error', __( 'Too late: some of these items have already been sent or refunded, so nothing was changed. Answer the customer with "Not approve".', 'supermall-core' ) ),
+			'request_too_late'      => array( 'error', __( 'Not possible any more: some of these items have been sent (cancellation) or refunded meanwhile, so nothing was changed. Answer the customer with "Not approve".', 'supermall-core' ) ),
 			/* translators: %d: maximum characters */
 			'request_answer_needed' => array( 'error', sprintf( __( 'Please write an answer for the customer (up to %d characters) to not approve a request.', 'supermall-core' ), RequestRules::NOTE_MAX ) ),
 			'request_invalid'       => array( 'error', __( 'That request was already decided or no longer exists.', 'supermall-core' ) ),
+			'request_received'      => array( 'success', __( 'Item marked as received. The customer has been emailed. Now refund the items on the order.', 'supermall-core' ) ),
 		);
 	}
 
@@ -97,7 +99,7 @@ final class RequestQueue {
 	 */
 	public static function render( int $page, int $find ): void {
 		$result = self::orders( $page, $find );
-		echo '<p>' . esc_html__( 'Customer requests to cancel items not yet sent. Approving stops the supplier at once; then refund the items on the order (WooCommerce → Orders → Refund) to close the request.', 'supermall-core' ) . '</p>';
+		echo '<p>' . esc_html__( 'Customer requests to cancel items not yet sent, or to return delivered items with a problem. Approving a cancellation stops the supplier at once; a return is collected, marked received, then refunded. Refund the items on the order (WooCommerce → Orders → Refund) to close a request.', 'supermall-core' ) . '</p>';
 		/* translators: %d: number of orders */
 		echo '<p>' . esc_html( sprintf( _n( '%d order with an open request', '%d orders with an open request', $result['total'], 'supermall-core' ), $result['total'] ) ) . '</p>';
 		if ( array() === $result['orders'] ) {
@@ -149,10 +151,9 @@ final class RequestQueue {
 	 * @param int                  $now     Current time.
 	 */
 	private static function row( \WC_Order $order, array $request, int $now ): void {
-		$lines   = CancelRequests::lines( $order );
-		$reasons = CancelRequests::reasons();
-		$states  = CancelRequests::states();
-		$hours   = max( 0, intdiv( $now - (int) $request['created_at'], HOUR_IN_SECONDS ) );
+		$lines  = CancelRequests::lines( $order );
+		$return = 'return' === $request['type'];
+		$hours  = max( 0, intdiv( $now - (int) $request['created_at'], HOUR_IN_SECONDS ) );
 		echo '<tr id="sm-request-' . (int) $order->get_id() . '-' . (int) $request['id'] . '">';
 		printf(
 			'<td><a href="%1$s"><strong>#%2$s</strong></a><br><small>%3$s</small></td>',
@@ -162,11 +163,16 @@ final class RequestQueue {
 		);
 		printf(
 			'<td>%1$s<br><small>%2$s</small><br><strong>%3$s</strong></td>',
-			/* translators: %d: request number */
-			esc_html( sprintf( __( 'Request %d', 'supermall-core' ), $request['id'] ) ),
+			esc_html(
+				$return
+					/* translators: %d: request number */
+					? sprintf( __( 'Return %d', 'supermall-core' ), $request['id'] )
+					/* translators: %d: request number */
+					: sprintf( __( 'Cancellation %d', 'supermall-core' ), $request['id'] )
+			),
 			/* translators: %d: hours */
 			esc_html( $hours < 48 ? sprintf( _n( '%d hour ago', '%d hours ago', $hours, 'supermall-core' ), $hours ) : sprintf( /* translators: %d: days */ _n( '%d day ago', '%d days ago', intdiv( $hours, 24 ), 'supermall-core' ), intdiv( $hours, 24 ) ) ),
-			esc_html( $states[ $request['status'] ] ?? '' )
+			esc_html( self::state( $request ) )
 		);
 		echo '<td><ul style="margin:0">';
 		foreach ( $request['items'] as $item => $qty ) {
@@ -183,24 +189,65 @@ final class RequestQueue {
 				esc_html( $line['name'] ),
 				esc_html( Fulfilment::store( $line['part'] ) ),
 				esc_html( wc_get_order_status_name( $line['part_status'] ) ),
-				$sent && RequestRules::REQUESTED === $request['status'] ? ' · <span class="sm-late">' . esc_html__( 'already sent', 'supermall-core' ) . '</span>' : ''
+				! $return && $sent && RequestRules::REQUESTED === $request['status'] ? ' · <span class="sm-late">' . esc_html__( 'already sent', 'supermall-core' ) . '</span>' : ''
 			);
 		}
 		echo '</ul></td>';
-		echo '<td>' . esc_html( $reasons[ $request['reason'] ] ?? '' );
+		echo '<td>' . esc_html( CancelRequests::reason_label( $request ) );
 		if ( '' !== $request['note'] ) {
 			echo '<br><small>' . esc_html( $request['note'] ) . '</small>';
+		}
+		if ( array() !== $request['photos'] ) {
+			echo '<br>';
+			foreach ( $request['photos'] as $n => $photo ) {
+				printf(
+					'<a href="%1$s" target="_blank" rel="noopener"><img src="%1$s" alt="%2$s" width="64" height="64" loading="lazy" style="object-fit:cover;margin:2px"></a>',
+					esc_url( ReturnPhotos::url( $order->get_id(), $photo ) ),
+					/* translators: %d: photo number */
+					esc_attr( sprintf( __( 'Customer photo %d', 'supermall-core' ), $n + 1 ) )
+				);
+			}
 		}
 		echo '</td><td>';
 		if ( RequestRules::REQUESTED === $request['status'] ) {
 			self::form( $order, $request );
-		} elseif ( RequestRules::APPROVED === $request['status'] ) {
+		} elseif ( RequestRules::awaits_item( $request ) ) {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:block">';
+			wp_nonce_field( CancelRequests::RECEIVED_NONCE . $order->get_id(), '_wpnonce', false );
+			echo '<input type="hidden" name="action" value="supermall_return_received">';
+			printf( '<input type="hidden" name="order" value="%d"><input type="hidden" name="request" value="%d">', (int) $order->get_id(), (int) $request['id'] );
+			echo '<button type="submit" class="button">' . esc_html__( 'Mark item received', 'supermall-core' ) . '</button>';
+			echo '<br><small>' . esc_html__( 'Arrange the collection with the customer (the store pays). The supplier can also mark it received; then refund it.', 'supermall-core' ) . '</small></form>';
+		} elseif ( RequestRules::ready_to_refund( $request ) ) {
 			echo '<a class="button button-primary" href="' . esc_url( $order->get_edit_order_url() ) . '">' . esc_html__( 'Refund these items', 'supermall-core' ) . '</a>';
-			echo '<br><small>' . esc_html( 'cod' === $order->get_payment_method() ? __( 'Cash on delivery: record the refund without money (amounts only), so the courier collects less.', 'supermall-core' ) : __( 'Use the refund button of the payment method so the money goes back to the customer.', 'supermall-core' ) ) . '</small>';
+			$cod_text = $return
+				? __( 'Cash on delivery: pay the customer by GCash, Maya or bank, then record the refund (amounts only) with the reference.', 'supermall-core' )
+				: __( 'Cash on delivery: record the refund without money (amounts only), so the courier collects less.', 'supermall-core' );
+			echo '<br><small>' . esc_html( 'cod' === $order->get_payment_method() ? $cod_text : __( 'Use the refund button of the payment method so the money goes back to the customer.', 'supermall-core' ) ) . '</small>';
 		} elseif ( '' !== $request['answer'] ) {
 			echo esc_html( $request['answer'] );
 		}
 		echo '</td></tr>';
+	}
+
+	/**
+	 * State of a request for the admin.
+	 *
+	 * @param array<string, mixed> $request Request.
+	 */
+	private static function state( array $request ): string {
+		if ( RequestRules::awaits_item( $request ) ) {
+			return __( 'Approved: waiting for the item', 'supermall-core' );
+		}
+		if ( RequestRules::ready_to_refund( $request ) ) {
+			return RequestRules::RECEIVED === $request['status'] ? __( 'Item received: refund it', 'supermall-core' ) : __( 'Approved: refund it', 'supermall-core' );
+		}
+		$labels = array(
+			RequestRules::REQUESTED => __( 'Waiting for your decision', 'supermall-core' ),
+			RequestRules::REFUSED   => __( 'Not approved', 'supermall-core' ),
+			RequestRules::REFUNDED  => __( 'Refunded', 'supermall-core' ),
+		);
+		return $labels[ $request['status'] ] ?? '';
 	}
 
 	/**
@@ -221,6 +268,12 @@ final class RequestQueue {
 			esc_html__( 'Answer to the customer (needed to not approve)', 'supermall-core' ),
 			(int) RequestRules::NOTE_MAX
 		);
+		if ( 'return' === $request['type'] ) {
+			printf(
+				'<label><input type="checkbox" name="back" value="1" checked> %s</label><br>',
+				esc_html__( 'The item comes back (store arranges and pays the collection). Untick for a missing item or one not worth collecting.', 'supermall-core' )
+			);
+		}
 		echo '<button type="submit" name="decision" value="approve" class="button button-primary">' . esc_html__( 'Approve', 'supermall-core' ) . '</button> ';
 		echo '<button type="submit" name="decision" value="refuse" class="button">' . esc_html__( 'Not approve', 'supermall-core' ) . '</button>';
 		echo '</form>';

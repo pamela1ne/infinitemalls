@@ -36,6 +36,7 @@ abstract class RequestEmail extends \WC_Email {
 		$this->placeholders = array(
 			'{order_number}' => '',
 			'{order_date}'   => '',
+			'{request_kind}' => '',
 		);
 		parent::__construct();
 	}

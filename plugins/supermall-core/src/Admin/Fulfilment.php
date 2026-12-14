@@ -334,7 +334,7 @@ final class Fulfilment {
 			'waiting'  => __( 'Waiting to ship', 'supermall-core' ),
 			'shipped'  => __( 'On the way', 'supermall-core' ),
 			'problems' => __( 'Delivery problems', 'supermall-core' ),
-			'requests' => __( 'Cancellation requests', 'supermall-core' ),
+			'requests' => __( 'Customer requests', 'supermall-core' ),
 		);
 		$notices = array(
 			'set'     => __( 'Delivery problem saved. The customer has been emailed.', 'supermall-core' ),

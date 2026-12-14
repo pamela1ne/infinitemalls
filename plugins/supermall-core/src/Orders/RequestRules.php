@@ -1,12 +1,17 @@
 <?php
 /**
- * Customer cancellation requests (Phase 7 step 4a), free of WordPress calls so they can be unit tested.
+ * Customer cancellation (Phase 7 step 4a) and return (step 4b) requests, free of WordPress calls so they can be unit
+ * tested.
  *
  * A signed-in customer asks to cancel items of their order that are not yet sent (the item's supplier part is still
  * "being prepared" and has no parcel). The admin approves or refuses. Approval stops the supplier at once: the part
  * records the cancelled quantity, and the supplier's view, packing slip and amounts use the quantity still to send.
  * Money is never moved here: the admin refunds the items with WooCommerce's Refund (copied to the supplier part by
- * RefundMirror); the request is then marked refunded. One open cancellation request per order at a time.
+ * RefundMirror); the request is then marked refunded. One request waiting for a decision per order at a time.
+ *
+ * Returns (4b): items of a supplier part that was delivered (completed) at most RETURN_DAYS days ago, for a fault reason
+ * with details and up to PHOTOS_MAX photos. The admin approves (the item comes back, or not, e.g. a missing item) or
+ * refuses; an item that comes back is marked received by its supplier or the admin; the admin then refunds it.
  *
  * @package Supermall
  */
@@ -42,6 +47,28 @@ final class RequestRules {
 	public const REASONS = array( 'ordered_by_mistake', 'changed_mind', 'delivery_too_long', 'found_better_price', 'other' );
 
 	/**
+	 * Return reasons (keys; labels are in CancelRequests). No change-of-mind returns at launch (R1).
+	 */
+	public const RETURN_REASONS = array( 'damaged', 'defective', 'wrong_item', 'not_as_described', 'missing_item' );
+
+	/**
+	 * Request types.
+	 */
+	public const TYPES = array( 'cancel', 'return' );
+
+	/**
+	 * Days after a part was delivered during which its items can be returned.
+	 */
+	public const RETURN_DAYS = 7;
+
+	/**
+	 * Most photos per return request, and the largest photo accepted (bytes) and its largest side (pixels).
+	 */
+	public const PHOTOS_MAX  = 3;
+	public const PHOTO_BYTES = 5242880;
+	public const PHOTO_SIDE  = 8000;
+
+	/**
 	 * Longest customer note and admin answer.
 	 */
 	public const NOTE_MAX = 500;
@@ -52,18 +79,28 @@ final class RequestRules {
 	public const REQUESTED = 'requested';
 	public const APPROVED  = 'approved';
 	public const REFUSED   = 'refused';
+	public const RECEIVED  = 'received';
 	public const REFUNDED  = 'refunded';
+
+	/**
+	 * States that keep a request open (waiting for a decision, the item or the refund).
+	 */
+	private const OPEN = array( self::REQUESTED, self::APPROVED, self::RECEIVED );
 
 	/**
 	 * Clean request list read from meta.
 	 *
 	 * @param mixed $stored Stored value.
-	 * @return list<array{id: int, type: string, items: array<int, int>, reason: string, note: string, status: string, created_at: int, by: int, decided_at: int, decided_by: int, answer: string, before: array<int, int>}>
+	 * @return list<array{id: int, type: string, items: array<int, int>, reason: string, note: string, status: string, created_at: int, by: int, decided_at: int, decided_by: int, answer: string, before: array<int, int>, photos: list<string>, back: bool, received_at: int, received_by: int}>
 	 */
 	public static function requests( $stored ): array {
 		$out = array();
 		foreach ( is_array( $stored ) ? $stored : array() as $request ) {
-			if ( ! is_array( $request ) || 'cancel' !== ( $request['type'] ?? '' ) || ! in_array( $request['status'] ?? '', array( self::REQUESTED, self::APPROVED, self::REFUSED, self::REFUNDED ), true ) ) {
+			if ( ! is_array( $request ) || ! in_array( $request['type'] ?? '', self::TYPES, true ) || ! in_array( $request['status'] ?? '', array( self::REQUESTED, self::APPROVED, self::REFUSED, self::RECEIVED, self::REFUNDED ), true ) ) {
+				continue;
+			}
+			$type = (string) $request['type'];
+			if ( 'cancel' === $type && self::RECEIVED === $request['status'] ) {
 				continue;
 			}
 			$items = array();
@@ -79,22 +116,105 @@ final class RequestRules {
 			foreach ( (array) ( $request['before'] ?? array() ) as $item => $qty ) {
 				$before[ (int) $item ] = abs( (int) $qty );
 			}
-			$out[] = array(
-				'id'         => (int) ( $request['id'] ?? 0 ),
-				'type'       => 'cancel',
-				'items'      => $items,
-				'reason'     => in_array( $request['reason'] ?? '', self::REASONS, true ) ? (string) $request['reason'] : 'other',
-				'note'       => (string) ( $request['note'] ?? '' ),
-				'status'     => (string) $request['status'],
-				'created_at' => (int) ( $request['created_at'] ?? 0 ),
-				'by'         => (int) ( $request['by'] ?? 0 ),
-				'decided_at' => (int) ( $request['decided_at'] ?? 0 ),
-				'decided_by' => (int) ( $request['decided_by'] ?? 0 ),
-				'answer'     => (string) ( $request['answer'] ?? '' ),
-				'before'     => $before,
+			$photos = array();
+			foreach ( (array) ( $request['photos'] ?? array() ) as $photo ) {
+				if ( is_string( $photo ) && self::is_photo_name( $photo ) && count( $photos ) < self::PHOTOS_MAX ) {
+					$photos[] = $photo;
+				}
+			}
+			$reasons = self::reasons_for( $type );
+			$out[]   = array(
+				'id'          => (int) ( $request['id'] ?? 0 ),
+				'type'        => $type,
+				'items'       => $items,
+				'reason'      => in_array( $request['reason'] ?? '', $reasons, true ) ? (string) $request['reason'] : ( 'cancel' === $type ? 'other' : 'not_as_described' ),
+				'note'        => (string) ( $request['note'] ?? '' ),
+				'status'      => (string) $request['status'],
+				'created_at'  => (int) ( $request['created_at'] ?? 0 ),
+				'by'          => (int) ( $request['by'] ?? 0 ),
+				'decided_at'  => (int) ( $request['decided_at'] ?? 0 ),
+				'decided_by'  => (int) ( $request['decided_by'] ?? 0 ),
+				'answer'      => (string) ( $request['answer'] ?? '' ),
+				'before'      => $before,
+				'photos'      => 'return' === $type ? $photos : array(),
+				'back'        => 'return' === $type ? (bool) ( $request['back'] ?? true ) : false,
+				'received_at' => (int) ( $request['received_at'] ?? 0 ),
+				'received_by' => (int) ( $request['received_by'] ?? 0 ),
 			);
 		}
 		return $out;
+	}
+
+	/**
+	 * Reason keys of a request type.
+	 *
+	 * @param string $type cancel or return.
+	 * @return string[]
+	 */
+	public static function reasons_for( string $type ): array {
+		return 'return' === $type ? self::RETURN_REASONS : self::REASONS;
+	}
+
+	/**
+	 * Whether a stored photo name is one this plugin made (32 hex characters + .jpg): never a path.
+	 *
+	 * @param string $name File name.
+	 */
+	public static function is_photo_name( string $name ): bool {
+		return 1 === preg_match( '/^[a-f0-9]{32}\.jpg\z/', $name );
+	}
+
+	/**
+	 * Last moment a delivered part's items can be returned (0 when not delivered).
+	 *
+	 * @param int $delivered_at When the part was delivered (completed).
+	 */
+	public static function return_deadline( int $delivered_at ): int {
+		return $delivered_at > 0 ? $delivered_at + self::RETURN_DAYS * 86400 : 0;
+	}
+
+	/**
+	 * How many of each customer-order line can still be returned.
+	 *
+	 * @param array<int, array{qty: int, refunded: int, part_status: string, delivered_at: int}> $lines   Customer-order
+	 *        line ID => ordered and refunded quantity, its supplier part's status and when it was delivered.
+	 * @param array<int, int>                                                                    $pending Quantities in open requests.
+	 * @param int                                                                                $now     Current time.
+	 * @return array<int, int> Line ID => quantity (lines with none left are left out).
+	 */
+	public static function returnable( array $lines, array $pending, int $now ): array {
+		$out = array();
+		foreach ( $lines as $item => $line ) {
+			if ( 'completed' !== $line['part_status'] || $line['delivered_at'] <= 0 || $now > self::return_deadline( (int) $line['delivered_at'] ) ) {
+				continue;
+			}
+			$left = (int) $line['qty'] - abs( (int) $line['refunded'] ) - (int) ( $pending[ $item ] ?? 0 );
+			if ( $left > 0 ) {
+				$out[ (int) $item ] = $left;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Whether an approved return waits for its item to come back.
+	 *
+	 * @param array<string, mixed> $request Clean request.
+	 */
+	public static function awaits_item( array $request ): bool {
+		return 'return' === $request['type'] && self::APPROVED === $request['status'] && $request['back'];
+	}
+
+	/**
+	 * Whether the admin should now refund the request's items.
+	 *
+	 * @param array<string, mixed> $request Clean request.
+	 */
+	public static function ready_to_refund( array $request ): bool {
+		if ( 'cancel' === $request['type'] ) {
+			return self::APPROVED === $request['status'];
+		}
+		return self::RECEIVED === $request['status'] || ( self::APPROVED === $request['status'] && ! $request['back'] );
 	}
 
 	/**
@@ -104,7 +224,7 @@ final class RequestRules {
 	 */
 	public static function has_open( array $requests ): bool {
 		foreach ( $requests as $request ) {
-			if ( in_array( $request['status'], array( self::REQUESTED, self::APPROVED ), true ) ) {
+			if ( in_array( $request['status'], self::OPEN, true ) ) {
 				return true;
 			}
 		}
@@ -126,7 +246,7 @@ final class RequestRules {
 	}
 
 	/**
-	 * Quantity of each customer-order line in approved (not yet refunded) or waiting requests.
+	 * Quantity of each customer-order line in open requests (waiting, approved or received; not yet refunded).
 	 *
 	 * @param list<array<string, mixed>> $requests Clean requests.
 	 * @return array<int, int>
@@ -134,7 +254,7 @@ final class RequestRules {
 	public static function pending_quantities( array $requests ): array {
 		$out = array();
 		foreach ( $requests as $request ) {
-			if ( in_array( $request['status'], array( self::REQUESTED, self::APPROVED ), true ) ) {
+			if ( in_array( $request['status'], self::OPEN, true ) ) {
 				foreach ( $request['items'] as $item => $qty ) {
 					$out[ $item ] = ( $out[ $item ] ?? 0 ) + $qty;
 				}
@@ -172,10 +292,11 @@ final class RequestRules {
 	 * @param array<int, int>          $cancellable Line ID => quantity that can be cancelled.
 	 * @param string                   $reason      Submitted reason key.
 	 * @param string                   $note        Submitted note (already trimmed).
-	 * @param bool                     $open        A cancellation request is already open.
+	 * @param bool                     $open        A request already waits for a decision.
+	 * @param string                   $type        cancel or return (returns always need details).
 	 * @return array{ok: bool, problem: string, items: array<int, int>}
 	 */
-	public static function check( array $chosen, array $cancellable, string $reason, string $note, bool $open ): array {
+	public static function check( array $chosen, array $cancellable, string $reason, string $note, bool $open, string $type = 'cancel' ): array {
 		$fail = static fn( string $problem ): array => array(
 			'ok'      => false,
 			'problem' => $problem,
@@ -200,14 +321,14 @@ final class RequestRules {
 		if ( array() === $items ) {
 			return $fail( 'none' );
 		}
-		if ( ! in_array( $reason, self::REASONS, true ) ) {
+		if ( ! in_array( $reason, self::reasons_for( $type ), true ) ) {
 			return $fail( 'reason' );
 		}
 		$len = function_exists( 'mb_strlen' ) ? mb_strlen( $note ) : strlen( $note );
 		if ( $len > self::NOTE_MAX ) {
 			return $fail( 'note' );
 		}
-		if ( 'other' === $reason && 0 === $len ) {
+		if ( ( 'other' === $reason || 'return' === $type ) && 0 === $len ) {
 			return $fail( 'note_needed' );
 		}
 		ksort( $items );
