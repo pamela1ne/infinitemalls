@@ -43,3 +43,7 @@ SM_WP="$WP" node "$ROOT/tests/e2e/returns.js"
 
 # Phase 7 step 5: weekly supplier statements, payouts, deductions, carry-forward, CSV, COD amount on the slip.
 SM_WP="$WP" node "$ROOT/tests/e2e/settlements.js"
+
+# Phase 7 step 6: one two-supplier COD order through its whole life (ship, deliver, return, cancel, settle, pay,
+# refund after payout), amounts exact to the centavo, every email checked for leaks.
+SM_WP="$WP" node "$ROOT/tests/e2e/journey.js"
