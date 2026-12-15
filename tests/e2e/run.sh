@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 WP="docker compose -f $ROOT/docker/compose.yml run --rm -q -v $ROOT/docker/seed:/seed:ro --entrypoint php cli -d memory_limit=1024M /usr/local/bin/wp"
 
 # Suites before the consent step run without the cookie banner (as before Phase 8 step 2); consent.js turns it on.
-$WP plugin deactivate wp-consent-api woocommerce-google-analytics-integration >/dev/null 2>&1 || true
+$WP plugin deactivate wp-consent-api woocommerce-google-analytics-integration mailpoet >/dev/null 2>&1 || true
 
 docker exec supermall-wordpress-1 mkdir -p wp-content/mu-plugins
 docker cp "$ROOT/docker/seed/mail-capture.php" supermall-wordpress-1:/var/www/html/wp-content/mu-plugins/mail-capture.php
@@ -61,3 +61,11 @@ SM_WP="$WP" node "$ROOT/tests/e2e/seo.js"
 $WP plugin activate wp-consent-api woocommerce-google-analytics-integration >/dev/null
 CONSENT="$($WP eval-file /seed/consent-setup.php | tail -1)"
 SM_CONSENT="$CONSENT" SM_WP="$WP" node "$ROOT/tests/e2e/consent.js"
+
+# Phase 8 step 3: marketing emails (MailPoet). Opt-in boxes unticked, confirmation email only after ticking, suppliers
+# and admins never subscribed, automations that would skip consent refused, supplier locked out, cookies only with
+# consent. MailPoet sends to the local Mailpit catcher (docker compose service "mailpit").
+docker compose -f "$ROOT/docker/compose.yml" up -d mailpit >/dev/null 2>&1
+$WP plugin activate mailpoet >/dev/null
+MARKETING="$($WP eval-file /seed/marketing-setup.php | tail -1)"
+SM_MARKETING="$MARKETING" SM_WP="$WP" node "$ROOT/tests/e2e/marketing.js"

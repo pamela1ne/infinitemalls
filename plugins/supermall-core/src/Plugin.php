@@ -33,6 +33,7 @@ use Supermall\Migrations\M0016DokanEarningsPage;
 use Supermall\Migrations\M0017SettlementTables;
 use Supermall\Migrations\M0018YoastLlmsTxt;
 use Supermall\Settlements\SettlementAdmin;
+use Supermall\Marketing\MailPoetRules;
 use Supermall\Privacy\Consent;
 use Supermall\Seo\AiVisibility;
 use Supermall\Seo\ProductData;
@@ -180,6 +181,7 @@ final class Plugin {
 		( new ProductData() )->register();
 		( new KeyFacts() )->register();
 		( new Consent() )->register();
+		( new MailPoetRules() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();

@@ -65,5 +65,9 @@ services:
       - ../plugins/supermall-core:/var/www/html/wp-content/plugins/supermall-core:ro
       - ../themes/supermall:/var/www/html/wp-content/themes/supermall:ro
     entrypoint: ["wp"]
+  mailpit:
+    # Local mail catcher for MailPoet (it sends through its own mailer, not wp_mail). Web/API on 8025.
+    image: axllent/mailpit:v1.21
+    ports: ["127.0.0.1:8025:8025"]
 volumes:
   wp: {}
