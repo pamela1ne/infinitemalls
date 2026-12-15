@@ -19,7 +19,7 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 - **Theme:** Supermall 0.8.0 (custom block theme) · **Plugin:** supermall-core 0.29.0 live 2026-12-15 (migrations 0001–0017)
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
   **Atomic (managed hosting) since 2026-12-09**, Coming Soon, WP 7.2, PHP 8.4.28
-- **Plugins active:** WooCommerce 11.3.2 (auto-updated by WordPress.com from 11.3.1, seen 2026-12-11; local stack updated to 11.3.2 on 2026-12-11) · Dokan Lite 5.3.8 · PayMongo Hosted Checkout 1.3.2
+- **Plugins active:** Yoast SEO 29.1 (since 2026-12-15) · WooCommerce 11.3.2 (auto-updated by WordPress.com from 11.3.1, seen 2026-12-11; local stack updated to 11.3.2 on 2026-12-11) · Dokan Lite 5.3.8 · PayMongo Hosted Checkout 1.3.2
   (not configured, no keys) · Two Factor 0.17.0 (not enforced yet).
 
 ### Blockers for Phase 2
