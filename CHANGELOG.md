@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-15: Phase 8 step 1 (SEO foundation), core 0.29.0 (not deployed)
+## 2026-12-15: Phase 8 step 1 (SEO foundation), core 0.29.0 (live 2026-12-15, with Yoast SEO 29.1)
 ### Added
 - `Seo\Seo` (works with Yoast SEO free 29.1; private-page rules also work without it):
   - cart, checkout, my-account, the supplier dashboard and every Dokan page: noindex, and left out of Yoast's and

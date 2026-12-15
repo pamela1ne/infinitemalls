@@ -14,9 +14,9 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 - **Phase 5** Cart, checkout, payments, accounts: `OPEN, waiting on owner` (delivery fees, PayMongo account, customer-service email, legal pages); everything else done and live
 - **Phase 6** Supplier dashboards: `DONE`, approved by owner 2026-12-12 ("yes"); steps 0–7 live (core 0.15.0–0.22.0)
 - **Phase 7** Orders, fulfilment, logistics, settlements: `DONE`, approved by owner 2026-12-15 ("yes"); steps 0–6 live (core 0.23.0–0.28.1). Carried over (owner): courier business account before COD, withholding rate, real supplier list
-- **Phase 8** Marketing, AI support, SEO, analytics: `IN PROGRESS`, plan approved 2026-12-15 ("yes", M1–M6 as recommended); step 0 done 2026-12-15; step 1 (SEO foundation) built and tested locally (core 0.29.0), waiting for owner OK to install Yoast and deploy
+- **Phase 8** Marketing, AI support, SEO, analytics: `IN PROGRESS`, plan approved 2026-12-15 ("yes", M1–M6 as recommended); step 0 done 2026-12-15; step 1 (SEO foundation) live 2026-12-15 (Yoast SEO 29.1 + core 0.29.0); live page output check pending (Coming Soon)
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
-- **Theme:** Supermall 0.8.0 (custom block theme) · **Plugin:** supermall-core 0.28.1 live 2026-12-15 (migrations 0001–0017)
+- **Theme:** Supermall 0.8.0 (custom block theme) · **Plugin:** supermall-core 0.29.0 live 2026-12-15 (migrations 0001–0017)
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
   **Atomic (managed hosting) since 2026-12-09**, Coming Soon, WP 7.2, PHP 8.4.28
 - **Plugins active:** WooCommerce 11.3.2 (auto-updated by WordPress.com from 11.3.1, seen 2026-12-11; local stack updated to 11.3.2 on 2026-12-11) · Dokan Lite 5.3.8 · PayMongo Hosted Checkout 1.3.2
@@ -256,7 +256,7 @@ in wp-admin (harmless, can be dismissed).
 **Acceptance criteria:** the checks in "Tests" all pass on the local copy; after deploy, no PHP errors or 5xx on live
 and the live sitemap index shows no private page and no author sitemap.
 
-### Phase 8 step 1 result (2026-12-15, local; not deployed)
+### Phase 8 step 1 result (2026-12-15; live 2026-12-15, owner "yes")
 Built as planned, with these differences found while testing:
 - **Alt text:** WooCommerce already gives photos without alt text the product name (gallery and listings), so no code
   was added; the e2e checks it. The CSV cannot carry alt text, so the import check warns about camera/chat-app photo
@@ -821,6 +821,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 ---
 
 ## Session log
+- **2026-12-15:** Deployed Yoast SEO 29.1 and core 0.29.0 (owner "yes", backup confirmed): PHP log 0 entries, no 404/429/5xx (15 min). Live page output not yet read (Coming Soon).
 - **2026-12-15:** Phase 8 step 1 approved (owner "yes") and built locally: Seo module, Yoast in the local stack, seo e2e, import photo-name check; core 0.29.0 built, full regression green. Waiting for owner OK to install Yoast and core 0.29.0 on live.
 - **2026-12-15:** Phase 8 step 0 done (read-only on live; Yoast, MailPoet, Google for WooCommerce, WP Consent API, Complianz tried on the local copy and removed). Findings above; step 1 plan proposed.
 - **2026-12-15:** Phase 7 approved (owner "yes"). Phase 8 plan written and proposed (decisions M1–M6).
