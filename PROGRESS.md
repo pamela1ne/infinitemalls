@@ -271,7 +271,7 @@ Built as planned, with these differences found while testing:
   and also reads Yoast's sitemaps.
 Tests: see TESTING (PHPUnit 289/1453, SEO 11/11, full regression green). Deploy steps: DEPLOYMENT "Since core 0.29.0".
 
-### Phase 8 step 1b plan: AEO and GEO (owner request 2026-12-15 "optimize for aeo and geo too"; proposed, waiting for owner OK)
+### Phase 8 step 1b plan: AEO and GEO (owner request 2026-12-15 "optimize for aeo and geo too"; approved 2026-12-15, owner "yes": G1 allow all crawlers, G2 llms.txt on, G3 Claude drafts texts for owner approval)
 **Goal:** answer engines and AI search (Google AI Overviews and AI Mode, ChatGPT search, Perplexity, Gemini, Copilot)
 can read, trust and quote infinitemalls for product questions ("best layer feed for 50 hens", "where to buy B-MEG
 Integra in Mindanao, with COD"). **Honest limits:** none of these engines publishes rules or guarantees a mention;
