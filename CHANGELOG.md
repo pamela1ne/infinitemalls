@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-15: Phase 8 step 1b (AEO and GEO), core 0.30.0 and theme 0.9.0 (local; not live)
+## 2026-12-15: Phase 8 step 1b (AEO and GEO), core 0.30.0 and theme 0.9.0 (live 2026-12-15)
 ### Added
 - `Seo\AiVisibility`: robots.txt gets one group naming the AI search, answer and training crawlers (OAI-SearchBot,
   ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, DuckAssistBot, MistralAI-User, GPTBot,
