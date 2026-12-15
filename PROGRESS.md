@@ -5,7 +5,7 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 
 ---
 
-## Current status (2026-12-14)
+## Current status (2026-12-15)
 - **Phase 1** Environment, requirements, architecture: `DONE`, approved by owner 2026-12-09
 - **Phase 2** Foundation: `DONE`, approved 2026-12-09 (exceptions listed below)
 - **Phase 3** Design system & storefront: `DONE`, approved 2026-12-09 ("change it then proceed to building", with redesign)
@@ -13,7 +13,8 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
   data, Integra bag sizes/prices/stage/form/photos (conversion file for IDs 29–33)
 - **Phase 5** Cart, checkout, payments, accounts: `OPEN, waiting on owner` (delivery fees, PayMongo account, customer-service email, legal pages); everything else done and live
 - **Phase 6** Supplier dashboards: `DONE`, approved by owner 2026-12-12 ("yes"); steps 0–7 live (core 0.15.0–0.22.0)
-- **Phase 7** Orders, fulfilment, logistics, settlements: `IN PROGRESS` (all 7 steps built; steps 0–5 live in core 0.23.0–0.28.0; step 6 done, fixes live in core 0.28.1 on 2026-12-15; waiting for Phase 7 approval)
+- **Phase 7** Orders, fulfilment, logistics, settlements: `DONE`, approved by owner 2026-12-15 ("yes"); steps 0–6 live (core 0.23.0–0.28.1). Carried over (owner): courier business account before COD, withholding rate, real supplier list
+- **Phase 8** Marketing, AI support, SEO, analytics: `PLAN PROPOSED` 2026-12-15, waiting for owner approval and decisions M1–M6
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
 - **Theme:** Supermall 0.8.0 (custom block theme) · **Plugin:** supermall-core 0.28.1 live 2026-12-15 (migrations 0001–0017)
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
@@ -39,9 +40,9 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 | 3 | Design system, homepage, navigation, responsive storefront | DONE (approved) |
 | 4 | Catalogue, search, filtering, product pages, import of 500+ products | DONE (2026-12-11; owner product data carried over) |
 | 5 | Cart, checkout, payments (PayMongo sandbox), customer accounts, social login | OPEN, waiting on owner |
-| 6 | Supplier dashboards, permissions, isolation, product management, central pricing | IN PROGRESS (plan approved 2026-12-11, "yes") |
-| 7 | Order routing, fulfilment, shipping & logistics, returns, settlements | NOT STARTED |
-| 8 | Marketing automation, AI support, SEO, analytics | NOT STARTED |
+| 6 | Supplier dashboards, permissions, isolation, product management, central pricing | DONE (approved 2026-12-12) |
+| 7 | Order routing, fulfilment, shipping & logistics, returns, settlements | DONE (approved 2026-12-15, owner "yes"; core 0.23.0–0.28.1 live) |
+| 8 | Marketing automation, AI support, SEO, analytics | PLAN PROPOSED 2026-12-15, waiting for owner approval |
 | 9 | Security testing, performance testing, QA | NOT STARTED |
 | 10 | Deployment, documentation, launch preparation | NOT STARTED |
 
@@ -87,6 +88,82 @@ checkout, order page, My Account, emails), covered by automated tests; PH addres
 hidden above the cap; PayMongo sandbox on live: successful card and GCash test payments → order Processing, failed or
 cancelled → not paid and retryable, repeated webhook doesn't double-process; no card data on our servers; My Account
 usable on mobile and by keyboard; PHPCS/PHPUnit/Playwright pass; no live PHP errors.
+
+## Phase 8 plan: Marketing, AI support, SEO, analytics (proposed 2026-12-15, waiting for owner approval)
+**Starting point (from the code and docs, 2026-12-15; to be re-checked on live in step 0):** the store runs in
+"Coming Soon" (search engines and visitors see nothing yet). No SEO, analytics, marketing-email or chat plugin is
+installed. WooCommerce already prints Product structured data and sends the order emails; Phase 7 sends the
+shipping, request and settlement emails. WordPress sitemaps are on, with the users sitemap removed (Phase 6, it named
+suppliers). ARCHITECTURE.md lists Yoast SEO, Google for WooCommerce and Meta for WooCommerce (all free) for this
+phase. Two items there assumed the **Business** plan (MailPoet's included licence, Jetpack Search); the site is on
+**Premium**, so step 0 checks what the free versions allow on this plan. Rule kept from every phase: **customers
+never see a supplier**, so every new output (structured data, product feeds, emails, chat answers) is tested for
+supplier names, stores and emails.
+
+**Steps (one at a time; each: plan detail → build → tests → your OK to deploy):**
+0. **Check and close gaps (no changes):** what live pages print today (titles, descriptions, canonicals, structured
+   data, Open Graph, robots.txt, sitemaps), which plugin versions install on this plan, what MailPoet free and Google
+   for WooCommerce need, and whether Dokan or WooCommerce put the supplier into structured data or feeds.
+1. **SEO foundation:** Yoast SEO free (M1); titles and descriptions for products, categories and pages; one
+   structured-data set (Organization, WebSite, Breadcrumb, Product with price, stock, rating) with the store as
+   seller, never a supplier; canonicals; filter, sort and search pages kept out of search results (no duplicate
+   pages from facets); sitemaps without suppliers; robots.txt; Open Graph and share images; internal links (related
+   products, category paths); image file names and alt text checked on import.
+2. **Consent and analytics (M2):** a cookie notice (Data Privacy Act): analytics and ads tags load only after
+   "Accept", using Google Consent Mode; GA4 e-commerce events (view, add to cart, checkout, purchase) through Google
+   for WooCommerce; Search Console; Merchant Center product feed (store as seller, retail price, no supplier, no
+   cost); Meta Pixel prepared but off until you want ads (M6).
+3. **Marketing emails (M3):** opt-in tick box at registration and checkout (off by default, recorded with date);
+   welcome email, abandoned cart (opted-in, signed-in customers only), review request after delivery, back-in-stock
+   alert, post-purchase tips; unsubscribe link in each; no supplier names. Tool per M3.
+4. **Promotions:** vouchers and promo codes (WooCommerce coupons) with a Promotions page; flash sales on WooCommerce's
+   own scheduled sale prices with a warning when a sale price is at or below the supplier's cost (supplier earnings
+   never change: cost × qty); cross-sells and up-sells; bundles with WooCommerce's grouped products. Loyalty points
+   and referrals per M4.
+5. **Admin dashboard (PG26):** WooCommerce Analytics plus a Supermall report: sales, retail − cost profit, orders
+   waiting / late / with problems, returns, supplier fulfilment speed and statements due. Store managers only.
+6. **AI support chat (M5):** answers from the FAQ, shipping and returns policies and the catalogue; product
+   suggestions; order status for the signed-in customer's own orders only (server-side check, never by order
+   number alone); hands over to a person (email to customer service) when it cannot help or the customer asks.
+   Never shows suppliers, costs or other customers' data; ignores instructions hidden in product text; usage and
+   spend limits; off until you switch it on. Model and cost estimate given in that step from the current price list.
+7. **Tests and close-out:** supplier-leak checks on every new output (pages, structured data, feeds, emails, chat);
+   consent checks (no tracking request before "Accept"); chat isolation (another customer's order refused, injected
+   instructions ignored); speed check (Core Web Vitals budget on phone: tracking and chat must not slow the
+   storefront); full regression; docs; Phase 8 summary.
+
+**Owner decisions:**
+- **M1 SEO tool:** Yoast SEO free (recommended, as in ARCHITECTURE.md; most control over structured data and
+  facets) · or Jetpack's built-in SEO (fewer controls).
+- **M2 Tracking and consent:** consent first: nothing is tracked until the visitor accepts (recommended; Data Privacy
+  Act) · or analytics without asking (not recommended).
+- **M3 Marketing emails:** MailPoet free, if step 0 confirms it works on Premium within its free limits
+  (recommended) · or only WooCommerce's own emails (no welcome series or abandoned cart).
+- **M4 Loyalty points and referrals:** after launch, once there are real customers (recommended; they need clear
+  rules and accounting) · or build now.
+- **M5 AI support chat:** build in this phase, switched off until you are happy with it (recommended). It needs an
+  Anthropic API key that **you** enter in wp-admin (never in chat) and a monthly spend limit you choose · or
+  postpone to after launch.
+- **M6 Meta (Facebook/Instagram) Pixel and catalogue:** prepare now, switch on when you start ads (recommended) · or
+  leave out.
+
+**What only you can do (needed in the step that uses it, not now):** Google account for GA4, Search Console and
+Merchant Center (step 2); Meta Business account if M6 (step 2); an Anthropic API key and spend limit if M5 (step 6);
+the FAQ, shipping and returns texts the chat may answer from (step 6, with the legal pages from Phase 5).
+
+**Risks:** the site stays "Coming Soon" until launch, so search engines cannot be checked for real until Phase 10
+(tests use the page source instead) · tracking and chat scripts can slow phones (budget checked in step 7) · a chat
+can be led into saying wrong things (answers only from store data, clear "I'll pass you to a person", logging) ·
+email to people who did not agree breaks the Data Privacy Act (opt-in only, recorded) · free-tier limits of MailPoet
+and others (checked in step 0) · plugins add code we don't control (native first; only free, well-known plugins;
+each needs your OK to install).
+
+**Acceptance criteria:** every page has one title, description, canonical and one valid structured-data set with the
+store as seller; filter/search pages not indexable; sitemaps without suppliers; no tracking before consent; GA4
+purchase event matches the order total; feed and emails without supplier names or costs; marketing emails only to
+opted-in customers, each with unsubscribe; sale below cost warned; profit report matches retail − cost to the
+centavo; chat answers only the signed-in customer's own orders and never names a supplier; phone speed within
+budget; PHPUnit, PHPCS and all e2e suites pass; docs updated; Phase 8 summary ready for your approval.
 
 ## Phase 7 plan: Orders, fulfilment, logistics, settlements (approved 2026-12-12, owner "yes")
 **Starting point:** customers place one order; Dokan splits it into one sub-order per supplier (hidden from customers).
@@ -590,6 +667,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 | 2026-12-14 | Phase 7 step 6 plan approved; T1: all order testing stays on the local copy (no test orders or users on live) | Owner "go" (recommended) |
 | 2026-12-14 | Orders of the store's own products (seller is a store manager) are never on a supplier statement and not held: "nothing to pay" | Found in step 6 testing; a statement to the admin account would be wrong, and the weekly holds could block payouts |
 | 2026-12-14 | Settlement build reads in pages, skips held orders, stops after 20 s and continues by itself | Keeps "Build now" inside the 30 s page limit and stops held orders from blocking newer ones |
+| 2026-12-15 | Phase 7 approved as complete; Phase 8 plan to be written | Owner "yes" |
 | 2026-12-14 | Core 0.28.0 (step 5) installed live; owner confirmed a recent live backup | Owner "yes" after the full local regression passed |
 | 2026-12-14 | 5: week CSV shows payout method names only, not account numbers | S4 + RA 10173 data minimisation; details stay in Dokan → Vendors |
 | 2026-12-14 | Phase 7 step 5 plan approved (settlements) | Owner "yes" |
@@ -636,6 +714,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 ---
 
 ## Session log
+- **2026-12-15:** Phase 7 approved (owner "yes"). Phase 8 plan written and proposed (decisions M1–M6).
 - **2026-12-15:** Deployed core 0.28.1 (owner "yes", live backup confirmed): PHP log 0 entries, no 404/429/5xx (15 min). Phase 7 waits for owner approval.
 - **2026-12-14:** Phase 7 step 5 live (core 0.28.0). Step 6 done locally: review, ISO-4–7, journey, load and phone checks; 3 faults found and fixed in core 0.28.1 (not deployed). Full regression passes.
 - **2026-12-11:** Phase 5 steps 1, 2, 3 (fees pending), 4, 4a, 5a, 6, 7 done; live: core 0.9.0 → 0.14.0, theme 0.7.0 → 0.8.0 (migrations 0008–0013). Waiting on owner for steps 3 and 5.
