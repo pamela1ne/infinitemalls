@@ -40,6 +40,21 @@ def fetch(path, data=None):
         return e.code, e.headers.get("Location", ""), e.read().decode("utf-8", "replace")
 
 
+def fetch_final(path):
+    """Follows up to 3 redirects that stay on the local store (Yoast SEO sends the WordPress sitemap URLs to its own,
+    Phase 8 step 1). Returns the last answer and the redirect chain."""
+    chain = []
+    code, loc, body = fetch(path)
+    while 300 <= code < 400 and loc and len(chain) < 3:
+        target = urllib.parse.urlparse(urllib.parse.urljoin(BASE + path, loc))
+        if target.hostname not in ("localhost", "127.0.0.1"):
+            break
+        chain.append(loc)
+        path = target.path + ("?" + target.query if target.query else "")
+        code, loc, body = fetch(path)
+    return code, loc, body, chain
+
+
 failures = []
 
 
@@ -63,14 +78,16 @@ for route in sorted(routes):
 # 2. Supplier pages: real and invented suppliers must look the same (404).
 for path in ("/?author=2", "/?author=999", "/author/test-supplier-alpha/", "/author/nobody-xyz/",
              "/store/test-supplier-alpha/", "/store/nobody-xyz/", "/store-listing/", "/store-list/",
-             "/wp-sitemap-users-1.xml"):
-    code, loc, _ = fetch(path)
-    check("page " + path, code == 404, f"answered {code} {loc}")
+             "/wp-sitemap-users-1.xml", "/author-sitemap.xml"):
+    code, loc, _, chain = fetch_final(path)
+    # Supplier names must not appear in a redirect either (e.g. /author/<login>/).
+    check("page " + path, code == 404 and not SUPPLIER_TEXT.search(" ".join(chain)), f"answered {code} {loc} via {chain}")
 
 # 3. Pages that stay public must not name a supplier.
-for path in (PRODUCT, "/shop/", "/feed/?post_type=product", "/wp-sitemap.xml",
+for path in (PRODUCT, "/shop/", "/feed/?post_type=product", "/wp-sitemap.xml", "/sitemap_index.xml",
+             "/product-sitemap.xml", "/page-sitemap.xml",
              "/wp-json/oembed/1.0/embed?url=" + urllib.parse.quote(BASE + PRODUCT, safe="")):
-    code, loc, body = fetch(path)
+    code, loc, body, _ = fetch_final(path)
     check("public " + path, code == 200 and not SUPPLIER_TEXT.search(body), f"answered {code}")
 
 # 4. Public Dokan AJAX actions are refused.
