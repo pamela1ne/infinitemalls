@@ -14,7 +14,7 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 - **Phase 5** Cart, checkout, payments, accounts: `OPEN, waiting on owner` (delivery fees, PayMongo account, customer-service email, legal pages); everything else done and live
 - **Phase 6** Supplier dashboards: `DONE`, approved by owner 2026-12-12 ("yes"); steps 0–7 live (core 0.15.0–0.22.0)
 - **Phase 7** Orders, fulfilment, logistics, settlements: `DONE`, approved by owner 2026-12-15 ("yes"); steps 0–6 live (core 0.23.0–0.28.1). Carried over (owner): courier business account before COD, withholding rate, real supplier list
-- **Phase 8** Marketing, AI support, SEO, analytics: `IN PROGRESS`, plan approved 2026-12-15 ("yes", M1–M6 as recommended); step 0 done 2026-12-15; step 1 (SEO foundation) live 2026-12-15 (Yoast SEO 29.1 + core 0.29.0); live page output check pending: preview links not on Premium, so the owner checks it signed in; step 1b (AEO/GEO) live 2026-12-15 (core 0.30.0 + theme 0.9.0); owner to check Key facts, /llms.txt and WordPress.com's data-sharing setting signed in; step 2 (consent and analytics) live 2026-12-15 (WP Consent API 2.1.0 + core 0.31.0); owner to check the banner in a private window, approve its text, and create a GA4 property
+- **Phase 8** Marketing, AI support, SEO, analytics: `IN PROGRESS`, plan approved 2026-12-15 ("yes", M1–M6 as recommended); step 0 done 2026-12-15; step 1 (SEO foundation) live 2026-12-15 (Yoast SEO 29.1 + core 0.29.0); live page output check pending: preview links not on Premium, so the owner checks it signed in; step 1b (AEO/GEO) live 2026-12-15 (core 0.30.0 + theme 0.9.0); owner to check Key facts, /llms.txt and WordPress.com's data-sharing setting signed in; step 2 (consent and analytics) live 2026-12-15 (WP Consent API 2.1.0 + core 0.31.0); owner to check the banner in a private window, approve its text, and create a GA4 property; step 3 (marketing emails) plan proposed 2026-12-15, waiting for approval (E1–E3)
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
 - **Theme:** Supermall 0.8.0 (custom block theme) · **Plugin:** supermall-core 0.29.0 live 2026-12-15 (migrations 0001–0017)
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
@@ -270,6 +270,68 @@ Built as planned, with these differences found while testing:
 - **Privacy probe** updated: Yoast redirects the WordPress sitemap URLs to its own; the probe follows local redirects
   and also reads Yoast's sitemaps.
 Tests: see TESTING (PHPUnit 289/1453, SEO 11/11, full regression green). Deploy steps: DEPLOYMENT "Since core 0.29.0".
+
+### Phase 8 step 3 plan: marketing emails (proposed 2026-12-15, waiting for owner approval)
+**Goal:** customers who said yes get useful emails (welcome, a reminder about a forgotten cart, a review request, back
+in stock, product tips); nobody else gets any; every email can be unsubscribed from; no supplier appears.
+
+**Found (plugin source read 2026-12-15):**
+- **MailPoet 5.48.0 free** (M3): up to 1,000 subscribers. Free automation templates: welcome email, first purchase,
+  **abandoned cart** (one email), purchased a product / from a category. The "ask for a review" template is Premium,
+  but the free order-status trigger + delay + email steps can build the same thing. It activated cleanly in step 0
+  (product page +0–1 KB).
+- Opt-in: MailPoet's checkout box is **unticked by default**; customers are copied into its list as "unsubscribed"
+  unless they tick it (old customers are not subscribed unless a setting is turned on). It records date and IP of
+  each opt-in. It also copies **all WordPress users (suppliers and admins too)** into a "WordPress Users" list.
+- MailPoet sets its own tracking cookies (`mailpoet_subscriber`, page views, revenue) and **does not read WP Consent
+  API**; it has a filter to switch them off (`mailpoet_is_cookie_tracking_enabled`).
+- **WooCommerce 11.3.2 has back-in-stock alerts built in** (off by default; can require a confirmation click).
+- **Sending:** reliable delivery needs MailPoet's free Sending Service (your free MailPoet account and key, entered by
+  you in wp-admin) or another mail service, and a sender address on **your own domain** with SPF/DKIM. The
+  `wpcomstaging.com` address cannot be authorised and a Gmail sender would be rejected by receiving servers (DMARC).
+  So real sending starts once there is a custom domain and email (launch item, Phase 10).
+
+**Scope:**
+1. **MailPoet free** installed (your OK at deploy), with its settings recorded in `docs/settings-log.md`: checkout and
+   My Account registration opt-in box (unticked, text approved by you), double opt-in for the newsletter (decision
+   E2), "subscribe old customers" off, MailPoet's takeover of WooCommerce emails off (supermall-core keeps the
+   supplier-free order emails), tracking "partial" (opens/clicks only, no cookies) unless E3.
+2. **supermall-core rules:** MailPoet's cookies only with "Analytics" consent (step 2 banner); suppliers and admins
+   are never in a customer mailing (automations and newsletters only to the opted-in customer list; enforced in code,
+   not just a setting); no supplier name or cost in any MailPoet email (product blocks show the store's product data);
+   MailPoet admin pages and its API closed to suppliers.
+3. **Emails (texts drafted by me, approved by you, G3):** welcome (after confirmation); abandoned cart: one reminder
+   1 hour after a **signed-in, opted-in** customer leaves items (guests are not tracked); review request on day 8 after
+   delivery (after the 7-day return window), only if not returned or refunded; back-in-stock (WooCommerce, with
+   confirmation click); post-purchase tips for poultry feeds (from the category texts, once approved). Each with the
+   store's branding and an unsubscribe link.
+4. **Not in this step:** newsletters/broadcasts (you write them when wanted), SMS, paid MailPoet features.
+
+**Owner decisions:**
+- **E1 Sending:** MailPoet Sending Service free plan (recommended: built for this, handles bounces and
+  unsubscribes; you sign up and enter the key yourself) · or another service later (SMTP/SES; may cost) · or the
+  site's own mail (not recommended for marketing: poor delivery, unknown limits).
+- **E2 Confirmation email (double opt-in) for newsletter sign-ups:** on (recommended: proof of consent, clean list,
+  fewer spam complaints) · off.
+- **E3 Email tracking:** "partial" (opens and clicks, no cookies on the site; recommended) · "full" (adds MailPoet
+  cookies on the site, only for visitors who accepted Analytics) · "basic" (no open/click tracking).
+
+**Needs from you:** approval of the opt-in text and each email; later a free MailPoet account (key in wp-admin) and a
+custom domain with an email address (Phase 10 launch item; DNS records for SPF/DKIM).
+
+**Tests:** local copy with MailPoet and the local mail catcher: opt-in box unticked; a customer who does not tick
+gets no marketing email ever (every automation run); opted-in customer gets welcome after confirmation; abandoned-cart
+reminder only for signed-in opted-in customers, once; review request only after delivery + 7 days and not for
+returned/refunded items; back-in-stock only after confirmation; every email has a working unsubscribe and no supplier
+name, supplier email or cost; suppliers and admins never receive customer mailings; a supplier cannot open MailPoet
+pages or its API (isolation suite); no MailPoet cookie before "Accept"; full regression; speed check.
+
+**Acceptance criteria:** marketing only to customers who opted in (date recorded); unsubscribe works in one click;
+no supplier data in any email; no MailPoet cookie without consent; suppliers cannot reach MailPoet; all suites green.
+
+**Risks:** no real sending until a custom domain and email exist · MailPoet free is capped at 1,000 subscribers
+(paid beyond) · MailPoet adds database tables and a background job (Action Scheduler) · email texts are marketing
+claims (your approval).
 
 ### Phase 8 step 2 result (2026-12-15; live 2026-12-15, owner "yes", backup confirmed)
 Built and tested on the local copy: core **0.31.0** (`supermall-core-0.31.0.zip` sha256 0a18b699…bc3b). No theme change.
@@ -1001,6 +1063,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 - **2026-12-15:** Step 1b approved (G1 allow all, G2 llms.txt on, G3 drafts) and built locally: AI crawler group, llms.txt via migration 0018, product brand/properties, Key facts block (theme 0.9.0), text drafts. All tests green. Deployed live (owner "yes"): logs clean.
 - **2026-12-15:** Owner asked for the step 2 plan ("yes"): plugin source checked (Google plugins deny consent only in Europe by default; filters exist), plan proposed with C1–C3.
 - **2026-12-15:** Step 2 approved ("go"); Complianz found unusable without its wizard, owner re-decided C1 ("yes": supermall-core banner). Built and tested: consent banner, Google denied for everyone, order attribution and Jetpack Stats behind Analytics consent; all suites green. Deployed live (owner "yes"): WP Consent API, then core 0.31.0; logs clean.
+- **2026-12-15:** Owner asked for the step 3 plan ("yes"): MailPoet and WooCommerce source checked; plan proposed with E1–E3.
 - **2026-12-15:** Deployed Yoast SEO 29.1 and core 0.29.0 (owner "yes", backup confirmed): PHP log 0 entries, no 404/429/5xx (15 min). Live page output not yet read (Coming Soon).
 - **2026-12-15:** Phase 8 step 1 approved (owner "yes") and built locally: Seo module, Yoast in the local stack, seo e2e, import photo-name check; core 0.29.0 built, full regression green. Waiting for owner OK to install Yoast and core 0.29.0 on live.
 - **2026-12-15:** Phase 8 step 0 done (read-only on live; Yoast, MailPoet, Google for WooCommerce, WP Consent API, Complianz tried on the local copy and removed). Findings above; step 1 plan proposed.
