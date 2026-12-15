@@ -210,6 +210,52 @@ wpackagist.org is not (not needed). On the local copy, WP-CLI run without `-d me
 (old background-job backlog); 4 such local entries were added to `debug.log` this session (fatal baseline now
 **27**, all explained, none from site code).
 
+### Phase 8 step 1 plan: SEO foundation (proposed 2026-12-15, waiting for owner OK)
+**Scope:**
+1. **Yoast SEO free 29.1** (M1). On the local copy first: added to `docker/fetch-plugins.sh` and the compose stack,
+   like WooCommerce and Dokan. On live only after the tests pass and with your OK at deploy time.
+2. **Yoast settings (wp-admin, recorded in `docs/settings-log.md`):** author archives off (removes the author sitemap
+   that shows the admin login), date archives off, attachment pages off (go to the image), title format
+   "Product – infinitemalls", store name and logo for Organization data (text name until a logo exists), no social
+   profiles yet. Jetpack's SEO tools: checked after Yoast is on; if both print titles or descriptions, Jetpack's SEO
+   module is switched off (no other Jetpack change).
+3. **Code in supermall-core (new `Seo` module, all through documented Yoast and WordPress filters):**
+   - cart, checkout, my-account, supplier dashboard, my-orders, vendor-onboarding and every Dokan page:
+     noindex and left out of both sitemaps (Yoast and WordPress, in case Yoast is ever off);
+   - filter, price, rating and sort URLs (`filter_*`, `query_type_*`, `min_price`, `max_price`, `rating_filter`,
+     `orderby`): "noindex, follow" on top of the canonical, so filter pages never compete with categories;
+   - description fallback when none is written: product short description, else the first ~155 characters of the
+     description; category description for categories; plain text only, no prices that can go stale;
+   - products shared as "product" (Open Graph type, price in PHP, availability) instead of "article";
+   - one structured-data set per page: WooCommerce's Product (seller = the store) stays, Yoast's WebPage/WebSite/
+     Organization joins it; nothing names a supplier or an author; a guard removes any `author`/`Person` Yoast
+     might add to product or shop pages;
+   - users sitemap stays off; no supplier name, login or email in any sitemap, title, description or share tag.
+4. **Import check:** the product CSV checker warns when an image has no alt text or a camera-style file name
+   (`IMG_1234.jpg`), so product photos are findable. Warning only, the import still runs.
+5. **Not in this step:** writing descriptions for real products (needs the real catalogue), Search Console (step 2,
+   needs your Google account), Yoast Premium or any paid add-on.
+
+**Tests:** PHPUnit for the noindex rules, the filter URL rules and the description fallback. New e2e `seo.js` on the
+local copy: home, shop, a category, a product, a product with sizes, a page: exactly one title, description,
+canonical, robots tag and valid JSON-LD with the store as seller; filter/sort URLs noindex; search noindex; private
+pages noindex and missing from every sitemap; no author sitemap; **supplier-leak scan** (supplier logins, display
+names, emails, store names) of every page, sitemap and structured-data block. Negative run (rules switched off →
+checks fail). Full regression (all suites, smoke, PHPUnit, PHPCS).
+
+**Live (each with your OK at that time):** install and activate Yoast SEO 29.1 from the WordPress.org catalogue,
+apply the settings above, install core 0.29.0; then check PHP and web logs. While the site is "Coming Soon",
+outside readers cannot see the pages, so live output is checked with a WordPress.com preview link (I would ask before
+creating one) or by you in wp-admin. **Rollback:** deactivate Yoast (WordPress sitemaps and titles return; the
+supermall-core rules keep the private pages out of them).
+
+**Risks:** Yoast builds its index tables on first run (small store, seconds); WordPress.com auto-updates plugins, so
+Yoast may update by itself (as WooCommerce did): the e2e `seo.js` is rerun after updates; Yoast shows upsell notices
+in wp-admin (harmless, can be dismissed).
+
+**Acceptance criteria:** the checks in "Tests" all pass on the local copy; after deploy, no PHP errors or 5xx on live
+and the live sitemap index shows no private page and no author sitemap.
+
 ## Phase 7 plan: Orders, fulfilment, logistics, settlements (approved 2026-12-12, owner "yes")
 **Starting point:** customers place one order; Dokan splits it into one sub-order per supplier (hidden from customers).
 Suppliers see their paid sub-orders and can only "Mark as delivered". Customers see no shipping progress. Refunds are
