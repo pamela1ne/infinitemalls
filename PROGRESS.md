@@ -14,7 +14,7 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 - **Phase 5** Cart, checkout, payments, accounts: `OPEN, waiting on owner` (delivery fees, PayMongo account, customer-service email, legal pages); everything else done and live
 - **Phase 6** Supplier dashboards: `DONE`, approved by owner 2026-12-12 ("yes"); steps 0–7 live (core 0.15.0–0.22.0)
 - **Phase 7** Orders, fulfilment, logistics, settlements: `DONE`, approved by owner 2026-12-15 ("yes"); steps 0–6 live (core 0.23.0–0.28.1). Carried over (owner): courier business account before COD, withholding rate, real supplier list
-- **Phase 8** Marketing, AI support, SEO, analytics: `IN PROGRESS`, plan approved 2026-12-15 ("yes", M1–M6 as recommended); step 0 done 2026-12-15; step 1 (SEO foundation) live 2026-12-15 (Yoast SEO 29.1 + core 0.29.0); live page output check pending: preview links not on Premium, so the owner checks it signed in; step 1b (AEO/GEO) live 2026-12-15 (core 0.30.0 + theme 0.9.0); owner to check Key facts, /llms.txt and WordPress.com's data-sharing setting signed in; step 2 (consent and analytics) live 2026-12-15 (WP Consent API 2.1.0 + core 0.31.0); owner to check the banner in a private window, approve its text, and create a GA4 property; step 3 (marketing emails) plan proposed 2026-12-15, waiting for approval (E1–E3)
+- **Phase 8** Marketing, AI support, SEO, analytics: `IN PROGRESS`, plan approved 2026-12-15 ("yes", M1–M6 as recommended); step 0 done 2026-12-15; step 1 (SEO foundation) live 2026-12-15 (Yoast SEO 29.1 + core 0.29.0); live page output check pending: preview links not on Premium, so the owner checks it signed in; step 1b (AEO/GEO) live 2026-12-15 (core 0.30.0 + theme 0.9.0); owner to check Key facts, /llms.txt and WordPress.com's data-sharing setting signed in; step 2 (consent and analytics) live 2026-12-15 (WP Consent API 2.1.0 + core 0.31.0); owner to check the banner in a private window, approve its text, and create a GA4 property; step 3 (marketing emails) approved 2026-12-15 (E1–E3, texts "yes"), built and tested locally (core 0.32.0 + MailPoet 5.48.0), **waiting for the owner's deploy OK**
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
 - **Theme:** Supermall 0.8.0 (custom block theme) · **Plugin:** supermall-core 0.29.0 live 2026-12-15 (migrations 0001–0017)
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
@@ -333,34 +333,49 @@ no supplier data in any email; no MailPoet cookie without consent; suppliers can
 (paid beyond) · MailPoet adds database tables and a background job (Action Scheduler) · email texts are marketing
 claims (your approval).
 
-### Phase 8 step 3 progress (2026-12-15, local only, nothing on live)
-Built on the local copy with MailPoet 5.48.0 and a local mail catcher (Mailpit, Docker, local stack only).
+### Phase 8 step 3 result (2026-12-15, local only, nothing on live; waiting for deploy OK)
+Built and tested on the local copy with MailPoet 5.48.0 and a local mail catcher (Mailpit). Core **0.32.0**
+(`supermall-core-0.32.0.zip` sha256 2a0deb59…9392). No theme change, no migration.
 - **Found (MailPoet source + local test):**
   - MailPoet sends an automation email to **every** buyer, opted in or not, when an order or cart event leads to it
     with no "Delay" step in between (it calls those "transactional"). The free **"abandoned cart"** and **"first
     purchase"** templates are built that way.
   - With "subscribe on registration" on, MailPoet would email a "please confirm" request to accounts that never ticked
     the box (made at checkout or by an admin). It also copies suppliers and admins into its "WordPress Users" list.
-  - Checkout and registration boxes are unticked by default; MailPoet keeps the date and IP of each confirmation.
-- **supermall-core `Marketing\MailPoetRules`** (unreleased, for core 0.32.0):
+  - The checkout box adds people to the "WooCommerce customers" list by default; MailPoet's welcome automation only
+    starts for newsletter lists, so both boxes are set to the newsletter list.
+  - Order automations also fire for each supplier sub-order (a two-supplier order would get 3 review emails).
+  - WooCommerce's review link for emails needs its beta "Customer review request" feature, which also emails every
+    buyer itself: not used; the review email lists the order's products with "Write a review" links instead.
+- **supermall-core `Marketing\MailPoetRules`:**
   - copying an account is never consent (new copies "unsubscribed"; ticking the box still works);
   - supplier, admin and staff addresses always unsubscribed: on copy, subscribe (forms, API), confirmation, role
     change, and a daily check (Action Scheduler);
   - an automation that would email straight after an order/cart event cannot be activated ("add a Delay step");
+  - **R1 (b), built as recommended (can be switched to (a) if you prefer):** no review email for supplier sub-orders,
+    or for orders that are cancelled, failed, refunded, have any refund or a return/cancel request that was not refused;
   - MailPoet cookies only with "Analytics" consent (none at all at "partial");
   - supplier roles removed from every MailPoet permission; back-in-stock always needs the confirmation click;
   - a warning on the dashboard/MailPoet screens when MailPoet settings differ from the agreed ones.
-- **Tests:** PHPUnit 320/1639, PHPCS clean; `marketing.js` 9/9; negative run (module off) 5/9 fail as intended.
-- **Email texts drafted** for approval: `docs/content/marketing-email-drafts.md` (opt-in, confirmation, welcome,
-  abandoned cart, review request; back-in-stock uses WooCommerce's wording; poultry tips wait for the category texts).
-- **Still to do after approval:** build the automations locally with the approved texts, test who receives what
-  (welcome after confirmation; abandoned cart once, signed-in opted-in only; review request day 8, not for
-  refunded/cancelled orders), full regression, speed check, core 0.32.0, deploy request.
-- **Deploy order (later):** supermall-core 0.32.0 **before** MailPoet, so MailPoet's first copy of existing accounts
-  is already covered by the rules.
-- **Owner decision R1 (open):** review request for an order where only some items were returned. MailPoet free can
-  only check the order status, which stays "Completed": (a) send it anyway (simple) · (b) a small supermall-core
-  check that skips orders with any return or refund (recommended; a little more code and tests).
+- **Automations (built locally with the approved texts; on live you build them in MailPoet, steps in DEPLOYMENT.md):**
+  Welcome (10 min after confirming, once), Abandoned cart (cart left 30 min → 30 min wait → email with the cart's
+  products), Review request (8 days after Completed).
+- **Tests:** PHPUnit 321/1650, PHPCS clean; `marketing.js` 13/13; negative runs: module off → 5/9 fail; order check
+  off → review check fails (6 emails instead of 2). Full regression: Phase 5 10/10, privacy PASS, Phase 6 27/27,
+  isolation 51/51, Phase 7 25/25, refunds 16/16, returns 13/13, settlements 14/14, journey 13/13, SEO 15/15,
+  consent 10/10, marketing 13/13, smoke PASS. No new PHP errors from the site (one more 128 MB error from the idle
+  local CLI container at stack start, as before).
+- **Speed:** product page with MailPoet active: +1 KB (script paths in WooCommerce's block data), no MailPoet script
+  or style loaded, time unchanged (~0.2 s locally).
+- **Good to know:** unsubscribing from an email takes two clicks (link, then "Yes, unsubscribe me"); the
+  List-Unsubscribe header is there, but the one-click version (Gmail/Yahoo requirement for bulk senders) did not
+  appear with local mail; check it with the Sending Service in Phase 10. The greeting uses the username when an
+  account has no first name. New-subscriber notices go to the admin email.
+- **Deploy order:** supermall-core 0.32.0 **before** MailPoet, so MailPoet's first copy of existing accounts is
+  already covered by the rules. Then MailPoet settings and the 3 automations (DEPLOYMENT.md).
+- **Owner items:** [OWNER] gaps in the email texts (business address for the footer, customer-service email, payment
+  methods at launch); confirm R1 (b); MailPoet Sending Service key and own-domain email (Phase 10); poultry tips email
+  waits for the category texts.
 
 ### Phase 8 step 2 result (2026-12-15; live 2026-12-15, owner "yes", backup confirmed)
 Built and tested on the local copy: core **0.31.0** (`supermall-core-0.31.0.zip` sha256 0a18b699…bc3b). No theme change.
@@ -1093,6 +1108,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 - **2026-12-15:** Owner asked for the step 2 plan ("yes"): plugin source checked (Google plugins deny consent only in Europe by default; filters exist), plan proposed with C1–C3.
 - **2026-12-15:** Step 2 approved ("go"); Complianz found unusable without its wizard, owner re-decided C1 ("yes": supermall-core banner). Built and tested: consent banner, Google denied for everyone, order attribution and Jetpack Stats behind Analytics consent; all suites green. Deployed live (owner "yes"): WP Consent API, then core 0.31.0; logs clean.
 - **2026-12-15:** Owner asked for the step 3 plan ("yes"): MailPoet and WooCommerce source checked; plan proposed with E1–E3.
+- **2026-12-15:** Step 3 approved ("go": E1 Sending Service free, E2 confirmation email, E3 partial tracking); email texts approved ("yes"); R1 not answered, (b) built as recommended. Built and tested locally (core 0.32.0); deploy OK requested.
 - **2026-12-15:** Deployed Yoast SEO 29.1 and core 0.29.0 (owner "yes", backup confirmed): PHP log 0 entries, no 404/429/5xx (15 min). Live page output not yet read (Coming Soon).
 - **2026-12-15:** Phase 8 step 1 approved (owner "yes") and built locally: Seo module, Yoast in the local stack, seo e2e, import photo-name check; core 0.29.0 built, full regression green. Waiting for owner OK to install Yoast and core 0.29.0 on live.
 - **2026-12-15:** Phase 8 step 0 done (read-only on live; Yoast, MailPoet, Google for WooCommerce, WP Consent API, Complianz tried on the local copy and removed). Findings above; step 1 plan proposed.

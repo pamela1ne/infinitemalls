@@ -2,6 +2,24 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-15: Phase 8 step 3 (marketing emails), core 0.32.0 (local only, not on live)
+### Added
+- `Marketing\MailPoetRules` for MailPoet free 5.48.0 (owner decisions E1 Sending Service free, E2 confirmation email
+  on, E3 partial tracking; R1 (b) as recommended):
+  - copying an account into MailPoet is never consent (new copies "unsubscribed"; ticking the box still works);
+  - supplier, admin and staff addresses always unsubscribed: on copy, forms, API, confirmation, role change and a daily
+    Action Scheduler check (`supermall_mailpoet_staff_check`);
+  - an automation that emails straight after an order or cart event (MailPoet sends those to every buyer, opted in or
+    not) cannot be saved: "add a Delay step";
+  - review-request email stopped for supplier sub-orders and for orders that are cancelled, failed, refunded, have a
+    refund or a return/cancel request that is not refused (the run is marked failed with the reason);
+  - MailPoet cookies only with "Analytics" consent; back-in-stock always needs the confirmation click; supplier roles
+    removed from every MailPoet permission; warning on the dashboard and MailPoet screens when settings drift.
+- Email texts approved 2026-12-15: `docs/content/marketing-email-drafts.md` ([OWNER] gaps open).
+- Local stack: Mailpit mail catcher; seeds `marketing-setup.php`, `marketing-automations.php`, `mailpoet-tick.php`.
+### Added (tests)
+- `tests/e2e/marketing.js` (13 checks, every request leaving localhost blocked); PHPUnit `MailPoetRulesTest` (7 tests).
+
 ## 2026-12-15: Phase 8 step 2 (cookie consent and analytics), core 0.31.0 (live 2026-12-15, with WP Consent API 2.1.0)
 ### Added
 - `Privacy\Consent` with WP Consent API 2.1.0 (owner decisions M2, C1 supermall-core banner, C2 nothing before

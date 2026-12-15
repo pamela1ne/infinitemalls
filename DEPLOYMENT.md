@@ -94,6 +94,36 @@ not in the media library; keep that folder in backups and never share its addres
 emails in WooCommerce → Settings → Emails (titles changed), and confirm on WooCommerce → Status → System status that
 the server's "Max upload size" is at least 5 MB (if lower, larger photos are refused with a clear message).
 
+**Since core 0.32.0** (Phase 8 step 3: marketing emails) no migration, no options written by the plugin. Adds
+`Marketing\MailPoetRules` (does nothing until MailPoet is active) and a daily Action Scheduler job
+`supermall_mailpoet_staff_check` (scheduled on the first admin page view). Needs **MailPoet free 5.48.0** (WordPress.org
+`mailpoet`, owner OK). Order (core **before** MailPoet, so MailPoet's first copy of existing accounts is covered):
+1. confirm a recent Jetpack backup of the live site; install core 0.32.0; check PHP log and web 404/429/5xx (15 min);
+2. install and activate MailPoet from the catalogue; **skip its welcome wizard's "import / subscribe everyone"
+   choices**; check the logs again;
+3. MailPoet → Settings (the dashboard warning lists anything still different):
+   - Basics: "Subscribe in registration form" **on**, list = the newsletter list (not "WordPress Users");
+     "Sign-up confirmation" **on**; sender name "infinitemalls" (address: Phase 10 own-domain email);
+   - WooCommerce: "Opt-in on checkout" **on**, list = the newsletter list, label "Email me offers and tips from
+     infinitemalls (you can unsubscribe at any time)"; "Subscribe old WooCommerce customers" **off**; "Use MailPoet
+     to customise WooCommerce emails" **off**;
+   - Advanced: Tracking **Partial**;
+   - Send with: the site's own email until the owner has a MailPoet Sending Service key (free plan; key pasted by the
+     owner; own-domain sender and SPF/DKIM in Phase 10);
+4. WooCommerce → Settings → Products → Inventory: "Allow customers to sign up for back-in-stock emails" on (the
+   confirmation click is forced by supermall-core);
+5. owner builds the three automations in MailPoet → Automations with the approved texts
+   (`docs/content/marketing-email-drafts.md`), each with its **Delay** step (supermall-core refuses to activate an
+   order/cart automation without one): Welcome (someone subscribes → wait 10 min → email, once per subscriber);
+   Abandoned cart (cart abandoned 30 min → wait 30 min → email with the cart block); Review request (order status
+   changed to Completed → wait 8 days → email with the order's products, "Write a review"). supermall-core stops the
+   review email for supplier sub-orders and for orders that are refunded, cancelled or have a return/cancel request;
+6. **do not** turn on WooCommerce's beta "Customer review request" feature (it emails every buyer itself);
+7. record every setting in `docs/settings-log.md`.
+Rollback: deactivate MailPoet (subscribers and confirmations stay in its tables); re-upload core 0.31.0 only with
+MailPoet deactivated (without 0.32.0, MailPoet's own defaults apply: full tracking, order emails without a delay,
+supplier access to MailPoet screens).
+
 **Since core 0.31.0** (Phase 8 step 2: cookie consent) no migration. Needs **WP Consent API 2.1.0** (free, WordPress.org
 `wp-consent-api`); Google Analytics for WooCommerce 2.5.1 (`woocommerce-google-analytics-integration`) is optional until
 you have a GA4 property. Each plugin install needs the owner's OK. Order:
