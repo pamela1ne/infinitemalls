@@ -22,6 +22,9 @@ All notable changes to the Supermall project. Format: date, phase, change.
 ### Added (tests)
 - `seo.js` 15 checks (AI robots group, llms.txt, product brand/properties, Key facts; llms.txt in the supplier-leak
   scan); PHPUnit `AiVisibilityTest`, `ProductDataTest`, `KeyFactsTest`.
+### Fixed (tests)
+- `settlements.js` opens the statements page that holds this run's statement (after many runs it is past the first
+  12).
 
 ## 2026-12-15: Phase 8 step 1 (SEO foundation), core 0.29.0 (live 2026-12-15, with Yoast SEO 29.1)
 ### Added

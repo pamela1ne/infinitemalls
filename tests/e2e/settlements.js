@@ -254,8 +254,12 @@ const audits = ( id, action ) => Number( wpEval( `global $wpdb; echo (int) $wpdb
 
 	await check( 'supplier: own statements only (list, detail, CSV); another supplier\'s reads as not found', async () => {
 		const label = wpEval( `echo ${ S }SettlementAdmin::week_label("${ W1.week }");` );
-		const list = await req( SUPA, 'GET', '/dashboard/earnings/' );
-		assert( list.text.includes( 'Statements' ) && list.text.includes( label ), 'statement not listed' );
+		// Newest first, 12 a page: earlier runs used later weeks, so this run's statement can be on a later page.
+		const newer = Number( wpEval( `global $wpdb; echo (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}supermall_statements WHERE supplier_id = %d AND week_start > %s", ${ sA1.supplier_id }, "${ W1.week }" ) );` ) );
+		const spage = Math.floor( newer / 12 ) + 1;
+		const list = await req( SUPA, 'GET', '/dashboard/earnings/' + ( spage > 1 ? '?spage=' + spage : '' ) );
+		assert( list.text.includes( 'Statements' ) && list.text.includes( label ), 'statement not listed (page ' + spage + ')' );
+		assert( spage === 1 || list.text.includes( 'Statement pages' ), 'statement pages missing' );
 		assert( list.text.includes( 'Paid on' ), 'paid status not shown' );
 		for ( const card of [ 'Being prepared', 'Waiting for the return window', 'Ready for the next statement', 'Paid in' ] ) {
 			assert( list.text.includes( card ), 'card missing: ' + card );
