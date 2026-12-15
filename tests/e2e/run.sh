@@ -6,6 +6,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 WP="docker compose -f $ROOT/docker/compose.yml run --rm -q -v $ROOT/docker/seed:/seed:ro --entrypoint php cli -d memory_limit=1024M /usr/local/bin/wp"
 
+# Suites before the consent step run without the cookie banner (as before Phase 8 step 2); consent.js turns it on.
+$WP plugin deactivate wp-consent-api woocommerce-google-analytics-integration >/dev/null 2>&1 || true
+
 docker exec supermall-wordpress-1 mkdir -p wp-content/mu-plugins
 docker cp "$ROOT/docker/seed/mail-capture.php" supermall-wordpress-1:/var/www/html/wp-content/mu-plugins/mail-capture.php
 docker exec supermall-wordpress-1 chown -R www-data: wp-content/mu-plugins
@@ -52,3 +55,9 @@ SM_WP="$WP" node "$ROOT/tests/e2e/journey.js"
 # active, and a supplier-leak scan of every page, sitemap and structured-data block.
 $WP plugin activate wordpress-seo >/dev/null
 SM_WP="$WP" node "$ROOT/tests/e2e/seo.js"
+
+# Phase 8 step 2: cookie consent (nothing from Google and no tracking cookie before "Accept"), GA4 events and
+# purchase value, withdrawal, checkout after "Reject". Requests leaving localhost are blocked by the test browser.
+$WP plugin activate wp-consent-api woocommerce-google-analytics-integration >/dev/null
+CONSENT="$($WP eval-file /seed/consent-setup.php | tail -1)"
+SM_CONSENT="$CONSENT" SM_WP="$WP" node "$ROOT/tests/e2e/consent.js"

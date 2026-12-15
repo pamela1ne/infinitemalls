@@ -35,7 +35,6 @@ services:
       - ./plugins-cache/two-factor:/var/www/html/wp-content/plugins/two-factor:ro
       - ./plugins-cache/wordpress-seo:/var/www/html/wp-content/plugins/wordpress-seo:ro
       - ./plugins-cache/wp-consent-api:/var/www/html/wp-content/plugins/wp-consent-api:ro
-      - ./plugins-cache/complianz-gdpr:/var/www/html/wp-content/plugins/complianz-gdpr:ro
       - ./plugins-cache/woocommerce-google-analytics-integration:/var/www/html/wp-content/plugins/woocommerce-google-analytics-integration:ro
       - ../plugins/supermall-core:/var/www/html/wp-content/plugins/supermall-core:ro
       - ../themes/supermall:/var/www/html/wp-content/themes/supermall:ro
@@ -60,7 +59,6 @@ services:
       - ./plugins-cache/two-factor:/var/www/html/wp-content/plugins/two-factor:ro
       - ./plugins-cache/wordpress-seo:/var/www/html/wp-content/plugins/wordpress-seo:ro
       - ./plugins-cache/wp-consent-api:/var/www/html/wp-content/plugins/wp-consent-api:ro
-      - ./plugins-cache/complianz-gdpr:/var/www/html/wp-content/plugins/complianz-gdpr:ro
       - ./plugins-cache/woocommerce-google-analytics-integration:/var/www/html/wp-content/plugins/woocommerce-google-analytics-integration:ro
       - ../plugins/supermall-core:/var/www/html/wp-content/plugins/supermall-core:ro
       - ../themes/supermall:/var/www/html/wp-content/themes/supermall:ro

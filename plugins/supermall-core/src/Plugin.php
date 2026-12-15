@@ -33,6 +33,7 @@ use Supermall\Migrations\M0016DokanEarningsPage;
 use Supermall\Migrations\M0017SettlementTables;
 use Supermall\Migrations\M0018YoastLlmsTxt;
 use Supermall\Settlements\SettlementAdmin;
+use Supermall\Privacy\Consent;
 use Supermall\Seo\AiVisibility;
 use Supermall\Seo\ProductData;
 use Supermall\Seo\Seo;
@@ -178,6 +179,7 @@ final class Plugin {
 		( new AiVisibility() )->register();
 		( new ProductData() )->register();
 		( new KeyFacts() )->register();
+		( new Consent() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();
