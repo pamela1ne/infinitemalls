@@ -124,13 +124,19 @@ final class MailPoetRulesTest extends TestCase {
 
 	public function test_settings_drift_lists_only_differences(): void {
 		$agreed = MailPoetRules::EXPECTED_SETTINGS;
+		$agreed['woocommerce.optin_on_checkout.segments'] = array( '3' );
+		$agreed['subscribe.on_register.segments']         = array( '3' );
 		$this->assertSame( array(), MailPoetRules::settings_drift( static fn( string $k ) => $agreed[ $k ] ) );
 
-		$stored                    = $agreed;
-		$stored['tracking.level']  = 'full';
-		$stored['signup_confirmation.enabled'] = '1';
+		$no_list                                   = $agreed;
+		$no_list['subscribe.on_register.segments'] = array();
+		$this->assertSame( array( 'subscribe.on_register.segments' ), array_keys( MailPoetRules::settings_drift( static fn( string $k ) => $no_list[ $k ] ) ) );
+
+		$stored                                    = $agreed;
+		$stored['tracking.level']                  = 'full';
+		$stored['signup_confirmation.enabled']     = '1';
 		$stored['woocommerce.use_mailpoet_editor'] = '1';
-		$drift = MailPoetRules::settings_drift( static fn( string $k ) => $stored[ $k ] );
+		$drift                                     = MailPoetRules::settings_drift( static fn( string $k ) => $stored[ $k ] );
 		$this->assertSame( array( 'tracking.level', 'woocommerce.use_mailpoet_editor' ), array_keys( $drift ) );
 		$this->assertSame( 'partial', $drift['tracking.level']['expected'] );
 	}
@@ -149,15 +155,45 @@ final class MailPoetRulesTest extends TestCase {
 		$this->assertSame( 'order has a refund', MailPoetRules::order_skip_reason( 0, 'completed', 1, array() ) );
 		$this->assertSame(
 			'order has a return request',
-			MailPoetRules::order_skip_reason( 0, 'completed', 0, array( array( 'type' => 'return', 'status' => 'requested' ) ) )
+			MailPoetRules::order_skip_reason(
+				0,
+				'completed',
+				0,
+				array(
+					array(
+						'type'   => 'return',
+						'status' => 'requested',
+					),
+				)
+			)
 		);
 		$this->assertSame(
 			'order has a cancel request',
-			MailPoetRules::order_skip_reason( 0, 'processing', 0, array( array( 'type' => 'cancel', 'status' => 'approved' ) ) )
+			MailPoetRules::order_skip_reason(
+				0,
+				'processing',
+				0,
+				array(
+					array(
+						'type'   => 'cancel',
+						'status' => 'approved',
+					),
+				)
+			)
 		);
 		$this->assertSame(
 			'',
-			MailPoetRules::order_skip_reason( 0, 'completed', 0, array( array( 'type' => 'return', 'status' => 'refused' ) ) ),
+			MailPoetRules::order_skip_reason(
+				0,
+				'completed',
+				0,
+				array(
+					array(
+						'type'   => 'return',
+						'status' => 'refused',
+					),
+				)
+			),
 			'A refused request leaves the order as it was.'
 		);
 	}

@@ -14,6 +14,9 @@ $s->set( 'subscribe.on_register.label', 'Email me offers and tips from infinitem
 $s->set( 'woocommerce.optin_on_checkout.enabled', true );
 $s->set( 'woocommerce.optin_on_checkout.message', 'Email me offers and tips from infinitemalls (you can unsubscribe at any time)' );
 $s->set( 'mailpoet_subscribe_old_woocommerce_customers.enabled', false );
+$newsletter_list = (int) $GLOBALS['wpdb']->get_var( "SELECT id FROM {$GLOBALS['wpdb']->prefix}mailpoet_segments WHERE type = 'default' AND deleted_at IS NULL ORDER BY id LIMIT 1" );
+$s->set( 'woocommerce.optin_on_checkout.segments', array( (string) $newsletter_list ) );
+$s->set( 'subscribe.on_register.segments', array( (string) $newsletter_list ) );
 $s->set( 'woocommerce.use_mailpoet_editor', false );
 $s->set( 'sender', array( 'name' => 'infinitemalls', 'address' => 'hello@infinitemalls.test' ) );
 $s->set( 'reply_to', array( 'name' => 'infinitemalls', 'address' => 'hello@infinitemalls.test' ) );

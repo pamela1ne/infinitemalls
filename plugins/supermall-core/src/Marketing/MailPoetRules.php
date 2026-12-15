@@ -75,13 +75,18 @@ final class MailPoetRules {
 
 	/** Settings agreed with the owner (PROGRESS, step 3 plan): key => expected value. */
 	public const EXPECTED_SETTINGS = array(
-		'tracking.level'                        => 'partial',
-		'signup_confirmation.enabled'           => true,
-		'subscribe.on_register.enabled'         => true,
-		'woocommerce.optin_on_checkout.enabled' => true,
+		'tracking.level'                         => 'partial',
+		'signup_confirmation.enabled'            => true,
+		'subscribe.on_register.enabled'          => true,
+		'woocommerce.optin_on_checkout.enabled'  => true,
 		'mailpoet_subscribe_old_woocommerce_customers.enabled' => false,
-		'woocommerce.use_mailpoet_editor'       => false,
+		'woocommerce.use_mailpoet_editor'        => false,
+		'woocommerce.optin_on_checkout.segments' => self::A_LIST,
+		'subscribe.on_register.segments'         => self::A_LIST,
 	);
+
+	/** Expected value meaning "at least one list chosen" (the welcome email only follows a newsletter list). */
+	public const A_LIST = '(a list)';
 
 	/**
 	 * Hooks.
@@ -466,7 +471,11 @@ final class MailPoetRules {
 		$drift = array();
 		foreach ( self::EXPECTED_SETTINGS as $key => $expected ) {
 			$actual = $get( $key );
-			$same   = is_bool( $expected ) ? ( (bool) $actual === $expected ) : ( (string) $actual === (string) $expected );
+			if ( self::A_LIST === $expected ) {
+				$same = is_array( $actual ) && array() !== array_filter( $actual );
+			} else {
+				$same = is_bool( $expected ) ? ( (bool) $actual === $expected ) : ( is_scalar( $actual ) && (string) $actual === (string) $expected );
+			}
 			if ( ! $same ) {
 				$drift[ $key ] = array(
 					'expected' => $expected,
@@ -516,6 +525,9 @@ final class MailPoetRules {
 	private static function label( $value ): string {
 		if ( is_bool( $value ) || null === $value || '' === $value ) {
 			return $value ? 'on' : 'off';
+		}
+		if ( is_array( $value ) ) {
+			return array() === $value ? 'no list' : 'list ' . implode( ', ', array_map( 'strval', $value ) );
 		}
 		return is_scalar( $value ) ? (string) $value : 'set';
 	}

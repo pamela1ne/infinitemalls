@@ -121,6 +121,15 @@ $cart_products = array(
 	'backgroundColorAlternate' => '#ffffff',
 );
 
+$order_products                   = $cart_products;
+$order_products['type']           = 'dynamicProducts';
+$order_products['dynamicProductsType'] = 'order';
+$order_products['titleIsLink']    = true;
+$order_products['readMoreType']   = 'link';
+$order_products['readMoreText']   = 'Write a review';
+$order_products['pricePosition']  = 'hidden';
+$order_products['divider']['context'] = 'dynamicProducts.divider';
+
 $defs = array(
 	'welcome' => array(
 		'name'    => 'Supermall: Welcome',
@@ -162,7 +171,7 @@ $defs = array(
 		'blocks'  => array(
 			$p( $hi ),
 			$p( 'Your order arrived a week ago. Would you tell other customers what you think? It takes a minute and helps them choose.' ),
-			$button( 'Write a review', '[woocommerce/order-review-url]' ),
+			$order_products,
 			$p( 'Something not right? Reply to this email and we’ll help.' ),
 		),
 		'steps'   => fn( int $email ) => array(
