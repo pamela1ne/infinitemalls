@@ -226,6 +226,59 @@ const count = ( arr, v ) => arr.filter( ( x ) => x === v ).length;
 		assert.ok( ! /Disallow:\s*\/(product|shop|product-category)?\s*$/m.test( r.text ), 'catalogue blocked' );
 	} );
 
+	await check( 'AEO/GEO robots.txt: every AI crawler named once with exactly the rules of all crawlers; none blocked from the site', async () => {
+		const r = await get( '/robots.txt' );
+		const txt = r.text;
+		const begin = txt.indexOf( '# BEGIN infinitemalls AI crawlers' );
+		const end = txt.indexOf( '# END infinitemalls AI crawlers' );
+		assert.ok( begin >= 0 && end > begin, 'AI crawler block missing' );
+		const block = txt.slice( begin, end );
+		for ( const bot of [ 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Claude-SearchBot', 'GPTBot', 'ClaudeBot', 'Google-Extended', 'CCBot' ] ) {
+			assert.strictEqual( ( txt.match( new RegExp( `^User-agent: ${ bot }$`, 'gim' ) ) || [] ).length, 1, bot );
+		}
+		const rules = ( t ) => t.split( '\n' ).filter( ( l ) => /^(Allow|Disallow):\s*\S/.test( l ) );
+		const starRules = [ ...new Set( txt.split( /\n(?=User-agent:)/ ).filter( ( g ) => /^User-agent: \*$/m.test( g ) && ! g.includes( '# BEGIN infinitemalls' ) ).flatMap( rules ) ) ];
+		assert.deepStrictEqual( rules( block ), starRules );
+		assert.ok( ! /^Disallow:\s*\/\s*$/m.test( block ), 'whole site blocked for AI crawlers' );
+	} );
+
+	await check( 'AEO/GEO llms.txt: served as text, lists the Shop, no private page, plain-text descriptions', async () => {
+		const r = await get( '/llms.txt' );
+		scanned.push( [ 'llms.txt', r.text ] );
+		assert.strictEqual( r.status, 200 );
+		assert.ok( r.text.includes( '](' + BASE + '/shop/)' ), 'Shop missing' );
+		for ( const p of seed.private ) {
+			assert.ok( ! r.text.includes( '](' + p + ')' ), 'private page listed: ' + p );
+		}
+		assert.ok( ! /\\<|<p>|\[gallery/.test( r.text ), 'HTML or shortcode in llms.txt' );
+		assert.ok( ! /\/(author|store)\//.test( r.text ), 'author or store URL' );
+	} );
+
+	await check( 'AEO/GEO product data: brand and the page\'s attributes as properties; store still the seller', async () => {
+		const p = got.product.ld.find( ( x ) => [].concat( x[ '@type' ] ).includes( 'Product' ) );
+		assert.deepStrictEqual( p.brand, { '@type': 'Brand', name: seed.brand } );
+		const props = Object.fromEntries( ( p.additionalProperty || [] ).map( ( x ) => [ x.name, x.value ] ) );
+		assert.deepStrictEqual( props, seed.props );
+		for ( const [ k, v ] of Object.entries( seed.props ) ) {
+			assert.ok( new RegExp( `${ k }[\\s\\S]{0,400}${ v }` ).test( got.product.raw.replace( /<[^>]+>/g, ' ' ) ), `"${ k }: ${ v }" not visible on the page` );
+		}
+		assert.strictEqual( decode( [].concat( p.offers )[ 0 ].seller.name ), seed.site );
+	} );
+
+	await check( 'AEO/GEO Key facts on the product page: brand, attributes, price per kg from the real price, stock, delivery; in the HTML (no script)', async () => {
+		const m = got.product.raw.match( /<section class="sm-facts"[\s\S]*?<\/section>/ );
+		assert.ok( m, 'Key facts missing' );
+		const facts = Object.fromEntries( [ ...m[ 0 ].matchAll( /<dt>([^<]*)<\/dt><dd>([\s\S]*?)<\/dd>/g ) ].map( ( x ) => [ decode( x[ 1 ] ), decode( x[ 2 ].replace( /<[^>]+>/g, '' ) ) ] ) );
+		assert.strictEqual( facts.Brand, seed.brand );
+		assert.strictEqual( facts[ 'Bag Size' ], seed.props[ 'Bag Size' ] );
+		assert.strictEqual( facts[ 'Price per kg' ], '₱' + ( Number( seed.price ) / 25 ).toFixed( 2 ) );
+		assert.strictEqual( facts.Availability, 'In stock' );
+		assert.ok( /^Anywhere in the Philippines/.test( facts.Delivery ), facts.Delivery );
+		assert.ok( ! ( 'Returns' in facts ), 'returns line shown while the returns page is a draft' );
+		const sized = got.sized.raw.match( /<section class="sm-facts"[\s\S]*?<\/section>/ );
+		assert.ok( sized && ! sized[ 0 ].includes( 'Price per kg' ), 'price per kg on a product with sizes' );
+	} );
+
 	await check( 'supplier-leak scan: no supplier login, name, email or store name in any page, sitemap, data block or robots.txt', async () => {
 		assert.ok( seed.leaks.length >= 4, 'no supplier identifiers to scan for' );
 		for ( const [ label, text ] of scanned ) {
