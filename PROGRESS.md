@@ -14,7 +14,7 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 - **Phase 5** Cart, checkout, payments, accounts: `OPEN, waiting on owner` (delivery fees, PayMongo account, customer-service email, legal pages); everything else done and live
 - **Phase 6** Supplier dashboards: `DONE`, approved by owner 2026-12-12 ("yes"); steps 0–7 live (core 0.15.0–0.22.0)
 - **Phase 7** Orders, fulfilment, logistics, settlements: `DONE`, approved by owner 2026-12-15 ("yes"); steps 0–6 live (core 0.23.0–0.28.1). Carried over (owner): courier business account before COD, withholding rate, real supplier list
-- **Phase 8** Marketing, AI support, SEO, analytics: `PLAN PROPOSED` 2026-12-15, waiting for owner approval and decisions M1–M6
+- **Phase 8** Marketing, AI support, SEO, analytics: `IN PROGRESS`, plan approved 2026-12-15 ("yes", M1–M6 as recommended); step 0 (read-only checks) under way
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
 - **Theme:** Supermall 0.8.0 (custom block theme) · **Plugin:** supermall-core 0.28.1 live 2026-12-15 (migrations 0001–0017)
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
@@ -42,7 +42,7 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 | 5 | Cart, checkout, payments (PayMongo sandbox), customer accounts, social login | OPEN, waiting on owner |
 | 6 | Supplier dashboards, permissions, isolation, product management, central pricing | DONE (approved 2026-12-12) |
 | 7 | Order routing, fulfilment, shipping & logistics, returns, settlements | DONE (approved 2026-12-15, owner "yes"; core 0.23.0–0.28.1 live) |
-| 8 | Marketing automation, AI support, SEO, analytics | PLAN PROPOSED 2026-12-15, waiting for owner approval |
+| 8 | Marketing automation, AI support, SEO, analytics | IN PROGRESS (plan approved 2026-12-15, owner "yes", M1–M6 as recommended) |
 | 9 | Security testing, performance testing, QA | NOT STARTED |
 | 10 | Deployment, documentation, launch preparation | NOT STARTED |
 
@@ -89,7 +89,7 @@ hidden above the cap; PayMongo sandbox on live: successful card and GCash test p
 cancelled → not paid and retryable, repeated webhook doesn't double-process; no card data on our servers; My Account
 usable on mobile and by keyboard; PHPCS/PHPUnit/Playwright pass; no live PHP errors.
 
-## Phase 8 plan: Marketing, AI support, SEO, analytics (proposed 2026-12-15, waiting for owner approval)
+## Phase 8 plan: Marketing, AI support, SEO, analytics (approved 2026-12-15, owner "yes", M1–M6 as recommended)
 **Starting point (from the code and docs, 2026-12-15; to be re-checked on live in step 0):** the store runs in
 "Coming Soon" (search engines and visitors see nothing yet). No SEO, analytics, marketing-email or chat plugin is
 installed. WooCommerce already prints Product structured data and sends the order emails; Phase 7 sends the
@@ -668,6 +668,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 | 2026-12-14 | Orders of the store's own products (seller is a store manager) are never on a supplier statement and not held: "nothing to pay" | Found in step 6 testing; a statement to the admin account would be wrong, and the weekly holds could block payouts |
 | 2026-12-14 | Settlement build reads in pages, skips held orders, stops after 20 s and continues by itself | Keeps "Build now" inside the 30 s page limit and stops held orders from blocking newer ones |
 | 2026-12-15 | Phase 7 approved as complete; Phase 8 plan to be written | Owner "yes" |
+| 2026-12-15 | Phase 8 plan approved. M1 Yoast SEO free · M2 consent before any tracking · M3 MailPoet free if it works on Premium · M4 loyalty/referrals after launch · M5 AI chat built now, off until owner approves, owner enters the API key · M6 Meta Pixel prepared, off until ads | Owner "yes" (recommended) |
 | 2026-12-14 | Core 0.28.0 (step 5) installed live; owner confirmed a recent live backup | Owner "yes" after the full local regression passed |
 | 2026-12-14 | 5: week CSV shows payout method names only, not account numbers | S4 + RA 10173 data minimisation; details stay in Dokan → Vendors |
 | 2026-12-14 | Phase 7 step 5 plan approved (settlements) | Owner "yes" |
