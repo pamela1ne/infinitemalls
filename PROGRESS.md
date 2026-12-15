@@ -333,6 +333,35 @@ no supplier data in any email; no MailPoet cookie without consent; suppliers can
 (paid beyond) · MailPoet adds database tables and a background job (Action Scheduler) · email texts are marketing
 claims (your approval).
 
+### Phase 8 step 3 progress (2026-12-15, local only, nothing on live)
+Built on the local copy with MailPoet 5.48.0 and a local mail catcher (Mailpit, Docker, local stack only).
+- **Found (MailPoet source + local test):**
+  - MailPoet sends an automation email to **every** buyer, opted in or not, when an order or cart event leads to it
+    with no "Delay" step in between (it calls those "transactional"). The free **"abandoned cart"** and **"first
+    purchase"** templates are built that way.
+  - With "subscribe on registration" on, MailPoet would email a "please confirm" request to accounts that never ticked
+    the box (made at checkout or by an admin). It also copies suppliers and admins into its "WordPress Users" list.
+  - Checkout and registration boxes are unticked by default; MailPoet keeps the date and IP of each confirmation.
+- **supermall-core `Marketing\MailPoetRules`** (unreleased, for core 0.32.0):
+  - copying an account is never consent (new copies "unsubscribed"; ticking the box still works);
+  - supplier, admin and staff addresses always unsubscribed: on copy, subscribe (forms, API), confirmation, role
+    change, and a daily check (Action Scheduler);
+  - an automation that would email straight after an order/cart event cannot be activated ("add a Delay step");
+  - MailPoet cookies only with "Analytics" consent (none at all at "partial");
+  - supplier roles removed from every MailPoet permission; back-in-stock always needs the confirmation click;
+  - a warning on the dashboard/MailPoet screens when MailPoet settings differ from the agreed ones.
+- **Tests:** PHPUnit 320/1639, PHPCS clean; `marketing.js` 9/9; negative run (module off) 5/9 fail as intended.
+- **Email texts drafted** for approval: `docs/content/marketing-email-drafts.md` (opt-in, confirmation, welcome,
+  abandoned cart, review request; back-in-stock uses WooCommerce's wording; poultry tips wait for the category texts).
+- **Still to do after approval:** build the automations locally with the approved texts, test who receives what
+  (welcome after confirmation; abandoned cart once, signed-in opted-in only; review request day 8, not for
+  refunded/cancelled orders), full regression, speed check, core 0.32.0, deploy request.
+- **Deploy order (later):** supermall-core 0.32.0 **before** MailPoet, so MailPoet's first copy of existing accounts
+  is already covered by the rules.
+- **Owner decision R1 (open):** review request for an order where only some items were returned. MailPoet free can
+  only check the order status, which stays "Completed": (a) send it anyway (simple) · (b) a small supermall-core
+  check that skips orders with any return or refund (recommended; a little more code and tests).
+
 ### Phase 8 step 2 result (2026-12-15; live 2026-12-15, owner "yes", backup confirmed)
 Built and tested on the local copy: core **0.31.0** (`supermall-core-0.31.0.zip` sha256 0a18b699…bc3b). No theme change.
 - **C1 re-decided (owner "yes"):** banner built into supermall-core (`Privacy\Consent`) with **WP Consent API 2.1.0**;
