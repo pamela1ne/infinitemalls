@@ -34,6 +34,7 @@ use Supermall\Migrations\M0017SettlementTables;
 use Supermall\Migrations\M0018YoastLlmsTxt;
 use Supermall\Settlements\SettlementAdmin;
 use Supermall\Seo\AiVisibility;
+use Supermall\Seo\ProductData;
 use Supermall\Seo\Seo;
 use Supermall\Settlements\Settlements;
 use Supermall\Settlements\StatementStore;
@@ -174,6 +175,7 @@ final class Plugin {
 		( new PayMongoBlocks() )->register();
 		( new Seo() )->register();
 		( new AiVisibility() )->register();
+		( new ProductData() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();

@@ -36,6 +36,19 @@ $supermall_product->set_stock_status( 'instock' );
 $supermall_product->set_category_ids( array( $supermall_cat_id ) );
 $supermall_product->set_short_description( '<p>Complete <em>layer mash</em> for hens from 18 weeks: calcium for strong shells, vitamins A, D3 and E, and protein for steady laying. [gallery ids="1"] Feed 110–120 g per hen per day with clean water always available.</p>' );
 $supermall_product->set_description( '<p>Long description.</p>' );
+// Visible attributes (Bag Size 25 kg, Feed Form Mash) for the product properties check.
+$supermall_attrs = array();
+foreach ( array( 'pa_bag-size' => '25 kg', 'pa_feed-form' => 'Mash' ) as $supermall_tax => $supermall_term_name ) {
+	$supermall_term = get_term_by( 'name', $supermall_term_name, $supermall_tax );
+	$supermall_attr = new WC_Product_Attribute();
+	$supermall_attr->set_id( wc_attribute_taxonomy_id_by_name( $supermall_tax ) );
+	$supermall_attr->set_name( $supermall_tax );
+	$supermall_attr->set_options( array( (int) $supermall_term->term_id ) );
+	$supermall_attr->set_visible( true );
+	$supermall_attr->set_variation( false );
+	$supermall_attrs[] = $supermall_attr;
+}
+$supermall_product->set_attributes( $supermall_attrs );
 $supermall_product_id = $supermall_product->save();
 wp_update_post(
 	array(
@@ -43,6 +56,7 @@ wp_update_post(
 		'post_author' => $supermall_alpha->ID,
 	)
 );
+wp_set_object_terms( $supermall_product_id, array( 'B-MEG' ), 'product_brand' );
 
 // A photo with a camera file name and no alt text.
 if ( ! $supermall_product->get_image_id() ) {
@@ -78,6 +92,8 @@ echo wp_json_encode(
 		'product'  => get_permalink( $supermall_product_id ),
 		'name'     => 'SEO Test Layer Feed',
 		'price'    => '1500.00',
+		'brand'    => 'B-MEG',
+		'props'    => array( 'Bag Size' => '25 kg', 'Feed Form' => 'Mash' ),
 		'category' => get_term_link( $supermall_cat_id, 'product_cat' ),
 		'site'     => get_bloginfo( 'name' ),
 		'private'  => array_map( 'get_permalink', \Supermall\Seo\Seo::private_page_ids() ),
