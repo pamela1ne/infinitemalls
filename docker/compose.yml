@@ -36,6 +36,7 @@ services:
       - ./plugins-cache/wordpress-seo:/var/www/html/wp-content/plugins/wordpress-seo:ro
       - ./plugins-cache/wp-consent-api:/var/www/html/wp-content/plugins/wp-consent-api:ro
       - ./plugins-cache/woocommerce-google-analytics-integration:/var/www/html/wp-content/plugins/woocommerce-google-analytics-integration:ro
+      - ./plugins-cache/mailpoet:/var/www/html/wp-content/plugins/mailpoet:ro
       - ../plugins/supermall-core:/var/www/html/wp-content/plugins/supermall-core:ro
       - ../themes/supermall:/var/www/html/wp-content/themes/supermall:ro
   cli:
@@ -60,6 +61,7 @@ services:
       - ./plugins-cache/wordpress-seo:/var/www/html/wp-content/plugins/wordpress-seo:ro
       - ./plugins-cache/wp-consent-api:/var/www/html/wp-content/plugins/wp-consent-api:ro
       - ./plugins-cache/woocommerce-google-analytics-integration:/var/www/html/wp-content/plugins/woocommerce-google-analytics-integration:ro
+      - ./plugins-cache/mailpoet:/var/www/html/wp-content/plugins/mailpoet:ro
       - ../plugins/supermall-core:/var/www/html/wp-content/plugins/supermall-core:ro
       - ../themes/supermall:/var/www/html/wp-content/themes/supermall:ro
     entrypoint: ["wp"]

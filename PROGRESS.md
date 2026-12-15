@@ -271,7 +271,7 @@ Built as planned, with these differences found while testing:
   and also reads Yoast's sitemaps.
 Tests: see TESTING (PHPUnit 289/1453, SEO 11/11, full regression green). Deploy steps: DEPLOYMENT "Since core 0.29.0".
 
-### Phase 8 step 3 plan: marketing emails (proposed 2026-12-15, waiting for owner approval)
+### Phase 8 step 3 plan: marketing emails (approved 2026-12-15, owner "go": E1 MailPoet Sending Service free, E2 confirmation email on, E3 partial tracking)
 **Goal:** customers who said yes get useful emails (welcome, a reminder about a forgotten cart, a review request, back
 in stock, product tips); nobody else gets any; every email can be unsubscribed from; no supplier appears.
 
