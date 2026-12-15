@@ -269,17 +269,18 @@ async function register( b, email, optIn ) {
 		}
 	} );
 
-	await check( 'unsubscribe link works in one visit: status unsubscribed, no more marketing', async () => {
-		const mail = ( await mailsTo( people.guestYes ) ).find( ( m ) => m.subject === WELCOME );
-		const link = ( mail.html.match( /<a [^>]*href="([^"]+)"[^>]*>Unsubscribe<\/a>/ ) || [] )[ 1 ];
+	await check( 'unsubscribe: the email carries a List-Unsubscribe header; the link in the email unsubscribes after one confirmation click', async () => {
+		const list = await ( await fetch( `${ MAILPIT }/api/v1/search?query=${ encodeURIComponent( 'to:"' + people.guestYes + '" subject:"' + WELCOME + '"' ) }` ) ).json();
+		const id = list.messages[ 0 ].ID;
+		const headers = await ( await fetch( `${ MAILPIT }/api/v1/message/${ id }/headers` ) ).json();
+		assert( headers[ 'List-Unsubscribe' ] && /^<https?:/.test( headers[ 'List-Unsubscribe' ][ 0 ] ), 'no List-Unsubscribe header' );
+		const html = ( await ( await fetch( `${ MAILPIT }/api/v1/message/${ id }` ) ).json() ).HTML;
+		const link = ( html.match( /<a [^>]*href="([^"]+)"[^>]*>Unsubscribe<\/a>/ ) || [] )[ 1 ];
 		assert( link, 'no unsubscribe link' );
 		const { ctx, p } = await visitor( b );
 		await p.goto( link.replace( /&amp;/g, '&' ), { waitUntil: 'load' } );
-		const confirm = p.locator( 'a[href*="action=unsubscribe"], button:has-text("Unsubscribe"), input[type=submit][value*="nsubscribe"]' );
-		if ( subscriber( people.guestYes ).status !== 'unsubscribed' && await confirm.count() ) {
-			await confirm.first().click();
-			await p.waitForLoadState( 'load' );
-		}
+		await p.getByText( 'Yes, unsubscribe me' ).click();
+		await p.waitForLoadState( 'load' );
 		await ctx.close();
 		assert.strictEqual( subscriber( people.guestYes ).status, 'unsubscribed' );
 	} );
