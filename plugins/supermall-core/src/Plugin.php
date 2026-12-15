@@ -31,7 +31,9 @@ use Supermall\Migrations\M0014UnpublishStoreList;
 use Supermall\Migrations\M0015AuditLogTable;
 use Supermall\Migrations\M0016DokanEarningsPage;
 use Supermall\Migrations\M0017SettlementTables;
+use Supermall\Migrations\M0018YoastLlmsTxt;
 use Supermall\Settlements\SettlementAdmin;
+use Supermall\Seo\AiVisibility;
 use Supermall\Seo\Seo;
 use Supermall\Settlements\Settlements;
 use Supermall\Settlements\StatementStore;
@@ -99,6 +101,7 @@ final class Plugin {
 			new M0015AuditLogTable( array( AuditLog::class, 'install' ) ),
 			new M0016DokanEarningsPage(),
 			new M0017SettlementTables( array( StatementStore::class, 'install' ) ),
+			new M0018YoastLlmsTxt(),
 		);
 	}
 
@@ -170,6 +173,7 @@ final class Plugin {
 		( new CodLimit() )->register();
 		( new PayMongoBlocks() )->register();
 		( new Seo() )->register();
+		( new AiVisibility() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();
