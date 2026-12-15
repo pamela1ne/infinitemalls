@@ -156,7 +156,7 @@ $defs = array(
 			$p( 'You left these items in your cart:' ),
 			$cart_products,
 			$p( 'Your cart is saved. Prices and stock can change, so the price at checkout is the one that counts.' ),
-			$button( 'Go to my cart', '[site:homepage_url]cart/' ),
+			$button( 'Go to my cart', '[site:homepage_url]/cart/' ),
 		),
 		'steps'   => fn( int $email ) => array(
 			array( 'key' => 'woocommerce:abandoned-cart', 'args' => array( 'wait' => 30 ) ),
@@ -190,7 +190,9 @@ foreach ( $defs as $slug => $def ) {
 	$id         = $storage->createAutomation( $automation );
 	$emails->setAutomationIdForEmails( $storage->getAutomation( $id ) );
 	try {
-		$update->updateAutomation( $id, array( 'status' => 'active' ) );
+		// Saving the steps through MailPoet's update path stores each email's settings, as its editor does.
+		$steps = array_map( static fn( $step ) => $step->toArray(), $storage->getAutomation( $id )->getSteps() );
+		$update->updateAutomation( $id, array( 'steps' => $steps, 'status' => 'active' ) );
 		$out[ $slug ] = array( 'id' => $id, 'email' => (int) $email_id, 'status' => 'active' );
 	} catch ( \Throwable $e ) {
 		$out[ $slug ] = array( 'id' => $id, 'error' => $e->getMessage() . ' ' . wp_json_encode( method_exists( $e, 'getErrors' ) ? $e->getErrors() : null ) );

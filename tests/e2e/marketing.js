@@ -202,7 +202,7 @@ async function register( b, email, optIn ) {
 		const mails = ( await mailsTo( people.guestYes ) ).filter( ( m ) => m.subject === WELCOME );
 		assert.strictEqual( mails.length, 1, 'welcome emails: ' + mails.length );
 		noLeaks( mails[ 0 ] );
-		assert.match( mails[ 0 ].html, /action=unsubscribe|action=confirm_unsubscribe/, 'no unsubscribe link' );
+		assert.match( mails[ 0 ].html, /<a [^>]*href="[^"]+"[^>]*>Unsubscribe<\/a>/, 'no unsubscribe link' );
 		for ( const email of [ people.guestNo, people.regNo, people.regYes, CFG.supplier_email, 'admin@example.invalid' ] ) {
 			assert.strictEqual( count( await subjects( email ), WELCOME ), 0, 'welcome sent to ' + email );
 		}
@@ -262,7 +262,7 @@ async function register( b, email, optIn ) {
 			assert.match( m.html, /review/i );
 		}
 		assert.strictEqual( count( await subjects( people.guestNo ), REVIEW ), 0, 'review request without opt-in' );
-		const failed = JSON.parse( wpEval( 'global $wpdb; echo wp_json_encode( $wpdb->get_col( "SELECT DISTINCT error FROM {$wpdb->prefix}mailpoet_automation_run_logs WHERE status = \"failed\" AND error LIKE \"%Supermall: no marketing email%\"" ) );' ) );
+		const failed = JSON.parse( wpEval( 'global $wpdb; echo wp_json_encode( $wpdb->get_col( "SELECT DISTINCT error FROM {$wpdb->prefix}mailpoet_automation_run_logs WHERE status = \'failed\' AND error LIKE \'%Supermall: no marketing email%\'" ) );' ) );
 		const reasons = failed.join( ' ' );
 		for ( const why of [ 'supplier part of an order', 'order has a refund', 'order has a return request' ] ) {
 			assert( reasons.includes( why ), 'not skipped for: ' + why + ' (logged: ' + reasons.slice( 0, 300 ) + ')' );
@@ -271,7 +271,7 @@ async function register( b, email, optIn ) {
 
 	await check( 'unsubscribe link works in one visit: status unsubscribed, no more marketing', async () => {
 		const mail = ( await mailsTo( people.guestYes ) ).find( ( m ) => m.subject === WELCOME );
-		const link = ( mail.html.match( /href="([^"]*action=(?:confirm_)?unsubscribe[^"]*)"/ ) || [] )[ 1 ];
+		const link = ( mail.html.match( /<a [^>]*href="([^"]+)"[^>]*>Unsubscribe<\/a>/ ) || [] )[ 1 ];
 		assert( link, 'no unsubscribe link' );
 		const { ctx, p } = await visitor( b );
 		await p.goto( link.replace( /&amp;/g, '&' ), { waitUntil: 'load' } );
