@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-15: Phase 8 step 2 (cookie consent and analytics), core 0.31.0 (local; not live)
+## 2026-12-15: Phase 8 step 2 (cookie consent and analytics), core 0.31.0 (live 2026-12-15, with WP Consent API 2.1.0)
 ### Added
 - `Privacy\Consent` with WP Consent API 2.1.0 (owner decisions M2, C1 supermall-core banner, C2 nothing before
   "Accept"):
