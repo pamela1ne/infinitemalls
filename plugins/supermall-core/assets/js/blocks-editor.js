@@ -9,6 +9,7 @@
 		[ 'supermall/sale-countdown', 'Flash sale countdown' ],
 		[ 'supermall/bottom-nav', 'Mobile bottom navigation' ],
 		[ 'supermall/recently-viewed', 'Recently viewed products' ],
+		[ 'supermall/key-facts', 'Product key facts' ],
 	].forEach( function ( def ) {
 		blocks.registerBlockType( def[ 0 ], {
 			apiVersion: 3,

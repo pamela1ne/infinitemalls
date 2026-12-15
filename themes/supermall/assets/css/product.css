@@ -48,6 +48,14 @@
 .sm-pdp__meta { font-size: var(--wp--preset--font-size--small); color: var(--sm-muted); border-top: 1px solid var(--sm-line); padding-top: .75rem; }
 .sm-pdp__meta > .wp-block-group { gap: .25rem 1.25rem; }
 .sm-pdp__meta:not(:has(.wp-block-woocommerce-product-sku, .wp-block-post-terms)) { display: none; }
+/* Key facts (Phase 8 step 1b): short list under the buy button. */
+.sm-facts { border-top: 1px solid var(--sm-line); padding-top: .75rem; }
+.sm-facts__title { font-size: var(--wp--preset--font-size--small); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--sm-muted); margin: 0 0 .5rem; }
+.sm-facts__list { margin: 0; display: grid; gap: .3rem; }
+.sm-facts__row { display: grid; grid-template-columns: minmax(7.5rem, 34%) 1fr; gap: .75rem; font-size: var(--wp--preset--font-size--small); }
+.sm-facts__row dt { color: var(--sm-muted); font-weight: 600; }
+.sm-facts__row dd { margin: 0; color: var(--sm-ink); overflow-wrap: anywhere; }
+.sm-facts__row dd a { color: var(--sm-primary-dark); }
 /* Details: description / additional information / reviews tabs. */
 .sm-pdp__details { margin-top: var(--wp--preset--spacing--40) !important; }
 .sm-pdp__details ul.wc-tabs { display: flex !important; gap: .4rem; overflow-x: auto; list-style: none; margin: 0 0 var(--wp--preset--spacing--40); padding: 0 0 .5rem; border-bottom: 1px solid var(--sm-line); }

@@ -69,6 +69,7 @@ use Supermall\Payments\PayMongoBlocks;
 use Supermall\Shipping\DeliveryRates;
 use Supermall\Shipping\WpZoneStore;
 use Supermall\Storefront\Blocks;
+use Supermall\Storefront\KeyFacts;
 use Supermall\Storefront\FilterAttributes;
 use Supermall\Storefront\RecentlyViewed;
 use Supermall\Storefront\UnifiedStore;
@@ -176,6 +177,7 @@ final class Plugin {
 		( new Seo() )->register();
 		( new AiVisibility() )->register();
 		( new ProductData() )->register();
+		( new KeyFacts() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();
