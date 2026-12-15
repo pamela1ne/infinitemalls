@@ -14,7 +14,7 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 - **Phase 5** Cart, checkout, payments, accounts: `OPEN, waiting on owner` (delivery fees, PayMongo account, customer-service email, legal pages); everything else done and live
 - **Phase 6** Supplier dashboards: `DONE`, approved by owner 2026-12-12 ("yes"); steps 0–7 live (core 0.15.0–0.22.0)
 - **Phase 7** Orders, fulfilment, logistics, settlements: `DONE`, approved by owner 2026-12-15 ("yes"); steps 0–6 live (core 0.23.0–0.28.1). Carried over (owner): courier business account before COD, withholding rate, real supplier list
-- **Phase 8** Marketing, AI support, SEO, analytics: `IN PROGRESS`, plan approved 2026-12-15 ("yes", M1–M6 as recommended); step 0 (read-only checks) under way
+- **Phase 8** Marketing, AI support, SEO, analytics: `IN PROGRESS`, plan approved 2026-12-15 ("yes", M1–M6 as recommended); step 0 (read-only checks) done 2026-12-15, step 1 plan waiting for owner OK
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
 - **Theme:** Supermall 0.8.0 (custom block theme) · **Plugin:** supermall-core 0.28.1 live 2026-12-15 (migrations 0001–0017)
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
@@ -164,6 +164,51 @@ purchase event matches the order total; feed and emails without supplier names o
 opted-in customers, each with unsubscribe; sale below cost warned; profit report matches retail − cost to the
 centavo; chat answers only the signed-in customer's own orders and never names a supplier; phone speed within
 budget; PHPUnit, PHPCS and all e2e suites pass; docs updated; Phase 8 summary ready for your approval.
+
+### Phase 8 step 0 findings (2026-12-15, read-only on live; plugins tried on the local copy only)
+Nothing was changed on live. Plugins were tried on the local copy and removed again (database snapshot restored,
+their tables and files deleted, active plugin list checked).
+
+**Live (WordPress.com tools):** the pages cannot be read from outside while the site is "Coming Soon" (the page reader
+returns the Coming Soon screen), so page output is checked on the local copy, which runs the same plugin versions.
+WordPress version channel "latest" (7.2). Jetpack's SEO tools are on, with no title formats, descriptions or
+verification codes set. The front page shows latest posts. Nothing else to report.
+
+**What the storefront prints today (local copy, same code as live 0.28.1):**
+| Check | Result |
+|---|---|
+| Product structured data | WooCommerce's Product + BreadcrumbList; **seller = the store (Organization)**, price in PHP, stock. No supplier anywhere in the data |
+| Supplier names in page HTML | None. Only Dokan file and script names (`dokan-store-*`, `vendor-dashboard`). Dokan loads many scripts and styles on every product page: **Phase 9 performance item** |
+| Author pages (`?author=`, `/author/…`) | 404 for suppliers and admin (Phase 6 rule holds) |
+| Titles / canonical | One title, one canonical per page. **No meta description** anywhere. No Open Graph |
+| Filter, price and sort URLs | Canonical points to `/shop/`. Still indexable (no noindex) |
+| Search results | noindex |
+| WordPress sitemap | No users sitemap (good), but the **pages sitemap lists cart, checkout, my-account, the supplier dashboard, my-orders and vendor-onboarding**. Fixed in step 1 |
+| robots.txt | WooCommerce defaults (add-to-cart and its private upload folders disallowed) + sitemap |
+
+**Yoast SEO 29.1 (free) on the local copy:** activates cleanly (no errors, page +0 KB, ~0.2 s). It adds titles, the
+robots tag, Open Graph (type "article" for products in the free version) and its own WebPage/WebSite data next to
+WooCommerce's Product data. It adds **no supplier and no author to the structured data**. It keeps the canonical on
+filter URLs and noindex on search. Problems to fix in step 1:
+- its **author sitemap lists `/author/admin/`** (a page that 404s, but it shows the admin login name; on live it
+  would show the owner's username). Fix: author archives off in Yoast (removes the author sitemap);
+- its page sitemap still lists cart, checkout, my-account, dashboard, my-orders and vendor-onboarding;
+  `vendor-onboarding` is "index". Fix: noindex and leave these out of the sitemap (code in supermall-core);
+- no descriptions until written; fallback from the product's short description needed.
+
+**Other free plugins (activated one at a time on the local copy; all clean: no errors, no warnings, product page
++0–1 KB):**
+| Plugin | Version | Finding |
+|---|---|---|
+| MailPoet | 5.48.0 (needs WP 7.1; site 7.2) | Free version: **up to 1,000 subscribers**; WooCommerce emails and forms included; MailPoet's own sending service is free for small senders but **needs a free MailPoet plan and key (owner sign-up)**, otherwise it sends through the site's own email. Paid features (automation actions, detailed stats) not needed. Decided in step 3 |
+| Google for WooCommerce | 3.13.0 | Activates; the Google account link (GA4, Merchant Center) needs your Google account and the site's WordPress.com connection. Cannot be tested locally; checked in step 2 |
+| WP Consent API | 2.1.0 | Activates; the standard way for plugins to wait for consent |
+| Complianz (cookie notice) | 7.5.9 | Activates; candidate for step 2 (with WP Consent API). Choice made in step 2 |
+
+**Other notes:** WordPress.org downloads and the plugin API are reachable from Claude's container (BL3 done);
+wpackagist.org is not (not needed). On the local copy, WP-CLI run without `-d memory_limit=1024M` runs out of memory
+(old background-job backlog); 4 such local entries were added to `debug.log` this session (fatal baseline now
+**27**, all explained, none from site code).
 
 ## Phase 7 plan: Orders, fulfilment, logistics, settlements (approved 2026-12-12, owner "yes")
 **Starting point:** customers place one order; Dokan splits it into one sub-order per supplier (hidden from customers).
@@ -715,6 +760,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 ---
 
 ## Session log
+- **2026-12-15:** Phase 8 step 0 done (read-only on live; Yoast, MailPoet, Google for WooCommerce, WP Consent API, Complianz tried on the local copy and removed). Findings above; step 1 plan proposed.
 - **2026-12-15:** Phase 7 approved (owner "yes"). Phase 8 plan written and proposed (decisions M1–M6).
 - **2026-12-15:** Deployed core 0.28.1 (owner "yes", live backup confirmed): PHP log 0 entries, no 404/429/5xx (15 min). Phase 7 waits for owner approval.
 - **2026-12-14:** Phase 7 step 5 live (core 0.28.0). Step 6 done locally: review, ISO-4–7, journey, load and phone checks; 3 faults found and fixed in core 0.28.1 (not deployed). Full regression passes.
