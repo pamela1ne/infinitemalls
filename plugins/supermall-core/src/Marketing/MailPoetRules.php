@@ -301,7 +301,8 @@ final class MailPoetRules {
 	 * @throws \RuntimeException When the order must not get the email (MailPoet marks the run failed and logs it).
 	 */
 	public static function check_order_email( $meta, $args ) {
-		$class = '\\MailPoet\\Automation\\Integrations\\WooCommerce\\Payloads\\OrderPayload';
+		// No leading backslash: MailPoet matches payloads with get_class().
+		$class = 'MailPoet\\Automation\\Integrations\\WooCommerce\\Payloads\\OrderPayload';
 		if ( ! is_object( $args ) || ! method_exists( $args, 'getSinglePayloadByClass' ) || ! class_exists( $class ) ) {
 			return $meta;
 		}

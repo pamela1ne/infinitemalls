@@ -2,7 +2,6 @@
 /**
  * LOCAL TEST ONLY: makes every pending MailPoet background action due now and runs it, a few rounds, so tests can
  * follow automations past their "Delay" steps and let MailPoet's sending worker deliver to the local Mailpit.
- * Optional argument: "steps-only" leaves the sending worker alone. Prints how many actions ran.
  * Run: wp eval-file /seed/mailpoet-tick.php
  */
 if ( ! in_array( wp_parse_url( home_url(), PHP_URL_HOST ), array( 'localhost', '127.0.0.1' ), true ) ) {
@@ -25,5 +24,11 @@ for ( $round = 0; $round < 6; $round++ ) {
 			++$ran; // Failures are logged by Action Scheduler and MailPoet.
 		}
 	}
+}
+// MailPoet's own scheduler and sending worker (its background daemon does the same on a live site).
+$container = \MailPoet\DI\ContainerWrapper::getInstance();
+for ( $round = 0; $round < 3; $round++ ) {
+	$container->get( \MailPoet\Cron\Workers\Scheduler::class )->process( microtime( true ) );
+	$container->get( \MailPoet\Cron\Workers\SendingQueue\SendingQueue::class )->process( microtime( true ) );
 }
 echo $ran . "\n";
