@@ -2,6 +2,27 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-15: Phase 8 step 1b (AEO and GEO), core 0.30.0 and theme 0.9.0 (local; not live)
+### Added
+- `Seo\AiVisibility`: robots.txt gets one group naming the AI search, answer and training crawlers (OAI-SearchBot,
+  ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, DuckAssistBot, MistralAI-User, GPTBot,
+  ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Meta-ExternalAgent, Amazonbot) with exactly the rules every
+  crawler gets, so private pages stay blocked for them too (owner decision G1: allow all). Nothing is added while the
+  site is not public.
+- Yoast `llms.txt` (decision G2): migration **0018** turns it on; supermall-core keeps it in manual mode with the Shop
+  and only public pages (never cart, checkout, account or supplier pages) and plain-text descriptions.
+- `Seo\ProductData`: Product structured data gets the brand (Brands taxonomy) and the visible attributes as properties
+  (max 20); the Organization gets the tagline as description and "Philippines" as area served. Return policy and
+  shipping details are left out on purpose (fault-only returns cannot be expressed; delivery fees not set yet).
+- Block `supermall/key-facts` ("Product key facts"): brand, up to 4 attributes, price per kg (single bag size), stock,
+  delivery (free-delivery line only when every zone has the same minimum), cash on delivery (only when COD is on, with
+  its cap), returns (only when the returns page is published). Rendered in the HTML, no script.
+- Theme 0.9.0: Key facts on the single-product template, styles in `product.css`.
+- Drafts for owner approval (not published): `docs/content/faq-and-category-drafts.md`.
+### Added (tests)
+- `seo.js` 15 checks (AI robots group, llms.txt, product brand/properties, Key facts; llms.txt in the supplier-leak
+  scan); PHPUnit `AiVisibilityTest`, `ProductDataTest`, `KeyFactsTest`.
+
 ## 2026-12-15: Phase 8 step 1 (SEO foundation), core 0.29.0 (live 2026-12-15, with Yoast SEO 29.1)
 ### Added
 - `Seo\Seo` (works with Yoast SEO free 29.1; private-page rules also work without it):

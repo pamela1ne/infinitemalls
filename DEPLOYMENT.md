@@ -94,6 +94,17 @@ not in the media library; keep that folder in backups and never share its addres
 emails in WooCommerce → Settings → Emails (titles changed), and confirm on WooCommerce → Status → System status that
 the server's "Max upload size" is at least 5 MB (if lower, larger photos are refused with a clear message).
 
+**Since core 0.30.0** migration **0018** sets Yoast's `enable_llms_txt` to on (old value recorded; skipped, not
+failed, if Yoast's options are missing). Yoast then writes `/llms.txt` as a file. Order:
+1. install core 0.30.0 first, then theme 0.9.0 (the theme's single-product template uses the core `supermall/key-facts`
+   block; with the old core the block is simply empty);
+2. check: PHP log and web 404/429/5xx (15 min); a product page shows "Key facts"; the owner (signed in) checks
+   `/robots.txt` (AI crawler group, only when the site is public) and `/llms.txt` (Shop listed, no cart/checkout/
+   account/dashboard);
+3. owner checks WordPress.com's "prevent third-party data sharing" setting is **off** (decision G1), otherwise it tells
+   AI crawlers to stay away.
+Rollback: re-upload core 0.29.0 and theme 0.8.0; to switch llms.txt off, Yoast → Settings → Site features → llms.txt.
+
 **Since core 0.29.0** no migration. Needs **Yoast SEO free 29.1** installed and active first (owner OK). Order:
 1. install and activate Yoast SEO from the WordPress.com plugin catalogue (slug `wordpress-seo`); skip Yoast's setup
    wizard (the settings that matter are enforced by supermall-core);
