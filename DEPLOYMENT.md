@@ -94,6 +94,36 @@ not in the media library; keep that folder in backups and never share its addres
 emails in WooCommerce → Settings → Emails (titles changed), and confirm on WooCommerce → Status → System status that
 the server's "Max upload size" is at least 5 MB (if lower, larger photos are refused with a clear message).
 
+**Since core 0.31.0** (Phase 8 step 2: cookie consent) no migration. Needs **WP Consent API 2.1.0** (free, WordPress.org
+`wp-consent-api`); Google Analytics for WooCommerce 2.5.1 (`woocommerce-google-analytics-integration`) is optional until
+you have a GA4 property. Each plugin install needs the owner's OK. Order:
+1. install and activate WP Consent API (nothing visible changes yet);
+2. install core 0.31.0. The banner appears at once because WooCommerce order attribution is on (it now waits for
+   "Analytics" consent; before, it ran for everyone). Jetpack Stats also waits for "Analytics" (Jetpack 16.5 reads
+   WP Consent API; its script from stats.wp.com is held back by supermall-core);
+3. check: PHP log and web 404/429/5xx (15 min); owner, signed in or in a private window: banner shown, "Reject"
+   closes it, "Cookie settings" at the bottom reopens it;
+4. GA4 (when the owner has a property): install Google Analytics for WooCommerce, then WooCommerce → Settings →
+   Integration → Google Analytics: paste the Measurement ID (`G-…`); leave the other boxes as they are
+   (supermall-core switches off "advertising features" whatever the box says). Record in `docs/settings-log.md`.
+Rollback: re-upload core 0.30.0. Without supermall-core's "opt-in" setting WP Consent API reports no consent manager,
+so order attribution, Jetpack Stats and (if installed) Google Analytics track **every visitor without asking**, as
+before 0.31.0. If you roll back, deactivate Google Analytics for WooCommerce until the banner is back.
+
+**GA4 property settings (owner, in Google Analytics → Admin, once):**
+- Data collection and modification → Data retention → **14 months**; Google signals → **off**.
+- **AI assistants channel:** Data display → Channel groups → Create new channel group (copy of the default) → Add new
+  channel "AI assistants", condition *Source* matches regex
+  `chatgpt\.com|chat\.openai\.com|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|claude\.ai|meta\.ai|you\.com`
+  → move it **above "Referral"** → Save. Reports → Acquisition → Traffic acquisition → choose the new channel group.
+- WooCommerce also shows each order's source in Orders (Origin column) for visitors who accepted Analytics, so AI
+  referrals are visible there without GA4.
+
+**Search Console and Bing Webmaster Tools (owner; probably only after launch, Coming Soon blocks verification):**
+Search Console → add property (URL prefix) → "HTML tag" → copy the code into Yoast → Settings → Site connections →
+Google; submit `sitemap_index.xml`. Bing Webmaster Tools → "Import from Google Search Console" (or the same Yoast
+field for Bing). Record in `docs/settings-log.md`.
+
 **Since core 0.30.0** migration **0018** sets Yoast's `enable_llms_txt` to on (old value recorded; skipped, not
 failed, if Yoast's options are missing). Yoast then writes `/llms.txt` as a file. Order:
 1. install core 0.30.0 first, then theme 0.9.0 (the theme's single-product template uses the core `supermall/key-facts`

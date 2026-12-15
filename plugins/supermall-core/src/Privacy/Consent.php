@@ -7,6 +7,7 @@
  * - Tracking scripts (Google tag, Google Ads, Meta, Microsoft Clarity…) are printed as inert `text/plain` and only
  *   started by assets/js/consent.js once their category is allowed. Without WP Consent API they never start.
  * - Both Google plugins default to "denied" only for visitors in Europe; here it is "denied" for everyone.
+ * - Jetpack Stats (16.5) already waits for "statistics" with WP Consent API; its script from stats.wp.com is held too.
  * - WooCommerce order attribution (first-party `sbjs_*` cookies: which site or link brought the visitor, saved with the
  *   order) waits for "statistics" here instead of WooCommerce's "marketing"; it never runs without WP Consent API.
  * - The banner only appears when something needs consent (order attribution on, a GA4 ID set, or an ads plugin).
@@ -35,6 +36,7 @@ final class Consent {
 		'googletagmanager.com/gtag/js?id=G-' => 'statistics',
 		'google-analytics.com/'              => 'statistics',
 		'clarity.ms/'                        => 'statistics',
+		'stats.wp.com/'                      => 'statistics',
 		'googletagmanager.com/'              => 'marketing',
 		'googleadservices.com/'              => 'marketing',
 		'doubleclick.net/'                   => 'marketing',
@@ -257,7 +259,7 @@ final class Consent {
 		}
 		$ga = get_option( 'woocommerce_google_analytics_settings' );
 		$ga = is_array( $ga ) && isset( $ga['ga_id'] ) && is_string( $ga['ga_id'] ) && 1 === preg_match( '/^G-[A-Z0-9]+$/i', trim( $ga['ga_id'] ) );
-		echo self::markup( self::site_categories(), $ga, (string) get_privacy_policy_url(), get_bloginfo( 'name' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in markup().
+		echo self::markup( self::site_categories(), $ga, wp_script_is( 'jetpack-stats', 'enqueued' ), (string) get_privacy_policy_url(), get_bloginfo( 'name' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in markup().
 	}
 
 	/**
@@ -265,18 +267,14 @@ final class Consent {
 	 *
 	 * @param string[] $categories Categories asked about.
 	 * @param bool     $ga         Google Analytics is set up (named in the Analytics text).
+	 * @param bool     $wpstats    WordPress.com (Jetpack) Stats runs (named in the Analytics text).
 	 * @param string   $privacy    Privacy Policy address ('' when not published).
 	 * @param string   $site       Store name.
 	 * @return string
 	 */
-	public static function markup( array $categories, bool $ga, string $privacy, string $site ): string {
+	public static function markup( array $categories, bool $ga, bool $wpstats, string $privacy, string $site ): string {
 		$labels = array(
-			'statistics' => array(
-				__( 'Analytics', 'supermall-core' ),
-				$ga
-					? __( 'Records which website or link brought you to the store (saved with your order) and lets Google Analytics count visits and purchases, so we can improve the store. Google Analytics does not get your name or contact details.', 'supermall-core' )
-					: __( 'Records which website or link brought you to the store, saved with your order, so we can see what works.', 'supermall-core' ),
-			),
+			'statistics' => array( __( 'Analytics', 'supermall-core' ), self::analytics_text( $ga, $wpstats ) ),
 			'marketing'  => array( __( 'Marketing', 'supermall-core' ), __( 'Lets advertising partners (Google, Meta) measure our ads and show you relevant ones.', 'supermall-core' ) ),
 		);
 		$text   = in_array( 'marketing', $categories, true )
@@ -302,6 +300,27 @@ final class Consent {
 		$html .= '</div></div>';
 		$html .= '<p class="sm-consent-link"><button type="button" data-sm-consent-open aria-controls="sm-consent">' . esc_html__( 'Cookie settings', 'supermall-core' ) . '</button></p>';
 		return $html;
+	}
+
+	/**
+	 * What the Analytics choice covers, naming only the services that run.
+	 *
+	 * @param bool $ga      Google Analytics is set up.
+	 * @param bool $wpstats WordPress.com Stats runs.
+	 * @return string
+	 */
+	public static function analytics_text( bool $ga, bool $wpstats ): string {
+		if ( $ga && $wpstats ) {
+			$who = __( 'Google Analytics and WordPress.com Stats', 'supermall-core' );
+		} elseif ( $ga ) {
+			$who = __( 'Google Analytics', 'supermall-core' );
+		} elseif ( $wpstats ) {
+			$who = __( 'WordPress.com Stats', 'supermall-core' );
+		} else {
+			return __( 'Records which website or link brought you to the store, saved with your order, so we can see what works.', 'supermall-core' );
+		}
+		/* translators: %s: analytics services, e.g. "Google Analytics" */
+		return sprintf( __( 'Records which website or link brought you to the store (saved with your order) and lets %s count visits and purchases, so we can improve the store. They do not get your name or contact details.', 'supermall-core' ), $who );
 	}
 
 	/**

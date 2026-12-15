@@ -71,7 +71,9 @@ Settings are applied as **versioned code migrations** in supermall-core (no SSH 
 | Two Factor (WordPress.org) | 2FA for supplier & staff accounts (admins use WordPress.com 2FA) | ✅ | ₱0 |
 | PDF Invoices & Packing Slips for WooCommerce (WP Overnight) | Packing slips; invoices once BIR format is confirmed | ✅ (verify Dokan sub-order support; else custom) | ₱0 |
 | Yoast SEO | Canonicals, Organization/Breadcrumb schema graph, sitemaps, OG, robots controls | ✅ | ₱0. **Replaces Jetpack SEO** (turned off to avoid duplicates). This changes the earlier plan. Phase 8 step 1: 29.1, with supermall-core `Seo` rules (private pages noindex and out of sitemaps, filter URLs noindex, no author pages or person data, description fallback, product share tags). Organization data appears once a logo is set in Yoast. Step 1b (core 0.30.0): AI crawler group in robots.txt, Yoast llms.txt (manual mode, public pages only), product brand and attributes in Product data, "Key facts" block |
-| Google for WooCommerce | GA4 e-commerce events, Merchant Center feed | ✅ | ₱0 |
+| Google for WooCommerce | Merchant Center feed (and Google Ads tags if ever used) | ✅ | ₱0. Phase 8 step 2 finding: it does **not** send GA4 shopping events; installed when the owner connects a Google account |
+| Google Analytics for WooCommerce | GA4 e-commerce events (view item, add to cart, checkout, purchase) | ✅ | ₱0. Official WooCommerce plugin, 2.5.1; installed once the owner has a GA4 Measurement ID |
+| WP Consent API | Shared consent switch read by WooCommerce (order attribution), Jetpack Stats and both Google plugins | ✅ | ₱0. 2.1.0. The banner itself is supermall-core `Privacy\Consent` (owner decision C1, 2026-12-15: Complianz dropped because it does nothing until a wp-admin wizard is completed) |
 | Meta for WooCommerce (Phase 8) | Pixel + catalogue | ✅ | ₱0 |
 | Nextend Social Login (Phase 5) | Google/Facebook login | ✅ | ₱0 (needs Google/Meta app credentials) |
 

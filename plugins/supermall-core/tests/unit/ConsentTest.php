@@ -29,6 +29,7 @@ final class ConsentTest extends TestCase {
 			'https://connect.facebook.net/en_US/fbevents.js'         => 'marketing',
 			'https://analytics.tiktok.com/i18n/pixel/events.js'      => 'marketing',
 			'https://bat.bing.com/bat.js'                            => 'marketing',
+			'https://stats.wp.com/e-202651.js'                       => 'statistics',
 			'HTTPS://WWW.GOOGLETAGMANAGER.COM/GTAG/JS?ID=G-ABC'      => 'statistics',
 		);
 		foreach ( $cases as $src => $cat ) {
@@ -79,6 +80,14 @@ final class ConsentTest extends TestCase {
 		$this->assertFalse( Consent::ga_settings( false ) );
 	}
 
+	public function test_analytics_text_names_only_what_runs(): void {
+		$this->assertStringContainsString( 'lets Google Analytics and WordPress.com Stats count', Consent::analytics_text( true, true ) );
+		$this->assertStringContainsString( 'lets WordPress.com Stats count', Consent::analytics_text( false, true ) );
+		$this->assertStringNotContainsString( 'Google', Consent::analytics_text( false, true ) );
+		$this->assertStringNotContainsString( 'Stats', Consent::analytics_text( true, false ) );
+		$this->assertStringNotContainsString( 'count visits', Consent::analytics_text( false, false ) );
+	}
+
 	public function test_categories_from_what_is_active(): void {
 		$this->assertSame( array(), Consent::categories( '', false, false ) );
 		$this->assertSame( array( 'statistics' ), Consent::categories( '', true, false ) );
@@ -91,11 +100,12 @@ final class ConsentTest extends TestCase {
 	}
 
 	public function test_banner_markup(): void {
-		$html = Consent::markup( array( 'statistics' ), true, 'https://shop.test/privacy-policy/', 'Shop <b>' );
+		$html = Consent::markup( array( 'statistics' ), true, false, 'https://shop.test/privacy-policy/', 'Shop <b>' );
 		$this->assertStringContainsString( 'hidden data-sm-consent-banner data-categories="statistics"', $html );
 		$this->assertStringContainsString( 'Cookies on Shop &lt;b&gt;', $html );
 		$this->assertStringContainsString( 'href="https://shop.test/privacy-policy/"', $html );
-		$this->assertStringContainsString( 'Google Analytics does not get your name', $html );
+		$this->assertStringContainsString( 'lets Google Analytics count visits', $html );
+		$this->assertStringContainsString( 'They do not get your name', $html );
 		$this->assertStringContainsString( 'data-sm-cat="statistics"', $html );
 		$this->assertStringNotContainsString( 'data-sm-cat="marketing"', $html );
 		$this->assertStringNotContainsString( 'marketing cookies', $html );
@@ -106,11 +116,11 @@ final class ConsentTest extends TestCase {
 		$this->assertStringContainsString( 'data-sm-consent-open', $html );
 		$this->assertSame( 0, preg_match( '/type="checkbox" data-sm-cat="[a-z]+" checked/', $html ), 'optional boxes start unticked' );
 
-		$no_privacy = Consent::markup( array( 'statistics' ), false, '', 'Shop' );
+		$no_privacy = Consent::markup( array( 'statistics' ), false, false, '', 'Shop' );
 		$this->assertStringNotContainsString( 'Privacy Policy</a>', $no_privacy );
 		$this->assertStringNotContainsString( 'Google Analytics', $no_privacy );
 
-		$both = Consent::markup( array( 'statistics', 'marketing' ), true, '', 'Shop' );
+		$both = Consent::markup( array( 'statistics', 'marketing' ), true, false, '', 'Shop' );
 		$this->assertStringContainsString( 'data-sm-cat="marketing"', $both );
 		$this->assertStringContainsString( 'analytics and marketing cookies', $both );
 	}

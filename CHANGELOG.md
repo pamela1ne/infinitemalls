@@ -2,6 +2,25 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-15: Phase 8 step 2 (cookie consent and analytics), core 0.31.0 (local; not live)
+### Added
+- `Privacy\Consent` with WP Consent API 2.1.0 (owner decisions M2, C1 supermall-core banner, C2 nothing before
+  "Accept"):
+  - banner with Reject / Accept / Settings (equal buttons), "Cookie settings" at the bottom of every page, keyboard and
+    phone friendly; shown only when something needs consent; choices kept 180 days; opt-in for everyone;
+  - tracker scripts (Google tag, Google Ads, Meta, Microsoft Clarity, TikTok, LinkedIn, Bing, WordPress.com Stats) are
+    printed inert and started only after their category is allowed; without WP Consent API they never start;
+  - Google consent defaults "denied" for every visitor (both Google plugins limit it to Europe by default);
+  - Google Analytics for WooCommerce: advertising features always off;
+  - WooCommerce order attribution (`sbjs_*` cookies) waits for "Analytics" instead of "marketing", and is off
+    without WP Consent API;
+  - withdrawing consent deletes the tracking cookies and reloads the page without the trackers.
+- Local stack: WP Consent API 2.1.0 and Google Analytics for WooCommerce 2.5.1 (read-only mounts); seed
+  `docker/seed/consent-setup.php` (fake ID `G-TEST000000`).
+- Drafts for owner approval: `docs/content/cookie-banner-and-privacy-drafts.md` (banner text, Privacy Policy section).
+### Added (tests)
+- `tests/e2e/consent.js` (10 checks, every request leaving localhost blocked and recorded); PHPUnit `ConsentTest`.
+
 ## 2026-12-15: Phase 8 step 1b (AEO and GEO), core 0.30.0 and theme 0.9.0 (live 2026-12-15)
 ### Added
 - `Seo\AiVisibility`: robots.txt gets one group naming the AI search, answer and training crawlers (OAI-SearchBot,
