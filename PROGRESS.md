@@ -14,7 +14,7 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 - **Phase 5** Cart, checkout, payments, accounts: `OPEN, waiting on owner` (delivery fees, PayMongo account, customer-service email, legal pages); everything else done and live
 - **Phase 6** Supplier dashboards: `DONE`, approved by owner 2026-12-12 ("yes"); steps 0–7 live (core 0.15.0–0.22.0)
 - **Phase 7** Orders, fulfilment, logistics, settlements: `DONE`, approved by owner 2026-12-15 ("yes"); steps 0–6 live (core 0.23.0–0.28.1). Carried over (owner): courier business account before COD, withholding rate, real supplier list
-- **Phase 8** Marketing, AI support, SEO, analytics: `IN PROGRESS`, plan approved 2026-12-15 ("yes", M1–M6 as recommended); step 0 done 2026-12-15; step 1 (SEO foundation) live 2026-12-15 (Yoast SEO 29.1 + core 0.29.0); live page output check pending: preview links not on Premium, so the owner checks it signed in; step 1b (AEO/GEO) live 2026-12-15 (core 0.30.0 + theme 0.9.0); owner to check Key facts, /llms.txt and WordPress.com's data-sharing setting signed in
+- **Phase 8** Marketing, AI support, SEO, analytics: `IN PROGRESS`, plan approved 2026-12-15 ("yes", M1–M6 as recommended); step 0 done 2026-12-15; step 1 (SEO foundation) live 2026-12-15 (Yoast SEO 29.1 + core 0.29.0); live page output check pending: preview links not on Premium, so the owner checks it signed in; step 1b (AEO/GEO) live 2026-12-15 (core 0.30.0 + theme 0.9.0); owner to check Key facts, /llms.txt and WordPress.com's data-sharing setting signed in; step 2 (consent and analytics) plan proposed 2026-12-15, waiting for approval (C1–C3)
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
 - **Theme:** Supermall 0.8.0 (custom block theme) · **Plugin:** supermall-core 0.29.0 live 2026-12-15 (migrations 0001–0017)
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
@@ -270,6 +270,75 @@ Built as planned, with these differences found while testing:
 - **Privacy probe** updated: Yoast redirects the WordPress sitemap URLs to its own; the probe follows local redirects
   and also reads Yoast's sitemaps.
 Tests: see TESTING (PHPUnit 289/1453, SEO 11/11, full regression green). Deploy steps: DEPLOYMENT "Since core 0.29.0".
+
+### Phase 8 step 2 plan: consent and analytics (proposed 2026-12-15, waiting for owner approval)
+**Goal:** know how visitors find and use the store (including visits from AI assistants) without tracking anyone who
+has not said yes (M2, Data Privacy Act).
+
+**Found (plugin source read 2026-12-15):**
+- GA4 shopping events (view item, add to cart, checkout, purchase) come from the free official **Google Analytics for
+  WooCommerce** 2.5.1 (`woocommerce-google-analytics-integration`). **Google for WooCommerce** 3.13.0 carries only Google
+  Ads tags and the Merchant Center product feed.
+- Both plugins set "denied until consent" **only for visitors in Europe** (a region list). Visitors in the Philippines
+  would be tracked without being asked. Both have a filter to change it (`woocommerce_ga_gtag_consent_modes`,
+  `woocommerce_gla_gtag_consent`); supermall-core will set "denied" for everyone.
+- Both work with **WP Consent API** 2.1.0 (the shared consent switch for plugins). **Complianz** 7.5.9 free has a
+  cookie banner, blocks scripts before consent, supports Google Consent Mode v2 and WP Consent API, with no limit on
+  consent records. All activated cleanly on the local copy in step 0.
+- Search Console, Merchant Center and Bing need Google/Bing to reach the site. While "Coming Soon" (and without a
+  custom domain for DNS checks) they can be prepared but probably not verified until launch.
+
+**Scope:**
+1. **Cookie banner** (decision C1): necessary / statistics / marketing; "Accept", "Reject" and "Settings" equally easy;
+   a "Cookie settings" link in the footer to change the choice later; works on phones and with the keyboard. The text
+   needs your approval (G3); the Privacy Policy draft gets an analytics section (legal pages, lawyer).
+2. **Consent first, everywhere** (M2, decision C2): supermall-core sets "denied" for every region in both Google
+   plugins; nothing from Google loads before "Accept" (C2 basic). Choices kept for 6 months.
+3. **GA4 e-commerce:** Google Analytics for WooCommerce with your GA4 Measurement ID (`G-…`, not a secret; you create
+   the free GA4 property and paste the ID in WooCommerce → Settings → Integration, or give it to me). Events: view item,
+   add to cart, checkout, purchase (order total, PHP). Never sent: name, email, phone, address, user ID, supplier, cost.
+4. **AI assistant visits:** step-by-step instructions (in DEPLOYMENT.md) for a GA4 channel "AI assistants"
+   (chatgpt.com, perplexity.ai, gemini.google.com, copilot.microsoft.com, claude.ai…), done once in GA4's admin
+   by you; Claude has no access to your GA4.
+5. **Search engines:** Search Console and Bing Webmaster verification codes go in Yoast → Settings → Site connections;
+   submit `sitemap_index.xml`; Bing can import from Search Console. Done at launch if Coming Soon blocks verification.
+6. **Merchant Center feed:** Google for WooCommerce installed when you are ready to connect your Google account (it needs
+   the WordPress.com connection and a reachable site). Before that I check what it would send (store as seller,
+   retail price, brand, no supplier, no cost) on the local copy where it can run without an account; otherwise
+   after connecting, in Merchant Center's product view. Google Shopping availability for the Philippines is checked in
+   your Merchant Center account.
+7. **Jetpack Stats** (already live with Jetpack): check whether it stores anything on the visitor's device; if it
+   does, put it behind "statistics" consent or turn it off (your OK).
+8. **Meta Pixel (M6):** the "marketing" consent category is ready; the Meta plugin is installed only when you start
+   ads (decision C3).
+
+**Owner decisions:**
+- **C1 Banner:** Complianz free + WP Consent API (recommended: free plugin before custom code, as CLAUDE.md asks;
+  maintained, blocks scripts, Consent Mode v2; settings recorded in `docs/settings-log.md`) · or a small banner
+  built into supermall-core (lighter, all in code, but we maintain it).
+- **C2 Before consent:** nothing from Google loads at all (recommended; matches "no tracking before Accept") · or
+  Google's "advanced" mode: Google's script loads and sends cookieless signals, so reports estimate people who said no.
+- **C3 Meta Pixel:** install the Meta plugin when you start ads (recommended; nothing to set up without your Meta
+  Business account) · or install now, switched off.
+
+**Needs from you:** a Google account and a free GA4 property (Measurement ID); approval of the banner text and the
+privacy-policy analytics section; later Search Console/Merchant Center (same Google account) and a Microsoft account
+for Bing; at deploy time an OK for each plugin install.
+
+**Tests:** new e2e `consent.js` on the local copy (Playwright records every outside request; Google is blocked and
+a fake ID `G-TEST` used): before any choice and after "Reject": no Google request and no `_ga` cookie; banner keyboard
+and phone checks; after "Accept": Google tag requested, consent "granted"; events view_item, add_to_cart,
+begin_checkout, purchase with value = order total to the centavo and currency PHP; event data has no customer details,
+supplier or cost; "Cookie settings" withdraws consent; checkout works with "Reject". PHPUnit for the consent
+filters. Speed: product page on a phone before/after (budget from the plan). Full regression.
+
+**Acceptance criteria:** no request to any Google or Meta address before "Accept" on any page; Reject = same as no
+choice; GA4 purchase value matches the order total; no customer details, supplier or cost in any tracking data;
+banner text approved by you; phone speed within budget; all suites green.
+
+**Risks:** Coming Soon blocks Google/Bing verification until launch · consent-first means fewer visits counted (the
+price of not tracking people who said no) · banner wording is legal text (lawyer review recommended with the legal
+pages) · Complianz upsell notices in wp-admin (cosmetic).
 
 ### Phase 8 step 1b result (2026-12-15; live 2026-12-15, owner "yes", backup confirmed)
 Built and tested on the local copy: core **0.30.0** (`supermall-core-0.30.0.zip` sha256 cad49aa6…025f) and theme
@@ -897,6 +966,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 ## Session log
 - **2026-12-15:** Owner asked to optimise for AEO and GEO too: read-only checks done, step 1b plan proposed (G1–G3).
 - **2026-12-15:** Step 1b approved (G1 allow all, G2 llms.txt on, G3 drafts) and built locally: AI crawler group, llms.txt via migration 0018, product brand/properties, Key facts block (theme 0.9.0), text drafts. All tests green. Deployed live (owner "yes"): logs clean.
+- **2026-12-15:** Owner asked for the step 2 plan ("yes"): plugin source checked (Google plugins deny consent only in Europe by default; filters exist), plan proposed with C1–C3.
 - **2026-12-15:** Deployed Yoast SEO 29.1 and core 0.29.0 (owner "yes", backup confirmed): PHP log 0 entries, no 404/429/5xx (15 min). Live page output not yet read (Coming Soon).
 - **2026-12-15:** Phase 8 step 1 approved (owner "yes") and built locally: Seo module, Yoast in the local stack, seo e2e, import photo-name check; core 0.29.0 built, full regression green. Waiting for owner OK to install Yoast and core 0.29.0 on live.
 - **2026-12-15:** Phase 8 step 0 done (read-only on live; Yoast, MailPoet, Google for WooCommerce, WP Consent API, Complianz tried on the local copy and removed). Findings above; step 1 plan proposed.
