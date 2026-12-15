@@ -271,6 +271,58 @@ Built as planned, with these differences found while testing:
   and also reads Yoast's sitemaps.
 Tests: see TESTING (PHPUnit 289/1453, SEO 11/11, full regression green). Deploy steps: DEPLOYMENT "Since core 0.29.0".
 
+### Phase 8 step 1b plan: AEO and GEO (owner request 2026-12-15 "optimize for aeo and geo too"; proposed, waiting for owner OK)
+**Goal:** answer engines and AI search (Google AI Overviews and AI Mode, ChatGPT search, Perplexity, Gemini, Copilot)
+can read, trust and quote infinitemalls for product questions ("best layer feed for 50 hens", "where to buy B-MEG
+Integra in Mindanao, with COD"). **Honest limits:** none of these engines publishes rules or guarantees a mention;
+what is known to help is crawlable pages, clear facts on the page, matching structured data, a clear store identity,
+reviews, and being in Google's and Bing's indexes (ChatGPT search and Copilot use Bing). Nothing can be seen by any
+engine until launch (Coming Soon blocks all crawlers).
+
+**Found (2026-12-15):** product price and the attributes table are in the page HTML (no script needed: good for AI
+crawlers); WooCommerce's Product data has no **brand**, no **return policy** and no **shipping details**; live has
+**no tagline and no logo** (so no Organization data, no home description); Yoast 29.1 free can write an `llms.txt`
+(off by default); WordPress.com's "prevent third-party data sharing" setting (it tells AI crawlers to stay away) is
+not visible to Claude's tools.
+
+**Scope:**
+1. **AI crawler access** (decision G1): robots.txt rules per AI crawler (search/answer bots such as OAI-SearchBot,
+   ChatGPT-User, PerplexityBot, Claude-SearchBot; training bots such as GPTBot, Google-Extended, CCBot, ClaudeBot,
+   Applebot-Extended), set in code; private pages stay blocked for all. You check WordPress.com's data-sharing setting.
+2. **Richer product data** (read from the real settings, never typed in): brand; SKU and GTIN where set; attributes
+   (bag size, bird stage, feed form…) as product properties; return policy (7-day window from Phase 7, link to the
+   returns page); shipping details (Philippines, free over ₱1,500) **once your delivery fees are set** (Phase 5
+   item); reviews and rating (WooCommerce, when real reviews exist). Store stays the seller; no supplier.
+3. **Store identity:** Organization data with name, logo, description, customer-service contact, area served
+   (Philippines) and social profiles; needs your logo, tagline, service email and profiles.
+4. **Answer-ready content:** an FAQ page (delivery areas and times, fees, COD rules, payment methods, returns,
+   accounts) with FAQ structured data matching the visible text; a short "Key facts" list at the top of each product
+   (from its attributes: brand, size, stage, form, price per kg where useful); a 2–3 sentence intro and 3–5 questions
+   per main category. Decision G3 on who writes.
+5. **`llms.txt`** via Yoast free (decision G2): a short map of the store (what it sells, categories, FAQ, policies)
+   for AI tools; checked for private pages and suppliers.
+6. **Measurement (with step 2):** AI referrals (chatgpt.com, perplexity.ai, gemini.google.com, copilot) as their own
+   channel in GA4; Bing Webmaster Tools with the sitemap (needs your Microsoft account; free).
+7. **Tests:** `seo.js` extended: brand, properties, return policy and shipping match the settings; FAQ data matches
+   the visible page; robots.txt bot rules per G1; llms.txt and every new output in the supplier-leak scan; full
+   regression.
+
+**Owner decisions:**
+- **G1 AI crawlers:** allow all, both answer/search bots and training bots (recommended for a shop: product
+  information is public anyway and being known to AI models helps people find the store) · or allow answer/search
+  bots but block training bots · or block all (not recommended: no AI visibility).
+- **G2 llms.txt:** switch on Yoast's free llms.txt (recommended: free, small; but no major engine has confirmed it
+  uses it, so expect little) · or leave off.
+- **G3 FAQ and category texts:** I draft them only from rules you have already confirmed (delivery zones, COD cap
+  ₱5,000, free delivery over ₱1,500, 7-day returns, payment methods once live) and you approve every text before it
+  is published (recommended) · or you write them. Product facts only from supplier/manufacturer data, never invented.
+
+**Needs from you (when that part is built):** tagline and logo; customer-service email; delivery fees; returns
+policy text (legal pages); social profile links if any; Microsoft account for Bing (step 2).
+
+**Order:** after your OK, this runs as step 1b before step 2; parts waiting on your inputs are built and switched on
+when the input arrives. Deploys and every published text need your OK, as before.
+
 ## Phase 7 plan: Orders, fulfilment, logistics, settlements (approved 2026-12-12, owner "yes")
 **Starting point:** customers place one order; Dokan splits it into one sub-order per supplier (hidden from customers).
 Suppliers see their paid sub-orders and can only "Mark as delivered". Customers see no shipping progress. Refunds are
@@ -821,6 +873,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 ---
 
 ## Session log
+- **2026-12-15:** Owner asked to optimise for AEO and GEO too: read-only checks done, step 1b plan proposed (G1–G3).
 - **2026-12-15:** Deployed Yoast SEO 29.1 and core 0.29.0 (owner "yes", backup confirmed): PHP log 0 entries, no 404/429/5xx (15 min). Live page output not yet read (Coming Soon).
 - **2026-12-15:** Phase 8 step 1 approved (owner "yes") and built locally: Seo module, Yoast in the local stack, seo e2e, import photo-name check; core 0.29.0 built, full regression green. Waiting for owner OK to install Yoast and core 0.29.0 on live.
 - **2026-12-15:** Phase 8 step 0 done (read-only on live; Yoast, MailPoet, Google for WooCommerce, WP Consent API, Complianz tried on the local copy and removed). Findings above; step 1 plan proposed.
