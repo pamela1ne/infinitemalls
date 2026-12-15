@@ -2,7 +2,7 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
-## 2026-12-14: Phase 7 step 6 (isolation and regression tests), core 0.28.1 (local; not deployed)
+## 2026-12-14: Phase 7 step 6 (isolation and regression tests), core 0.28.1 (live 2026-12-15)
 ### Fixed
 - Returns on single-supplier orders (Dokan does not split them, so the order itself is the supplier's part): the
   supplier now gets the "return coming back" email, sees the Returns panel and photos, and can mark the item received.
