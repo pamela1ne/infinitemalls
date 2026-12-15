@@ -67,5 +67,6 @@ SM_CONSENT="$CONSENT" SM_WP="$WP" node "$ROOT/tests/e2e/consent.js"
 # consent. MailPoet sends to the local Mailpit catcher (docker compose service "mailpit").
 docker compose -f "$ROOT/docker/compose.yml" up -d mailpit >/dev/null 2>&1
 $WP plugin activate mailpoet >/dev/null
+$WP eval-file /seed/marketing-automations.php >/dev/null
 MARKETING="$($WP eval-file /seed/marketing-setup.php | tail -1)"
 SM_MARKETING="$MARKETING" SM_WP="$WP" node "$ROOT/tests/e2e/marketing.js"

@@ -1,4 +1,4 @@
-# Marketing email drafts (Phase 8 step 3), NOT APPROVED
+# Marketing email texts (Phase 8 step 3), APPROVED 2026-12-15 (owner "yes"); [OWNER] gaps still open
 
 Drafted 2026-12-15 for owner approval (G3). Nothing here is published or sent until approved.
 Every marketing email ends with MailPoet's footer: the store name, the address MailPoet requires
@@ -46,18 +46,18 @@ Sender: "infinitemalls" <[OWNER] address on your own domain, Phase 10>.
 One email per cart, never a second reminder. Guests are not tracked (no MailPoet cookies at the "partial" level).
 
 ## 5. Review request (day 8 after delivery, after the 7-day return window)
-**Subject:** How was your order [order number]?
+**Subject:** How was your recent order? (changed 2026-12-15: MailPoet has no order-number placeholder for these emails)
 > Hi [first name, or "there"],
 >
 > Your order arrived a week ago. Would you tell other customers what you think? It takes a minute
 > and helps them choose.
 >
-> [product name and picture for each item] [Write a review]
+> [Write a review] (opens the review page for the products in that order)
 >
 > Something not right? Reply to this email and we'll help.
 
-Sent only if the order is still "Completed" on day 8 (fully refunded or cancelled orders are skipped).
-**[OWNER R1, see PROGRESS]** an order with only *some* items returned is still "Completed" and would get this email.
+Not sent for orders that were cancelled or refunded, or that have any refund or any cancel/return request that was
+not refused (R1 b, enforced in supermall-core). One email per customer order, never one per supplier part.
 
 ## 6. Back in stock (WooCommerce built-in, not MailPoet)
 WooCommerce's own wording, in the store's email design: the customer asks on the product page, confirms by

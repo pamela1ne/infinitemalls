@@ -139,4 +139,26 @@ final class MailPoetRulesTest extends TestCase {
 		$this->assertFalse( MailPoetRules::cookie_tracking( true ), 'Without WP Consent API there is no consent.' );
 		$this->assertFalse( MailPoetRules::cookie_tracking( false ) );
 	}
+
+	public function test_order_emails_skip_supplier_parts_refunds_and_requests(): void {
+		$this->assertSame( '', MailPoetRules::order_skip_reason( 0, 'completed', 0, array() ) );
+		$this->assertSame( 'supplier part of an order', MailPoetRules::order_skip_reason( 41, 'completed', 0, array() ) );
+		foreach ( array( 'cancelled', 'failed', 'refunded', 'pending' ) as $status ) {
+			$this->assertNotSame( '', MailPoetRules::order_skip_reason( 0, $status, 0, array() ), $status );
+		}
+		$this->assertSame( 'order has a refund', MailPoetRules::order_skip_reason( 0, 'completed', 1, array() ) );
+		$this->assertSame(
+			'order has a return request',
+			MailPoetRules::order_skip_reason( 0, 'completed', 0, array( array( 'type' => 'return', 'status' => 'requested' ) ) )
+		);
+		$this->assertSame(
+			'order has a cancel request',
+			MailPoetRules::order_skip_reason( 0, 'processing', 0, array( array( 'type' => 'cancel', 'status' => 'approved' ) ) )
+		);
+		$this->assertSame(
+			'',
+			MailPoetRules::order_skip_reason( 0, 'completed', 0, array( array( 'type' => 'return', 'status' => 'refused' ) ) ),
+			'A refused request leaves the order as it was.'
+		);
+	}
 }

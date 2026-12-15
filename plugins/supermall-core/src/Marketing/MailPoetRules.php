@@ -15,6 +15,9 @@
  *   "Delay" step in between (it calls those transactional). Saving such an automation as active is refused here.
  * - MailPoet's site cookies (only at tracking level "full") also need "Analytics" consent (WP Consent API).
  * - Supplier roles are removed from every MailPoet permission (by default only administrators and editors have any).
+ * - An automation email about an order is not sent for a supplier part of the order (Dokan sub-order; MailPoet's
+ *   order triggers would otherwise fire once per supplier), nor when the order was cancelled, failed or refunded, or has
+ *   any refund or cancel/return request that was not refused (owner decision R1 b). The step then fails and is logged.
  * - WooCommerce back-in-stock sign-ups always need the confirmation click.
  *
  * @package Supermall
@@ -23,6 +26,9 @@
 declare( strict_types=1 );
 
 namespace Supermall\Marketing;
+
+use Supermall\Orders\CancelRequests;
+use Supermall\Orders\RequestRules;
 
 /**
  * Hooks into MailPoet's public filters and actions; does nothing when MailPoet is not active.
@@ -92,6 +98,7 @@ final class MailPoetRules {
 		add_action( 'add_user_role', array( self::class, 'on_user_changed' ), 20 );
 		add_action( 'profile_update', array( self::class, 'on_user_changed' ), 20 );
 		add_action( 'mailpoet/automation/before_save', array( self::class, 'check_automation' ), 20 );
+		add_filter( 'mailpoet_automation_send_email_action_meta', array( self::class, 'check_order_email' ), 20, 2 );
 		add_action( 'admin_init', array( self::class, 'schedule' ) );
 		add_action( self::RECONCILE_HOOK, array( self::class, 'reconcile' ) );
 		add_filter( 'option_woocommerce_customer_stock_notifications_require_double_opt_in', array( self::class, 'yes' ) );
@@ -278,6 +285,60 @@ final class MailPoetRules {
 			throw \MailPoet\Automation\Engine\Exceptions::automationStructureNotValid( $message, self::RULE_ID ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- MailPoet returns it as JSON.
 		}
 		throw new \UnexpectedValueException( esc_html( $message ) );
+	}
+
+	/**
+	 * Stops an automation email about an order that should not get one (runs just before MailPoet queues the email).
+	 *
+	 * @param mixed $meta Email meta MailPoet built.
+	 * @param mixed $args MailPoet StepRunArgs.
+	 * @return mixed
+	 * @throws \RuntimeException When the order must not get the email (MailPoet marks the run failed and logs it).
+	 */
+	public static function check_order_email( $meta, $args ) {
+		$class = '\\MailPoet\\Automation\\Integrations\\WooCommerce\\Payloads\\OrderPayload';
+		if ( ! is_object( $args ) || ! method_exists( $args, 'getSinglePayloadByClass' ) || ! class_exists( $class ) ) {
+			return $meta;
+		}
+		try {
+			$order = $args->getSinglePayloadByClass( $class )->getOrder();
+		} catch ( \Throwable $e ) {
+			return $meta; // Not about an order.
+		}
+		if ( ! $order instanceof \WC_Order ) {
+			return $meta;
+		}
+		$reason = self::order_skip_reason( (int) $order->get_parent_id(), (string) $order->get_status(), count( $order->get_refunds() ), CancelRequests::requests( $order ) );
+		if ( '' !== $reason ) {
+			throw new \RuntimeException( esc_html( 'Supermall: no marketing email for order ' . $order->get_id() . ': ' . $reason ) );
+		}
+		return $meta;
+	}
+
+	/**
+	 * Why an order must not get an automation email ('' when it may).
+	 *
+	 * @param int                            $parent_id Parent order ID (non-zero for a supplier part).
+	 * @param string                         $status    Order status without "wc-".
+	 * @param int                            $refunds   Number of refunds.
+	 * @param array<int,array<string,mixed>> $requests  Cancel/return requests (CancelRequests::requests()).
+	 */
+	public static function order_skip_reason( int $parent_id, string $status, int $refunds, array $requests ): string {
+		if ( $parent_id > 0 ) {
+			return 'supplier part of an order';
+		}
+		if ( in_array( $status, array( 'cancelled', 'failed', 'refunded', 'pending', 'checkout-draft' ), true ) ) {
+			return 'order ' . $status;
+		}
+		if ( $refunds > 0 ) {
+			return 'order has a refund';
+		}
+		foreach ( $requests as $request ) {
+			if ( RequestRules::REFUSED !== ( $request['status'] ?? '' ) ) {
+				return 'order has a ' . ( 'return' === ( $request['type'] ?? '' ) ? 'return' : 'cancel' ) . ' request';
+			}
+		}
+		return '';
 	}
 
 	/**

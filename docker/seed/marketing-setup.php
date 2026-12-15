@@ -60,6 +60,8 @@ echo wp_json_encode(
 		'drift'              => $drift,
 		'product'            => $product->ID,
 		'url'                => get_permalink( $product ),
+		'product_name'       => get_the_title( $product ),
+		'url2'               => get_permalink( get_page_by_path( '20000mah-power-bank', OBJECT, 'product' ) ),
 		'optin'              => $s->get( 'woocommerce.optin_on_checkout.message' ),
 		'list_id'            => $list,
 		'active_automations' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}mailpoet_automations WHERE status = 'active'" ),

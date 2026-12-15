@@ -72,11 +72,13 @@ async function go( p, path ) {
 	await p.goto( BASE + path, { waitUntil: 'load', timeout: 60000 } );
 	await p.waitForTimeout( 800 );
 }
-async function guestOrder( b, email, optIn ) {
+async function guestOrder( b, email, optIn, urls = [ CFG.url ] ) {
 	const { ctx, p } = await visitor( b );
-	await go( p, new URL( CFG.url ).pathname );
-	await p.click( '.single_add_to_cart_button' );
-	await p.waitForTimeout( 1500 );
+	for ( const url of urls ) {
+		await go( p, new URL( url ).pathname );
+		await p.click( '.single_add_to_cart_button' );
+		await p.waitForTimeout( 1500 );
+	}
 	await go( p, '/checkout/' );
 	await p.waitForSelector( '#email', { timeout: 30000 } );
 	await p.fill( '#email', email );
@@ -98,8 +100,26 @@ async function guestOrder( b, email, optIn ) {
 	await p.waitForTimeout( 800 );
 	await p.click( '.wc-block-components-checkout-place-order-button' );
 	await p.waitForURL( /order-received/, { timeout: 60000 } );
+	const order = parseInt( p.url().match( /order-received\/(\d+)/ )[ 1 ], 10 );
+	await ctx.close();
+	return order;
+}
+/** Runs MailPoet's due background work now (delays skipped), local only. */
+const tick = () => wp( 'eval-file /seed/mailpoet-tick.php' );
+const subjects = async ( email ) => ( await mailsTo( email ) ).map( ( m ) => m.subject );
+const count = ( list, subject ) => list.filter( ( s ) => s === subject ).length;
+const WELCOME = 'Welcome to infinitemalls';
+const CART = 'Still thinking it over?';
+const REVIEW = 'How was your recent order?';
+async function confirmFrom( b, email ) {
+	const mail = ( await mailsTo( email ) ).find( ( m ) => /action=confirm/.test( m.html ) );
+	assert( mail, 'no confirmation email for ' + email );
+	const link = mail.html.match( /href="([^"]*mailpoet_router[^"]*action=confirm[^"]*)"/ )[ 1 ].replace( /&amp;/g, '&' );
+	const { ctx, p } = await visitor( b );
+	await p.goto( link, { waitUntil: 'load' } );
 	await ctx.close();
 }
+const people = {};
 async function register( b, email, optIn ) {
 	const { ctx, p } = await visitor( b );
 	await go( p, '/my-account/' );
@@ -130,7 +150,8 @@ async function register( b, email, optIn ) {
 
 	await check( 'guest checkout without ticking: box unticked, not subscribed, no email from MailPoet', async () => {
 		const email = `mk-no-${ RUN }@example.test`;
-		await guestOrder( b, email, false );
+		people.guestNo = email;
+		people.guestNoOrder = await guestOrder( b, email, false );
 		await settle();
 		const s = subscriber( email );
 		assert( ! s || s.status === 'unsubscribed', 'status ' + JSON.stringify( s ) );
@@ -139,7 +160,8 @@ async function register( b, email, optIn ) {
 
 	await check( 'guest checkout with the box ticked: one confirmation email (no supplier data); the link confirms; date and IP kept', async () => {
 		const email = `mk-yes-${ RUN }@example.test`;
-		await guestOrder( b, email, true );
+		people.guestYes = email;
+		people.guestYesOrder = await guestOrder( b, email, true );
 		await settle();
 		let s = subscriber( email );
 		assert.strictEqual( s && s.status, 'unconfirmed', 'status ' + JSON.stringify( s ) );
@@ -159,6 +181,8 @@ async function register( b, email, optIn ) {
 	await check( 'registration: box unticked; without ticking no MailPoet email and unsubscribed; ticking sends one confirmation email', async () => {
 		const no = `mk-reg-no-${ RUN }@example.test`;
 		const yes = `mk-reg-yes-${ RUN }@example.test`;
+		people.regNo = no;
+		people.regYes = yes;
 		await register( b, no, false );
 		await register( b, yes, true );
 		await settle();
@@ -168,6 +192,96 @@ async function register( b, email, optIn ) {
 		const sYes = subscriber( yes );
 		assert.strictEqual( sYes && sYes.status, 'unconfirmed', 'ticked: ' + JSON.stringify( sYes ) );
 		assert.strictEqual( ( await mailsTo( yes ) ).filter( ( m ) => /confirm/i.test( m.subject + m.text ) ).length, 1 );
+	} );
+
+	await check( 'welcome: one email after the confirmation click (not before its delay), with a working unsubscribe link; nobody else gets it', async () => {
+		assert( people.guestYes && people.guestNo && people.regYes, 'earlier checks did not run' );
+		assert.strictEqual( count( await subjects( people.guestYes ), WELCOME ), 0, 'welcome sent before its 10-minute delay' );
+		tick();
+		await settle();
+		const mails = ( await mailsTo( people.guestYes ) ).filter( ( m ) => m.subject === WELCOME );
+		assert.strictEqual( mails.length, 1, 'welcome emails: ' + mails.length );
+		noLeaks( mails[ 0 ] );
+		assert.match( mails[ 0 ].html, /action=unsubscribe|action=confirm_unsubscribe/, 'no unsubscribe link' );
+		for ( const email of [ people.guestNo, people.regNo, people.regYes, CFG.supplier_email, 'admin@example.invalid' ] ) {
+			assert.strictEqual( count( await subjects( email ), WELCOME ), 0, 'welcome sent to ' + email );
+		}
+		tick();
+		await settle( 1000 );
+		assert.strictEqual( count( await subjects( people.guestYes ), WELCOME ), 1, 'welcome sent twice' );
+	} );
+
+	await check( 'abandoned cart: one reminder (products, no supplier data) to a signed-in customer who confirmed; none to one who did not; never twice', async () => {
+		await confirmFrom( b, people.regYes );
+		tick();
+		assert.strictEqual( subscriber( people.regYes ).status, 'subscribed' );
+		for ( const email of [ people.regYes, people.regNo ] ) {
+			const cookies = JSON.parse( wpEval( `$u = get_user_by( "email", "${ sq( email ) }" ); $exp = time() + 3600; $t = WP_Session_Tokens::get_instance( $u->ID )->create( $exp ); echo wp_json_encode( array( array( "name" => AUTH_COOKIE, "value" => wp_generate_auth_cookie( $u->ID, $exp, "auth", $t ), "url" => home_url( "/" ) ), array( "name" => LOGGED_IN_COOKIE, "value" => wp_generate_auth_cookie( $u->ID, $exp, "logged_in", $t ), "url" => home_url( "/" ) ) ) );` ) );
+			const { ctx, p } = await visitor( b, cookies );
+			await go( p, new URL( CFG.url ).pathname );
+			await p.click( '.single_add_to_cart_button' );
+			await p.waitForTimeout( 1500 );
+			await go( p, '/cart/' );
+			await ctx.close();
+		}
+		// MailPoet treats a cart as left when its check (due 30 minutes after the last cart change) finds no newer
+		// activity. Move those checks two hours back, then run the queue.
+		const aged = wpEval( 'global $wpdb; echo (int) $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}mailpoet_scheduled_tasks SET created_at = created_at - INTERVAL 2 HOUR, scheduled_at = scheduled_at - INTERVAL 2 HOUR WHERE type = %s AND status = %s", \\MailPoet\\Cron\\Workers\\Automations\\AbandonedCartWorker::TASK_TYPE, "scheduled" ) );' );
+		assert.strictEqual( aged, '1', 'cart checks waiting (expected only the opted-in customer): ' + aged );
+		tick();
+		tick();
+		await settle();
+		const mails = ( await mailsTo( people.regYes ) ).filter( ( m ) => m.subject === CART );
+		assert.strictEqual( mails.length, 1, 'cart reminders to the confirmed customer: ' + mails.length + ' (all: ' + ( await subjects( people.regYes ) ).join( ' / ' ) + ')' );
+		noLeaks( mails[ 0 ] );
+		assert( mails[ 0 ].html.includes( CFG.product_name ), 'product not in the reminder' );
+		assert.strictEqual( count( await subjects( people.regNo ), CART ), 0, 'reminder to a customer who did not opt in' );
+		tick();
+		await settle( 1000 );
+		assert.strictEqual( count( await subjects( people.regYes ), CART ), 1, 'second reminder sent' );
+	} );
+
+	await check( 'review request: one per order after delivery (two-supplier order: one, not one per supplier); none after a refund or a return request, none without opt-in', async () => {
+		const two = await guestOrder( b, people.guestYes, false, [ CFG.url, CFG.url2 ] );
+		const refunded = await guestOrder( b, people.guestYes, false );
+		const returned = await guestOrder( b, people.guestYes, false );
+		const complete = ( id ) => wpEval( `$o = wc_get_order( ${ id } ); foreach ( function_exists( "dokan" ) ? (array) dokan()->order->get_child_orders( ${ id } ) : array() as $c ) { $c = wc_get_order( $c->get_id() ); $c->update_status( "completed" ); } $o = wc_get_order( ${ id } ); if ( "completed" !== $o->get_status() ) { $o->update_status( "completed" ); } echo wc_get_order( ${ id } )->get_status();` );
+		for ( const id of [ people.guestYesOrder, people.guestNoOrder, two, refunded, returned ] ) {
+			assert.strictEqual( complete( id ), 'completed', 'order ' + id + ' not completed' );
+		}
+		wpEval( `wc_create_refund( array( "order_id" => ${ refunded }, "amount" => 1, "reason" => "test" ) ); echo "ok";` );
+		wpEval( `$o = wc_get_order( ${ returned } ); $i = array_key_first( $o->get_items() ); $o->update_meta_data( "_supermall_requests", array( array( "id" => "t1", "type" => "return", "status" => "requested", "items" => array( $i => 1 ), "reason" => "damaged", "created" => time() ) ) ); $o->save(); echo "ok";` );
+		assert.strictEqual( count( await subjects( people.guestYes ), REVIEW ), 0, 'review request before the 8-day delay' );
+		tick();
+		tick();
+		await settle();
+		const mails = ( await mailsTo( people.guestYes ) ).filter( ( m ) => m.subject === REVIEW );
+		assert.strictEqual( mails.length, 2, 'review requests: ' + mails.length + ' (expected: first order + two-supplier order)' );
+		for ( const m of mails ) {
+			noLeaks( m );
+			assert.match( m.html, /review/i );
+		}
+		assert.strictEqual( count( await subjects( people.guestNo ), REVIEW ), 0, 'review request without opt-in' );
+		const failed = JSON.parse( wpEval( 'global $wpdb; echo wp_json_encode( $wpdb->get_col( "SELECT DISTINCT error FROM {$wpdb->prefix}mailpoet_automation_run_logs WHERE status = \"failed\" AND error LIKE \"%Supermall: no marketing email%\"" ) );' ) );
+		const reasons = failed.join( ' ' );
+		for ( const why of [ 'supplier part of an order', 'order has a refund', 'order has a return request' ] ) {
+			assert( reasons.includes( why ), 'not skipped for: ' + why + ' (logged: ' + reasons.slice( 0, 300 ) + ')' );
+		}
+	} );
+
+	await check( 'unsubscribe link works in one visit: status unsubscribed, no more marketing', async () => {
+		const mail = ( await mailsTo( people.guestYes ) ).find( ( m ) => m.subject === WELCOME );
+		const link = ( mail.html.match( /href="([^"]*action=(?:confirm_)?unsubscribe[^"]*)"/ ) || [] )[ 1 ];
+		assert( link, 'no unsubscribe link' );
+		const { ctx, p } = await visitor( b );
+		await p.goto( link.replace( /&amp;/g, '&' ), { waitUntil: 'load' } );
+		const confirm = p.locator( 'a[href*="action=unsubscribe"], button:has-text("Unsubscribe"), input[type=submit][value*="nsubscribe"]' );
+		if ( subscriber( people.guestYes ).status !== 'unsubscribed' && await confirm.count() ) {
+			await confirm.first().click();
+			await p.waitForLoadState( 'load' );
+		}
+		await ctx.close();
+		assert.strictEqual( subscriber( people.guestYes ).status, 'unsubscribed' );
 	} );
 
 	await check( 'an account made by an admin (customer or supplier) gets no MailPoet email and is unsubscribed', async () => {
