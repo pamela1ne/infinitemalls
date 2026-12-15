@@ -271,7 +271,16 @@ Built as planned, with these differences found while testing:
   and also reads Yoast's sitemaps.
 Tests: see TESTING (PHPUnit 289/1453, SEO 11/11, full regression green). Deploy steps: DEPLOYMENT "Since core 0.29.0".
 
-### Phase 8 step 2 plan: consent and analytics (proposed 2026-12-15, waiting for owner approval)
+### Phase 8 step 2 plan: consent and analytics (approved 2026-12-15, owner "go": C1 Complianz, C2 nothing from Google before Accept, C3 Meta plugin at ad start)
+**Build finding (2026-12-15, local) that reopens C1:** with Google Analytics for WooCommerce active and a test ID, the
+Google tag loads on every page for Philippine visitors with no question asked (confirmed). Complianz 7.5.9 free, once
+active, does **nothing** until its wp-admin setup wizard is completed (`cmplz_wizard_completed_once`): no banner, no
+blocking. Making it repeatable means either you click through a long wizard on live (it also creates a Cookie Policy
+page, i.e. published legal text) or code writes Complianz's internal settings option, which is not a documented API and
+can change with any update. The Philippines is not one of its regions (EU rules would be chosen). Its own GA
+integration targets old Universal Analytics code; GA4 blocking depends on wizard answers. Owner asked to choose again
+(C1 Complianz with the wizard · or the small supermall-core banner with WP Consent API).
+
 **Goal:** know how visitors find and use the store (including visits from AI assistants) without tracking anyone who
 has not said yes (M2, Data Privacy Act).
 
