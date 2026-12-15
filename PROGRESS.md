@@ -14,7 +14,7 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 - **Phase 5** Cart, checkout, payments, accounts: `OPEN, waiting on owner` (delivery fees, PayMongo account, customer-service email, legal pages); everything else done and live
 - **Phase 6** Supplier dashboards: `DONE`, approved by owner 2026-12-12 ("yes"); steps 0–7 live (core 0.15.0–0.22.0)
 - **Phase 7** Orders, fulfilment, logistics, settlements: `DONE`, approved by owner 2026-12-15 ("yes"); steps 0–6 live (core 0.23.0–0.28.1). Carried over (owner): courier business account before COD, withholding rate, real supplier list
-- **Phase 8** Marketing, AI support, SEO, analytics: `IN PROGRESS`, plan approved 2026-12-15 ("yes", M1–M6 as recommended); step 0 done 2026-12-15; step 1 (SEO foundation) live 2026-12-15 (Yoast SEO 29.1 + core 0.29.0); live page output check pending: preview links not on Premium, so the owner checks it signed in; step 1b (AEO/GEO) live 2026-12-15 (core 0.30.0 + theme 0.9.0); owner to check Key facts, /llms.txt and WordPress.com's data-sharing setting signed in; step 2 (consent and analytics) plan proposed 2026-12-15, waiting for approval (C1–C3)
+- **Phase 8** Marketing, AI support, SEO, analytics: `IN PROGRESS`, plan approved 2026-12-15 ("yes", M1–M6 as recommended); step 0 done 2026-12-15; step 1 (SEO foundation) live 2026-12-15 (Yoast SEO 29.1 + core 0.29.0); live page output check pending: preview links not on Premium, so the owner checks it signed in; step 1b (AEO/GEO) live 2026-12-15 (core 0.30.0 + theme 0.9.0); owner to check Key facts, /llms.txt and WordPress.com's data-sharing setting signed in; step 2 (consent and analytics) built and tested locally 2026-12-15 (core 0.31.0 + WP Consent API), waiting for the owner's deploy OK
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
 - **Theme:** Supermall 0.8.0 (custom block theme) · **Plugin:** supermall-core 0.29.0 live 2026-12-15 (migrations 0001–0017)
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
@@ -270,6 +270,27 @@ Built as planned, with these differences found while testing:
 - **Privacy probe** updated: Yoast redirects the WordPress sitemap URLs to its own; the probe follows local redirects
   and also reads Yoast's sitemaps.
 Tests: see TESTING (PHPUnit 289/1453, SEO 11/11, full regression green). Deploy steps: DEPLOYMENT "Since core 0.29.0".
+
+### Phase 8 step 2 result (2026-12-15, local; not live)
+Built and tested on the local copy: core **0.31.0** (`supermall-core-0.31.0.zip` sha256 0a18b699…bc3b). No theme change.
+- **C1 re-decided (owner "yes"):** banner built into supermall-core (`Privacy\Consent`) with **WP Consent API 2.1.0**;
+  Complianz dropped (does nothing until its wp-admin wizard is completed).
+- **Consent first everywhere:** tracker scripts held back until their category is allowed (Google tag, Google Ads,
+  Meta, Clarity, TikTok, LinkedIn, Bing, WordPress.com Stats); Google consent "denied" for every visitor (both Google
+  plugins limit it to Europe by default); GA advertising features always off.
+- **Found and fixed:** WooCommerce **order attribution** (`sbjs_*` cookies, the order's source) runs for every visitor
+  today, which most likely includes live. It now waits for "Analytics" consent and is off without WP Consent API.
+  **Jetpack Stats** (live) also waits for "Analytics" (Jetpack 16.5 reads WP Consent API; supermall-core also holds
+  its script).
+- **GA4:** Google Analytics for WooCommerce sends view item, add to cart, checkout and purchase (amount = order total,
+  PHP); no customer details, supplier or cost (tested). Installed on live once you have a Measurement ID.
+- **AI assistant visits:** GA4 channel steps in DEPLOYMENT.md; WooCommerce's order "Origin" also shows them for
+  visitors who accept.
+- **Not done in this step (needs your accounts, or launch):** Search Console and Bing (steps in DEPLOYMENT.md,
+  probably after launch), Merchant Center feed (Google for WooCommerce, when you connect Google), Meta (C3: at ad start).
+- **Texts for your approval:** `docs/content/cookie-banner-and-privacy-drafts.md` (banner, Privacy Policy section).
+- **Tests:** PHPUnit 314/1614, PHPCS clean, `consent.js` 10/10, two negative runs, phone/desktop screenshots, speed
+  (+40 KB, +5 requests, no measurable slowdown), full regression green.
 
 ### Phase 8 step 2 plan: consent and analytics (approved 2026-12-15, owner "go": C1 Complianz, C2 nothing from Google before Accept, C3 Meta plugin at ad start)
 **Build finding (2026-12-15, local) that reopens C1:** with Google Analytics for WooCommerce active and a test ID, the
@@ -976,6 +997,7 @@ Defaults I'll use unless told otherwise: one supplier per product; COD on with �
 - **2026-12-15:** Owner asked to optimise for AEO and GEO too: read-only checks done, step 1b plan proposed (G1–G3).
 - **2026-12-15:** Step 1b approved (G1 allow all, G2 llms.txt on, G3 drafts) and built locally: AI crawler group, llms.txt via migration 0018, product brand/properties, Key facts block (theme 0.9.0), text drafts. All tests green. Deployed live (owner "yes"): logs clean.
 - **2026-12-15:** Owner asked for the step 2 plan ("yes"): plugin source checked (Google plugins deny consent only in Europe by default; filters exist), plan proposed with C1–C3.
+- **2026-12-15:** Step 2 approved ("go"); Complianz found unusable without its wizard, owner re-decided C1 ("yes": supermall-core banner). Built and tested: consent banner, Google denied for everyone, order attribution and Jetpack Stats behind Analytics consent; all suites green; waiting for deploy OK.
 - **2026-12-15:** Deployed Yoast SEO 29.1 and core 0.29.0 (owner "yes", backup confirmed): PHP log 0 entries, no 404/429/5xx (15 min). Live page output not yet read (Coming Soon).
 - **2026-12-15:** Phase 8 step 1 approved (owner "yes") and built locally: Seo module, Yoast in the local stack, seo e2e, import photo-name check; core 0.29.0 built, full regression green. Waiting for owner OK to install Yoast and core 0.29.0 on live.
 - **2026-12-15:** Phase 8 step 0 done (read-only on live; Yoast, MailPoet, Google for WooCommerce, WP Consent API, Complianz tried on the local copy and removed). Findings above; step 1 plan proposed.
