@@ -32,6 +32,7 @@ use Supermall\Migrations\M0015AuditLogTable;
 use Supermall\Migrations\M0016DokanEarningsPage;
 use Supermall\Migrations\M0017SettlementTables;
 use Supermall\Settlements\SettlementAdmin;
+use Supermall\Seo\Seo;
 use Supermall\Settlements\Settlements;
 use Supermall\Settlements\StatementStore;
 use Supermall\Audit\AuditLog;
@@ -168,6 +169,7 @@ final class Plugin {
 		( new DeliveryRates() )->register();
 		( new CodLimit() )->register();
 		( new PayMongoBlocks() )->register();
+		( new Seo() )->register();
 
 		if ( is_admin() ) {
 			( new StatusPage() )->register();

@@ -2,6 +2,28 @@
 
 All notable changes to the Supermall project. Format: date, phase, change.
 
+## 2026-12-15: Phase 8 step 1 (SEO foundation), core 0.29.0 (not deployed)
+### Added
+- `Seo\Seo` (works with Yoast SEO free 29.1; private-page rules also work without it):
+  - cart, checkout, my-account, the supplier dashboard and every Dokan page: noindex, and left out of Yoast's and
+    WordPress's sitemaps;
+  - filter, price, rating and sort URLs of the shop and categories: "noindex, follow" (canonical already points to
+    the plain listing);
+  - Yoast settings enforced in code: no author, date or attachment pages (removes the author sitemap that listed the
+    admin login), "–" separator, site represents the company (never a person), category/brand/tag titles without
+    "Archives";
+  - description fallback: product short description, else description (plain text, ≤155 characters, cut at a word);
+    category description; site tagline on the home page;
+  - products shared as Open Graph "product" with price, currency and availability;
+  - no person in structured data (Person pieces and author links removed), no author tag or "Written by" label on blog
+    posts (Yoast printed the admin's display name there); one breadcrumb set per page (WooCommerce's copy dropped
+    while Yoast prints its own); titles never end in a separator.
+- Product CSV checker: warning for camera or chat-app photo names (`IMG_1234.jpg`, `WhatsApp Image …`).
+- Local stack: Yoast SEO 29.1 (`docker/fetch-plugins.sh`, read-only mount like the other plugins).
+### Added (tests)
+- `tests/e2e/seo.js` (11 checks, including a supplier-leak scan of every page, sitemap and structured-data block),
+  seed `docker/seed/seo-setup.php`; PHPUnit `SeoTest` and camera-name tests.
+
 ## 2026-12-14: Phase 7 step 6 (isolation and regression tests), core 0.28.1 (live 2026-12-15)
 ### Fixed
 - Returns on single-supplier orders (Dokan does not split them, so the order itself is the supplier's part): the

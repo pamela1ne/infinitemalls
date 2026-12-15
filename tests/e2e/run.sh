@@ -47,3 +47,8 @@ SM_WP="$WP" node "$ROOT/tests/e2e/settlements.js"
 # Phase 7 step 6: one two-supplier COD order through its whole life (ship, deliver, return, cancel, settle, pay,
 # refund after payout), amounts exact to the centavo, every email checked for leaks.
 SM_WP="$WP" node "$ROOT/tests/e2e/journey.js"
+
+# Phase 8 step 1: SEO output (titles, descriptions, robots, canonicals, structured data, sitemaps) with Yoast SEO
+# active, and a supplier-leak scan of every page, sitemap and structured-data block.
+$WP plugin activate wordpress-seo >/dev/null
+SM_WP="$WP" node "$ROOT/tests/e2e/seo.js"

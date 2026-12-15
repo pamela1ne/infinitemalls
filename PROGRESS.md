@@ -14,7 +14,7 @@ Rule: one phase at a time, and the next starts only after the owner approves it 
 - **Phase 5** Cart, checkout, payments, accounts: `OPEN, waiting on owner` (delivery fees, PayMongo account, customer-service email, legal pages); everything else done and live
 - **Phase 6** Supplier dashboards: `DONE`, approved by owner 2026-12-12 ("yes"); steps 0–7 live (core 0.15.0–0.22.0)
 - **Phase 7** Orders, fulfilment, logistics, settlements: `DONE`, approved by owner 2026-12-15 ("yes"); steps 0–6 live (core 0.23.0–0.28.1). Carried over (owner): courier business account before COD, withholding rate, real supplier list
-- **Phase 8** Marketing, AI support, SEO, analytics: `IN PROGRESS`, plan approved 2026-12-15 ("yes", M1–M6 as recommended); step 0 (read-only checks) done 2026-12-15, step 1 plan waiting for owner OK
+- **Phase 8** Marketing, AI support, SEO, analytics: `IN PROGRESS`, plan approved 2026-12-15 ("yes", M1–M6 as recommended); step 0 done 2026-12-15; step 1 (SEO foundation) approved 2026-12-15, in progress
 - **Pages built:** none (homepage/header/footer are theme templates; no WP pages created)
 - **Theme:** Supermall 0.8.0 (custom block theme) · **Plugin:** supermall-core 0.28.1 live 2026-12-15 (migrations 0001–0017)
 - **Site:** `infinitemalls.wpcomstaging.com` (ID 258637148), WordPress.com **Premium (monthly)**,
@@ -210,7 +210,7 @@ wpackagist.org is not (not needed). On the local copy, WP-CLI run without `-d me
 (old background-job backlog); 4 such local entries were added to `debug.log` this session (fatal baseline now
 **27**, all explained, none from site code).
 
-### Phase 8 step 1 plan: SEO foundation (proposed 2026-12-15, waiting for owner OK)
+### Phase 8 step 1 plan: SEO foundation (approved 2026-12-15, owner "yes")
 **Scope:**
 1. **Yoast SEO free 29.1** (M1). On the local copy first: added to `docker/fetch-plugins.sh` and the compose stack,
    like WooCommerce and Dokan. On live only after the tests pass and with your OK at deploy time.

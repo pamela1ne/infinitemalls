@@ -70,7 +70,7 @@ Settings are applied as **versioned code migrations** in supermall-core (no SSH 
 | PayMongo Hosted Checkout for WooCommerce (official) | GCash, Maya, cards, online banking, QR Ph | ✅ (no Checkout-block support in 1.3.2: our `PayMongoBlocks` connector registers it; review in docs/reviews) | Per-transaction fees |
 | Two Factor (WordPress.org) | 2FA for supplier & staff accounts (admins use WordPress.com 2FA) | ✅ | ₱0 |
 | PDF Invoices & Packing Slips for WooCommerce (WP Overnight) | Packing slips; invoices once BIR format is confirmed | ✅ (verify Dokan sub-order support; else custom) | ₱0 |
-| Yoast SEO | Canonicals, Organization/Breadcrumb schema graph, sitemaps, OG, robots controls | ✅ | ₱0. **Replaces Jetpack SEO** (turned off to avoid duplicates). This changes the earlier plan |
+| Yoast SEO | Canonicals, Organization/Breadcrumb schema graph, sitemaps, OG, robots controls | ✅ | ₱0. **Replaces Jetpack SEO** (turned off to avoid duplicates). This changes the earlier plan. Phase 8 step 1: 29.1, with supermall-core `Seo` rules (private pages noindex and out of sitemaps, filter URLs noindex, no author pages or person data, description fallback, product share tags). Organization data appears once a logo is set in Yoast |
 | Google for WooCommerce | GA4 e-commerce events, Merchant Center feed | ✅ | ₱0 |
 | Meta for WooCommerce (Phase 8) | Pixel + catalogue | ✅ | ₱0 |
 | Nextend Social Login (Phase 5) | Google/Facebook login | ✅ | ₱0 (needs Google/Meta app credentials) |

@@ -533,6 +533,19 @@ final class ProductCsvChecker {
 	}
 
 	/**
+	 * True when an image link ends in a name a camera, phone or chat app gives (IMG_1234.jpg, DSC0001.jpg,
+	 * PXL_20261215_….jpg, WhatsApp Image …, Screenshot …, image (1).png) or in digits only. Such names tell search
+	 * engines nothing about the product (Phase 8 step 1).
+	 *
+	 * @param string $url Image link.
+	 */
+	public static function camera_file_name( string $url ): bool {
+		$path = (string) parse_url( $url, PHP_URL_PATH ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- pure helper, unit tested without WordPress.
+		$name = strtolower( rawurldecode( pathinfo( $path, PATHINFO_FILENAME ) ) );
+		return 1 === preg_match( '/^(img|dsc|dscn|dcim|pxl|mvimg|photo|image|screenshot|whatsapp[ _-]?image|received|fb_img|signal)[\s_\-]*[\d\s_\-().atw]*$|^[\d\s_\-().]+$/', $name );
+	}
+
+	/**
 	 * Image links.
 	 *
 	 * @param int                   $line Row.
@@ -550,6 +563,8 @@ final class ProductCsvChecker {
 				$this->add( Issue::ERROR, $line, 'Images', sprintf( '"%s" is not a full https:// link to an image.', $url ) );
 			} elseif ( ! preg_match( '/\.(jpe?g|png|webp|avif)(\?\S*)?$/i', $url ) ) {
 				$this->add( Issue::WARNING, $line, 'Images', sprintf( '"%s" does not end in .jpg, .png, .webp or .avif. Make sure it opens the picture itself, not a web page.', $url ) );
+			} elseif ( self::camera_file_name( $url ) ) {
+				$this->add( Issue::WARNING, $line, 'Images', sprintf( '"%s" has a camera or chat-app file name. Rename the photo after the product (e.g. layer-feed-50kg.jpg) so search engines can tell what it shows.', $url ) );
 			}
 		}
 		if ( 'variation' === $type && count( $urls ) > 1 ) {

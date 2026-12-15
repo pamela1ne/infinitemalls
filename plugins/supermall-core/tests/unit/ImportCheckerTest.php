@@ -541,4 +541,30 @@ final class ImportCheckerTest extends TestCase {
 			$this->assertNull( \Supermall\Admin\ImportBatchFilter::normalize( $bad ) );
 		}
 	}
+
+	/**
+	 * Camera, phone and chat-app file names are spotted; descriptive names are not (Phase 8 step 1).
+	 */
+	public function test_camera_file_names(): void {
+		$camera = array( 'IMG_1234.jpg', 'img-20261215-wa0003.jpeg', 'DSC0001.JPG', 'DSCN0412.jpg', 'PXL_20261215_102233123.jpg', 'WhatsApp%20Image%202026-12-15%20at%2010.22.31.jpeg', 'Screenshot%202026-12-15%20at%2010.22.31.png', 'image%20(1).png', 'photo.webp', '20261215_102233.jpg', '1.jpg' );
+		foreach ( $camera as $name ) {
+			$this->assertTrue( ProductCsvChecker::camera_file_name( 'https://cdn.example.com/up/' . $name ), $name );
+		}
+		$good = array( 'layer-feed-50kg.jpg', 'integra-3000-starter.webp', 'photo-frame-wood.jpg', 'image-stabilizer-tripod.png', 'img-holder-2.jpg', 'dsc-camera-strap.jpg' );
+		foreach ( $good as $name ) {
+			$this->assertFalse( ProductCsvChecker::camera_file_name( 'https://cdn.example.com/up/' . $name . '?v=2' ), $name );
+		}
+	}
+
+	/**
+	 * The checker reports a camera file name as a warning only (the row still imports).
+	 */
+	public function test_camera_file_name_is_a_warning(): void {
+		$rows   = array(
+			$this->row( 'simple', array( 'Images' => 'https://cdn.example.com/IMG_1234.jpg, https://cdn.example.com/layer-feed-50kg.jpg' ) ),
+		);
+		$issues = $this->check( $this->csv( $rows ) );
+		$this->assertIssue( $issues, Issue::WARNING, 2, 'Images', 'camera or chat-app file name' );
+		$this->assertCount( 1, $issues );
+	}
 }
